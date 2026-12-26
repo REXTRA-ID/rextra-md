@@ -34,13 +34,16 @@ class KenaliDiriInfoPage extends ConsumerStatefulWidget {
 
 class _KenaliDiriInfoPageState extends ConsumerState<KenaliDiriInfoPage> {
   bool expanded = true;
-  bool _starting = false;
+  bool _starting = false; // guards re-entry while the flow is open
+  bool _busy = false; // a start request is in flight
 
   Future<void> _start() async {
     if (_starting) return;
-    setState(() => _starting = true);
-    await startCareerTest(context, ref, (api) => api.startRecommendation());
-    if (mounted) setState(() => _starting = false);
+    _starting = true;
+    await beginCareerTest(context, ref,
+        onBusy: (b) => mounted ? setState(() => _busy = b) : null);
+    _starting = false;
+    if (mounted) setState(() => _busy = false);
   }
 
   // ukuran elemen pinned
@@ -152,8 +155,8 @@ class _KenaliDiriInfoPageState extends ConsumerState<KenaliDiriInfoPage> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: ElevatedButton(
-              onPressed: _starting ? null : _start,
-              child: _starting
+              onPressed: _busy ? null : _start,
+              child: _busy
                   ? const SizedBox(
                       width: 22,
                       height: 22,
@@ -193,10 +196,10 @@ class _StatsPanel extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: const [
-          _MetricItem(value: '2', label: 'Subtest'),
-          _MetricItem(value: '76', label: 'Soal'),
-          _MetricItem(value: 'Gratis', label: 'RIASEC'),
-          _MetricItem(value: '3', label: 'Token Ikigai'),
+          Expanded(child: _MetricItem(value: '2', label: 'Subtest')),
+          Expanded(child: _MetricItem(value: '76', label: 'Soal')),
+          Expanded(child: _MetricItem(value: 'Gratis', label: 'RIASEC')),
+          Expanded(child: _MetricItem(value: '3', label: 'Token Ikigai')),
         ],
       ),
     );
@@ -210,14 +213,19 @@ class _MetricItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(value,
-            style: const TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 22,
-              color: Color(0xFF2E6BFF),
-            )),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(value,
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 22,
+                color: Color(0xFF2E6BFF),
+              )),
+        ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
       ],
     );
   }

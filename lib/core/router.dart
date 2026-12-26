@@ -28,6 +28,7 @@ import '../features/kenalidiri/presentation/kenalidiri_history_page.dart';
 import '../features/kenalidiri/presentation/fit_check_result_page.dart';
 import '../features/kenalidiri/presentation/ikigai_test_page.dart';
 import '../features/kenalidiri/presentation/personality_result_page.dart';
+import '../features/kenalidiri/presentation/profession_picker_page.dart';
 import '../features/kenalidiri/presentation/recommendation_result_page.dart';
 import '../features/kenalidiri/presentation/riasec_test_page.dart';
 
@@ -215,6 +216,9 @@ final router = GoRouter(
     GoRoute(
         path: '/kenali/history',
         builder: (_, __) => const KenaliDiriHistoryPage()),
+    GoRoute(
+        path: '/kenali/fit-check/pick',
+        builder: (_, __) => const ProfessionPickerPage()),
     GoRoute(
         path: '/kenali/riasec/:token',
         builder: (_, s) => RiasecTestPage(token: s.pathParameters['token']!)),

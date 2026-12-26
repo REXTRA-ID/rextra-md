@@ -6,6 +6,8 @@ import 'package:rextra_app/features/jejakstudi/presentation/providers/jejak_stud
 import 'package:rextra_app/features/kenalidiri/data/career_profile_api.dart';
 import 'package:rextra_app/features/kenalidiri/kenalidiri_controller.dart';
 import 'package:rextra_app/features/kenalidiri/presentation/ikigai_test_page.dart';
+import 'package:rextra_app/features/kenalidiri/presentation/kenalidiri_pages.dart';
+import 'package:rextra_app/features/kenalidiri/presentation/profession_picker_page.dart';
 import 'package:rextra_app/features/kenalidiri/presentation/personality_result_page.dart';
 import 'package:rextra_app/features/kenalidiri/presentation/riasec_test_page.dart';
 import 'package:rextra_app/features/persona/data/persona_repository.dart';
@@ -38,6 +40,8 @@ Future<FakeAdapter> _pump(
   Map<String, FakeReply> replies, {
   _FakeMissions? missions,
   bool realIkigai = false,
+  bool realRiasec = true,
+  PersonaType persona = PersonaType.pathfinder,
 }) async {
   tester.view.physicalSize = const Size(393 * 3, 852 * 3);
   tester.view.devicePixelRatio = 3;
@@ -46,9 +50,15 @@ Future<FakeAdapter> _pump(
   Widget page(String t) => Scaffold(body: Text(t));
   final router = GoRouter(initialLocation: location, routes: [
     GoRoute(path: '/kenali', builder: (_, __) => page('HOME')),
+    GoRoute(path: '/kenali/info', builder: (_, __) => const KenaliDiriInfoPage()),
+    GoRoute(
+        path: '/kenali/fit-check/pick',
+        builder: (_, __) => const ProfessionPickerPage()),
     GoRoute(
         path: '/kenali/riasec/:token',
-        builder: (_, s) => RiasecTestPage(token: s.pathParameters['token']!)),
+        builder: (_, s) => realRiasec
+            ? RiasecTestPage(token: s.pathParameters['token']!)
+            : page('RIASEC ${s.pathParameters['token']}')),
     GoRoute(
         path: '/kenali/result/personality/:token',
         builder: (_, s) =>
@@ -69,7 +79,7 @@ Future<FakeAdapter> _pump(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       personaProvider.overrideWith((ref) =>
-          FixedPersona(personaState(PersonaType.pathfinder, education: true))),
+          FixedPersona(personaState(persona, education: true))),
       careerProfileApiProvider
           .overrideWithValue(CareerProfileApi(fakeDio(adapter))),
       jejakPersonaRepositoryProvider
@@ -336,6 +346,74 @@ void main() {
       expect(find.text('REC $_token'), findsOneWidget);
     });
   });
+
+  group('mulai tes', () {
+    Map<String, FakeReply> startReplies() => {
+          ..._base(),
+          'POST /career-profile/recommendation/start':
+              FakeReply(200, fixture('start_recommendation.json')),
+          'POST /career-profile/fit-check/start':
+              FakeReply(200, fixture('start_fit_check.json')),
+          'GET /jelajah-profesi/professions':
+              FakeReply(200, fixture('professions_search.json')),
+        };
+    int calls(FakeAdapter a, String path) =>
+        a.requests.where((r) => r.path == path).length;
+
+    testWidgets('Pathfinder: langsung rekomendasi tanpa sheet', (tester) async {
+      final a = await _pump(tester, '/kenali/info', startReplies(),
+          realRiasec: false);
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(find.text('Apa tujuan tesmu?'), findsNothing);
+      expect(calls(a, '/career-profile/recommendation/start'), 1);
+      expect(find.textContaining('RIASEC '), findsOneWidget);
+    });
+
+    testWidgets('Builder: sheet tujuan, cek kecocokan, pilih profesi 7',
+        (tester) async {
+      final a = await _pump(tester, '/kenali/info', startReplies(),
+          realRiasec: false, persona: PersonaType.builder);
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(find.text('Apa tujuan tesmu?'), findsOneWidget);
+      expect(find.text('RIASEC + Ikigai'), findsOneWidget);
+      expect(calls(a, '/career-profile/recommendation/start'), 0);
+
+      await tester.tap(find.text('Cek kecocokan dengan profesi targetku'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cari profesi digital…'), findsOneWidget);
+      expect(_enabled(tester, 'Mulai Tes'), isFalse);
+
+      await tester.enterText(find.byType(TextField), 'backend');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      final search = a.requests
+          .lastWhere((r) => r.path == '/jelajah-profesi/professions');
+      expect(search.queryParameters['search'], 'backend');
+
+      await tester.tap(find.text('Backend Systems Architect'));
+      await tester.pumpAndSettle();
+      expect(_enabled(tester, 'Mulai Tes'), isTrue);
+      await _tapButton(tester, 'Mulai Tes');
+      final start = a.requests
+          .singleWhere((r) => r.path == '/career-profile/fit-check/start');
+      expect((start.data as Map)['target_profession_id'], 7);
+      expect(find.textContaining('RIASEC '), findsOneWidget);
+    });
+
+    testWidgets('Builder memilih rekomendasi: mulai rekomendasi',
+        (tester) async {
+      final a = await _pump(tester, '/kenali/info', startReplies(),
+          realRiasec: false, persona: PersonaType.achiever);
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dapatkan rekomendasi profesi'));
+      await tester.pumpAndSettle();
+      expect(calls(a, '/career-profile/recommendation/start'), 1);
+    });
+  });
+
 }
 
 class RequestOptionsLike {

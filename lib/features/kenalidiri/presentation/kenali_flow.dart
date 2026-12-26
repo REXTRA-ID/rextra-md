@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/career_profile_api.dart';
+import '../../persona/domain/persona_models.dart';
 import '../kenalidiri_controller.dart';
+import 'goal_sheet.dart';
 
 /// Starts a career-profile test with [start] and opens it. When another
 /// test is still open, asks whether to continue it or (while its RIASEC is
@@ -11,14 +13,18 @@ import '../kenalidiri_controller.dart';
 Future<void> startCareerTest(
   BuildContext context,
   WidgetRef ref,
-  Future<StartedSession> Function(CareerProfileApi api) start,
-) async {
+  Future<StartedSession> Function(CareerProfileApi api) start, {
+  ValueChanged<bool>? onBusy,
+}) async {
   final api = ref.read(careerProfileApiProvider);
   final messenger = ScaffoldMessenger.of(context);
   try {
+    onBusy?.call(true);
     final s = await start(api);
+    onBusy?.call(false);
     if (context.mounted) context.push('/kenali/riasec/${s.token}');
   } on ActiveSessionException catch (e) {
+    onBusy?.call(false);
     if (!context.mounted) return;
     final choice = await showDialog<_ActiveChoice>(
       context: context,
@@ -39,6 +45,7 @@ Future<void> startCareerTest(
       messenger.showSnackBar(SnackBar(content: Text(e2.message)));
     }
   } on KenaliError catch (e) {
+    onBusy?.call(false);
     messenger.showSnackBar(SnackBar(content: Text(e.message)));
   }
 }
@@ -70,4 +77,23 @@ class _ActiveSessionDialog extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "Mulai": Pathfinder goes straight to a recommendation; Builder and
+/// Achiever first choose between a recommendation and a fit check.
+Future<void> beginCareerTest(BuildContext context, WidgetRef ref,
+    {ValueChanged<bool>? onBusy}) async {
+  final persona = ref.read(kenaliDiriProvider).persona;
+  if (persona == PersonaType.pathfinder) {
+    return startCareerTest(context, ref, (api) => api.startRecommendation(),
+        onBusy: onBusy);
+  }
+  final goal = await showGoalSheet(context);
+  if (!context.mounted || goal == null) return;
+  if (goal == TestGoal.fitCheck) {
+    context.push('/kenali/fit-check/pick');
+    return;
+  }
+  return startCareerTest(context, ref, (api) => api.startRecommendation(),
+      onBusy: onBusy);
 }
