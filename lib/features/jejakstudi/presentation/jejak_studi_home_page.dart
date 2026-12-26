@@ -48,8 +48,9 @@ class JejakStudiHomePage extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             _Header(
-              isPro: kenali.membershipTier == MembershipTier.pro,
-              tokenOwned: kenali.tokenOwned,
+              // No membership data in the backend yet; never claim PRO.
+              isPro: false,
+              tokenOwned: kenali.balance,
             ),
             const SizedBox(height: 20),
             Padding(

@@ -2,31 +2,121 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/features/kenalidiri/data/career_profile_api.dart';
 import 'package:rextra_app/features/kenalidiri/presentation/kenalidiri_home_page.dart';
+import 'package:rextra_app/features/persona/domain/persona_models.dart';
+import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
+
+import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
+
+Future<void> _pump(
+  WidgetTester tester,
+  PersonaState persona, {
+  Map<String, FakeReply> replies = const {},
+}) async {
+  tester.view.physicalSize = const Size(393 * 3, 2400 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+
+  Widget page(String t) => Scaffold(body: Text(t));
+  final router = GoRouter(initialLocation: '/kenali', routes: [
+    GoRoute(path: '/kenali', builder: (_, __) => const KenaliDiriHomePage()),
+    GoRoute(path: '/kenali/info', builder: (_, __) => page('INFO PAGE')),
+    GoRoute(path: '/persona/welcome', builder: (_, __) => page('PERSONA')),
+    GoRoute(path: '/jejak-studi', builder: (_, __) => page('JEJAK STUDI')),
+  ]);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      personaProvider.overrideWith((ref) => FixedPersona(persona)),
+      careerProfileApiProvider.overrideWithValue(
+          CareerProfileApi(fakeDio(FakeAdapter(replies)))),
+    ],
+    child: MaterialApp.router(routerConfig: router),
+  ));
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('Kenali Diri home: tanpa token palsu, kartu tes buka info',
+  testWidgets('tanpa persona: gerbang persona menuju tes persona',
       (tester) async {
-    tester.view.physicalSize = const Size(393 * 3, 2400 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-
-    final router = GoRouter(initialLocation: '/kenali', routes: [
-      GoRoute(path: '/kenali', builder: (_, __) => const KenaliDiriHomePage()),
-      GoRoute(
-          path: '/kenali/info',
-          builder: (_, __) => const Scaffold(body: Text('INFO PAGE'))),
-    ]);
-    await tester.pumpWidget(
-        ProviderScope(child: MaterialApp.router(routerConfig: router)));
+    await _pump(tester, personaState(null));
+    expect(find.text('Kenali persona kariermu dulu'), findsOneWidget);
+    expect(find.text('Selesaikan tes persona dulu untuk membuka Kenali Diri.'),
+        findsOneWidget);
+    await tester.tap(find.text('Mulai Tes Persona'));
     await tester.pumpAndSettle();
+    expect(find.text('PERSONA'), findsOneWidget);
+  });
 
-    expect(find.text('BASIC - REXTRA CLUB'), findsOneWidget);
-    expect(find.text('600'), findsNothing);
-    expect(find.text('-'), findsOneWidget);
+  testWidgets('tanpa data pendidikan: gerbang menuju Jejak Studi',
+      (tester) async {
+    await _pump(tester, personaState(PersonaType.builder));
+    expect(find.text('Lengkapi data pendidikan'), findsOneWidget);
+    expect(find.text('Simpan data pendidikanmu di Jejak Studi dulu.'),
+        findsOneWidget);
+    await tester.tap(find.text('Buka Jejak Studi'));
+    await tester.pumpAndSettle();
+    expect(find.text('JEJAK STUDI'), findsOneWidget);
+  });
+
+  testWidgets('terbuka: saldo asli, harga jujur, kartu tes buka info',
+      (tester) async {
+    await _pump(
+      tester,
+      personaState(PersonaType.pathfinder, education: true),
+      replies: {
+        'GET /token/wallet/balance': FakeReply(200, {
+          'success': true,
+          'data': {'balance': 7}
+        }),
+        'GET /kenali-diri/history': const FakeReply(200, {'data': []}),
+      },
+    );
+    expect(find.text('7'), findsOneWidget);
+    expect(find.bySemanticsLabel('Token: 7'), findsOneWidget);
+    expect(find.text('RIASEC gratis · Ikigai 3 token'), findsOneWidget);
+    expect(find.text('WAJIB'), findsOneWidget);
+    expect(find.text('Segera hadir'), findsOneWidget);
+    expect(find.textContaining('Lorem'), findsNothing);
+
+    await tester.tap(find.text('Tes Gaya Kerja'));
+    await tester.pumpAndSettle();
+    expect(find.text('INFO PAGE'), findsNothing);
 
     await tester.tap(find.text('Tes Profil Karier'));
     await tester.pumpAndSettle();
     expect(find.text('INFO PAGE'), findsOneWidget);
+  });
+
+  testWidgets('kode akses: salah tampil di bawah kolom, benar menambah saldo',
+      (tester) async {
+    final replies = {
+      'GET /token/wallet/balance': FakeReply(200, {
+        'success': true,
+        'data': {'balance': 0}
+      }),
+      'GET /kenali-diri/history': const FakeReply(200, {'data': []}),
+      'POST /vouchers/redeem': FakeReply(404, fixture('error_404_code.json')),
+    };
+    await _pump(tester, personaState(PersonaType.builder, education: true),
+        replies: replies);
+
+    await tester.tap(find.text('Tambah token'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masukkan kode akses dari REXTRA.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'salah');
+    await tester.pump();
+    await tester.tap(find.text('Pakai Kode'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kode akses tidak ditemukan.'), findsOneWidget);
+    expect(find.text('salah'), findsOneWidget);
+
+    replies['POST /vouchers/redeem'] = FakeReply(200, fixture('redeem.json'));
+    await tester.tap(find.text('Pakai Kode'));
+    await tester.pumpAndSettle();
+    expect(find.text('+5 token masuk. Saldo sekarang 5.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Token: 5'), findsOneWidget);
   });
 }
