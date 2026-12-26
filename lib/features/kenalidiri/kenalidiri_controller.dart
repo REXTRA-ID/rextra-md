@@ -78,12 +78,31 @@ final kenaliDiriProvider =
   return controller;
 });
 
-/// The history tab an entry belongs to (`completed`, `abandoned`, else ongoing).
-HistoryTabType historyTabOf(HistoryEntry e) => switch (e.historyStatus) {
+/// The history tab an entry belongs to, from its session status when known
+/// (else its history status).
+HistoryTabType historyTabOf(HistoryEntry e) =>
+    switch (e.sessionStatus ?? e.historyStatus) {
       'completed' => HistoryTabType.selesai,
-      'abandoned' => HistoryTabType.dibatalkan,
+      'cancelled' || 'abandoned' => HistoryTabType.dibatalkan,
       _ => HistoryTabType.berlangsung,
     };
+
+/// Chip text on a history card.
+String historyChip(HistoryEntry e) {
+  final recommendation = e.testGoal != 'FIT_CHECK';
+  switch (e.sessionStatus ?? e.historyStatus) {
+    case 'completed':
+      return 'Selesai';
+    case 'cancelled':
+    case 'abandoned':
+      return 'Dibatalkan';
+    case 'riasec_completed':
+      return recommendation ? 'Ikigai belum dibuka' : 'Selesai';
+    case 'ikigai_ongoing':
+      return 'Ikigai berlangsung';
+  }
+  return 'Berlangsung';
+}
 
 /// The page a career-profile session continues on, or null when it is over
 /// without a result (cancelled).
