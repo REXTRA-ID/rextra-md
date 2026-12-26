@@ -43,6 +43,22 @@ void main() {
       expect(s.status, 'riasec_ongoing');
       expect(s.questionIds, hasLength(72));
       expect(s.ikigaiUnlocked, isFalse);
+      expect(s.ikigaiDimensionsCompleted, isEmpty);
+    });
+
+    test('session state lists answered Ikigai dimensions', () async {
+      final t = _api({
+        'GET /career-profile/session/abc': const FakeReply(200, {
+          'session_token': 'abc',
+          'test_goal': 'RECOMMENDATION',
+          'status': 'ikigai_ongoing',
+          'question_ids': [],
+          'ikigai_unlocked': true,
+          'ikigai_dimensions_completed': ['what_you_love'],
+        }),
+      });
+      final s = await t.api.getSession('abc');
+      expect(s.ikigaiDimensionsCompleted, ['what_you_love']);
     });
 
     test('questions carry number and type', () async {

@@ -25,6 +25,11 @@ import 'package:rextra_app/features/home/presentation/home_page.dart';
 import '../features/kenalidiri/presentation/kenalidiri_home_page.dart';
 import '../features/kenalidiri/presentation/kenalidiri_pages.dart';
 import '../features/kenalidiri/presentation/kenalidiri_history_page.dart';
+import '../features/kenalidiri/presentation/fit_check_result_page.dart';
+import '../features/kenalidiri/presentation/ikigai_test_page.dart';
+import '../features/kenalidiri/presentation/personality_result_page.dart';
+import '../features/kenalidiri/presentation/recommendation_result_page.dart';
+import '../features/kenalidiri/presentation/riasec_test_page.dart';
 
 // JEJAK STUDI
 import '../features/jejakstudi/presentation/education_detail_page.dart';
@@ -210,6 +215,24 @@ final router = GoRouter(
     GoRoute(
         path: '/kenali/history',
         builder: (_, __) => const KenaliDiriHistoryPage()),
+    GoRoute(
+        path: '/kenali/riasec/:token',
+        builder: (_, s) => RiasecTestPage(token: s.pathParameters['token']!)),
+    GoRoute(
+        path: '/kenali/result/personality/:token',
+        builder: (_, s) =>
+            PersonalityResultPage(token: s.pathParameters['token']!)),
+    GoRoute(
+        path: '/kenali/result/fit-check/:token',
+        builder: (_, s) =>
+            FitCheckResultPage(token: s.pathParameters['token']!)),
+    GoRoute(
+        path: '/kenali/ikigai/:token',
+        builder: (_, s) => IkigaiTestPage(token: s.pathParameters['token']!)),
+    GoRoute(
+        path: '/kenali/result/recommendation/:token',
+        builder: (_, s) =>
+            RecommendationResultPage(token: s.pathParameters['token']!)),
 
     // --- Jejak Studi (Figma TF4)
     GoRoute(

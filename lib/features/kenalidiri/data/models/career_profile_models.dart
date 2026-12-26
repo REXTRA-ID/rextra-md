@@ -54,6 +54,9 @@ class SessionState {
   final List<int> questionIds;
   final int? targetProfessionId;
   final bool ikigaiUnlocked;
+
+  /// Ikigai dimension keys already answered, in test order.
+  final List<String> ikigaiDimensionsCompleted;
   const SessionState({
     required this.token,
     required this.testGoal,
@@ -61,6 +64,7 @@ class SessionState {
     required this.questionIds,
     this.targetProfessionId,
     required this.ikigaiUnlocked,
+    this.ikigaiDimensionsCompleted = const [],
   });
 
   bool get isFitCheck => testGoal == 'FIT_CHECK';
@@ -72,6 +76,8 @@ class SessionState {
         questionIds: _list(j['question_ids']).map(_int).toList(),
         targetProfessionId: _intOrNull(j['target_profession_id']),
         ikigaiUnlocked: j['ikigai_unlocked'] == true,
+        ikigaiDimensionsCompleted:
+            _list(j['ikigai_dimensions_completed']).map(_str).toList(),
       );
 }
 

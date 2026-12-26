@@ -85,6 +85,27 @@ HistoryTabType historyTabOf(HistoryEntry e) => switch (e.historyStatus) {
       _ => HistoryTabType.berlangsung,
     };
 
+/// The page a career-profile session continues on, or null when it is over
+/// without a result (cancelled).
+String? routeForSession(String status, String testGoal, String token) {
+  final fitCheck = testGoal == 'FIT_CHECK';
+  switch (status) {
+    case 'riasec_ongoing':
+      return '/kenali/riasec/$token';
+    case 'riasec_completed':
+      return fitCheck
+          ? '/kenali/result/fit-check/$token'
+          : '/kenali/result/personality/$token';
+    case 'ikigai_ongoing':
+      return '/kenali/ikigai/$token';
+    case 'completed':
+      return fitCheck
+          ? '/kenali/result/fit-check/$token'
+          : '/kenali/result/recommendation/$token';
+  }
+  return null;
+}
+
 String redeemSuccessMessage(RedeemResult r) =>
     '+${r.tokensAdded} token masuk. Saldo sekarang ${r.balance}.';
 

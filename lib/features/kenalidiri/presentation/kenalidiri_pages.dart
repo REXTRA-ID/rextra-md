@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import 'kenali_flow.dart';
 
 
 
@@ -10,24 +13,6 @@ const _assetBgKenaliDiri = 'assets/images/bg_kenalidiri.png';
 const _assetBannerRiasec = 'assets/images/riasec.png';
 const _assetBannerIkigai = 'assets/images/ikigai.png';
 const _assetIconLangkah = 'assets/images/icon_langkah.png';
-
-/// Label skala (0..4)
-const List<String> kScaleLabels = [
-  'Tidak pernah',
-  'Jarang',
-  'Kadang-kadang',
-  'Sering',
-  'Sangat sering',
-];
-
-/// Ikon wajah (0..4) — aman kalau asset belum ada (pakai emoji fallback)
-const List<String> kFaceAssets = [
-  'assets/images/face1.png',
-  'assets/images/face2.png',
-  'assets/images/face3.png',
-  'assets/images/face4.png',
-  'assets/images/face5.png',
-];
 
 void _safeBack(BuildContext context, {String fallback = '/home'}) async {
   if (Navigator.of(context).canPop()) {
@@ -40,15 +25,23 @@ void _safeBack(BuildContext context, {String fallback = '/home'}) async {
 /// ============================================================================
 /// KENALI DIRI – INFORMASI
 /// ============================================================================
-class KenaliDiriInfoPage extends StatefulWidget {
+class KenaliDiriInfoPage extends ConsumerStatefulWidget {
   const KenaliDiriInfoPage({super.key});
 
   @override
-  State<KenaliDiriInfoPage> createState() => _KenaliDiriInfoPageState();
+  ConsumerState<KenaliDiriInfoPage> createState() => _KenaliDiriInfoPageState();
 }
 
-class _KenaliDiriInfoPageState extends State<KenaliDiriInfoPage> {
+class _KenaliDiriInfoPageState extends ConsumerState<KenaliDiriInfoPage> {
   bool expanded = true;
+  bool _starting = false;
+
+  Future<void> _start() async {
+    if (_starting) return;
+    setState(() => _starting = true);
+    await startCareerTest(context, ref, (api) => api.startRecommendation());
+    if (mounted) setState(() => _starting = false);
+  }
 
   // ukuran elemen pinned
   static const double _bannerH        = 166;  // tinggi banner
@@ -115,7 +108,7 @@ class _KenaliDiriInfoPageState extends State<KenaliDiriInfoPage> {
                 const SizedBox(height: 18),
                 _title('Langkah Penggunaan'),
                 const SizedBox(height: 8),
-                const _Bullet('Pastikan kamu sudah punya kode akses.'),
+                const _Bullet('RIASEC gratis. Untuk membuka Ikigai, kamu butuh 3 token.'),
                 const _Bullet('Klik tombol “Mulai Kenali Diri”.'),
                 const _Bullet('Kerjakan semua subtes tanpa keluar aplikasi.'),
               ],
@@ -159,8 +152,14 @@ class _KenaliDiriInfoPageState extends State<KenaliDiriInfoPage> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: ElevatedButton(
-              onPressed: () => context.go('/kenali'),
-              child: const Text('Mulai Kenali Diri'),
+              onPressed: _starting ? null : _start,
+              child: _starting
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : const Text('Mulai Kenali Diri'),
             ),
         ),
       ),
@@ -195,9 +194,9 @@ class _StatsPanel extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: const [
           _MetricItem(value: '2', label: 'Subtest'),
-          _MetricItem(value: '77', label: 'Soal'),
-          _MetricItem(value: '15', label: 'Menit'),
-          _MetricItem(value: '20', label: 'Point'),
+          _MetricItem(value: '76', label: 'Soal'),
+          _MetricItem(value: 'Gratis', label: 'RIASEC'),
+          _MetricItem(value: '3', label: 'Token Ikigai'),
         ],
       ),
     );
@@ -267,7 +266,7 @@ class RiasecIntroPage extends StatelessWidget {
       'Setelah menyelesaikan tes, kamu akan mendapatkan hasil berupa kombinasi enam tipe kepribadian RIASEC serta '
           'rekomendasi profesi digital yang paling sesuai dengan potensimu. Hasil ini menjadi dasar untuk langkah '
           'selanjutnya dalam perencanaan kariermu.',
-      onNext: () => context.go('/kenali'),
+      onNext: () => _safeBack(context, fallback: '/kenali/info'),
     );
   }
 }
@@ -291,7 +290,7 @@ class IkigaiIntroPage extends StatelessWidget {
       'Setelah menyelesaikan tes, kamu akan mendapatkan hasil berupa peta potensi diri IKIGAI yang menunjukkan '
           'hubungan antara minat, bakat, dan tujuan karier digitalmu. Hasil ini menjadi panduan awal untuk menentukan '
           'arah dan strategi pengembangan karier berikutnya.',
-      onNext: () => context.go('/kenali'),
+      onNext: () => _safeBack(context, fallback: '/kenali/info'),
     );
   }
 }
@@ -355,7 +354,7 @@ class _IntroScaffold extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: ElevatedButton(onPressed: onNext, child: const Text('Lanjutkan')),
+          child: ElevatedButton(onPressed: onNext, child: const Text('Kembali')),
         ),
       ),
     );
