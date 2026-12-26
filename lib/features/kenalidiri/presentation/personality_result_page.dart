@@ -66,11 +66,8 @@ class _PersonalityResultPageState extends ConsumerState<PersonalityResultPage> {
 
   Future<void> _unlock() async {
     if (_unlocking) return;
-    final balance = ref.read(kenaliDiriProvider).balance;
-    if (balance != null && balance < ikigaiCost) {
-      await showAccessCodeSheet(context, required: ikigaiCost);
-      return;
-    }
+    // No client-side balance check: the shown balance may be stale (tokens
+    // added elsewhere). The server decides; a 402 opens the sheet below.
     _unlocking = true; // set before any await: a second tap is a no-op
     setState(() {});
     try {

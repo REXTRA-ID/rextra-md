@@ -130,10 +130,26 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
         _advance(dim.key, completed: false);
         return;
       }
-      _fail(e.message);
+      await _failUnlessCompleted(dim.key, e.message);
     } on KenaliError catch (e) {
-      _fail(e.message);
+      await _failUnlessCompleted(dim.key, e.message);
     }
+  }
+
+  /// The reply to the last answer can be lost (timeout, gateway error) after
+  /// the server already finished scoring. Ask the server before showing an
+  /// error, so the user is not sent round a retry loop.
+  Future<void> _failUnlessCompleted(String key, String message) async {
+    try {
+      final session = await _api.getSession(widget.token);
+      if (session.status == 'completed') {
+        _advance(key, completed: true);
+        return;
+      }
+    } on KenaliError {
+      // Fall through to the original error.
+    }
+    _fail(message);
   }
 
   void _advance(String key, {required bool completed}) {
@@ -180,7 +196,7 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
       });
       if (r.completed) ref.read(kenaliDiriProvider.notifier).load();
     } on KenaliError catch (e) {
-      _fail(e.message);
+      await _failUnlessCompleted(last.key, e.message);
     }
   }
 

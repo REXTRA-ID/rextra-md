@@ -220,16 +220,27 @@ void main() {
               FakeReply(200, fixture('ikigai_start.json')),
         };
 
-    testWidgets('saldo 2: buka sheet Tambah token tanpa memanggil server',
+    testWidgets('saldo 2: server menolak dengan 402, sheet Tambah token terbuka',
         (tester) async {
-      final adapter = await _pump(tester, '/kenali/result/personality/$_token',
-          personalityReplies(2));
+      final replies = personalityReplies(2);
+      replies['POST /career-profile/ikigai/start'] =
+          FakeReply(402, fixture('error_402_insufficient.json'));
+      final adapter = await _pump(
+          tester, '/kenali/result/personality/$_token', replies);
       expect(find.text('Saldo tokenmu: 2'), findsOneWidget);
       await _tapButton(tester, 'Buka Ikigai · 3 token');
       expect(find.text('Tambah token'), findsOneWidget);
       expect(
           adapter.requests.where((r) => r.path == '/career-profile/ikigai/start'),
-          isEmpty);
+          hasLength(1));
+    });
+
+    testWidgets('saldo lama 2 tapi token sudah ditambah: Ikigai tetap terbuka',
+        (tester) async {
+      await _pump(tester, '/kenali/result/personality/$_token',
+          personalityReplies(2));
+      await _tapButton(tester, 'Buka Ikigai · 3 token');
+      expect(find.text('IKIGAI $_token'), findsOneWidget);
     });
 
     testWidgets('saldo 5: dua ketukan cepat hanya memanggil startIkigai sekali',
@@ -344,6 +355,52 @@ void main() {
       expect(find.text('Berhasil Dituntaskan!'), findsOneWidget);
       await _tapButton(tester, 'Lihat Hasil');
       expect(find.text('REC $_token'), findsOneWidget);
+    });
+  });
+
+  group('Ikigai selesai di server', () {
+    testWidgets('jawaban terakhir gagal terkirim tapi sesi sudah selesai',
+        (tester) async {
+      final replies = {
+        ..._base(balance: 0),
+        'GET /career-profile/session/$_token': const FakeReply(200, {
+          'session_token': _token,
+          'test_goal': 'RECOMMENDATION',
+          'status': 'ikigai_ongoing',
+          'question_ids': [],
+          'ikigai_unlocked': true,
+          'ikigai_dimensions_completed': [
+            'what_you_love',
+            'what_you_are_good_at',
+            'what_the_world_needs',
+          ],
+        }),
+        'GET /career-profile/ikigai/content/$_token':
+            FakeReply(200, fixture('ikigai_content.json')),
+        'GET /career-profile/ikigai/dimensions':
+            FakeReply(200, fixture('ikigai_dimensions.json')),
+        'POST /career-profile/ikigai/submit-dimension': const FakeReply(502,
+            {'success': false, 'message': 'Layanan Kenali Diri mengalami gangguan.'}),
+      };
+      final a = await _pump(tester, '/kenali/ikigai/$_token', replies,
+          realIkigai: true);
+      await _tapButton(tester, 'Lanjutkan');
+      await tester.ensureVisible(find.text('Backend Systems Architect'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Backend Systems Architect'));
+      await tester.pumpAndSettle();
+      await _type(tester, 'Saya ingin dibayar untuk merancang sistem yang andal.');
+      // The server finished scoring; only the reply was lost.
+      a.replies['GET /career-profile/session/$_token'] = const FakeReply(200, {
+        'session_token': _token,
+        'test_goal': 'RECOMMENDATION',
+        'status': 'completed',
+        'question_ids': [],
+        'ikigai_unlocked': true,
+      });
+      await _tapButton(tester, 'Selesai');
+      expect(find.text('Berhasil Dituntaskan!'), findsOneWidget);
+      expect(find.text('Coba lagi'), findsNothing);
     });
   });
 
