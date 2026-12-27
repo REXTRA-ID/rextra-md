@@ -1,0 +1,118 @@
+{
+ "success": true,
+ "message": "retrieved",
+ "data": {
+  "current_context": {
+   "message": "Kamu sedang berlangganan Plus — 12 bulan.",
+   "current_plan_id": "9a1fd029-03be-4556-be12-ea445c2fb8c8",
+   "current_plan_name": "Plus"
+  },
+  "plans": [
+   {
+    "id": "4fdddcd0-3ba0-45bd-89d6-eca702b5596f",
+    "plan_name": "Basic",
+    "tier_label": "REXTRA CLUB",
+    "emblem_key": "",
+    "theme_color": "#E8F5E9",
+    "marketing_intro": "",
+    "pricing_info": "Mulai dari Rp30000",
+    "token_bonus_info": "3 Token",
+    "label": "Paling Direkomendasikan",
+    "cta": {
+     "label": "Downgrade ke plan ini",
+     "change_type": "DOWNGRADE",
+     "is_current": false
+    },
+    "benefits": null,
+    "durations": [
+     {
+      "id": "d7255c05-3096-4fc7-a8d8-92e79357b3ce",
+      "duration_months": 1,
+      "price": 30000,
+      "final_price": 30000,
+      "price_per_month": 30000,
+      "token_amount": 3
+     },
+     {
+      "id": "f2764c28-ac0f-4052-99a8-5333dd40cb14",
+      "duration_months": 12,
+      "price": 360000,
+      "final_price": 180000,
+      "price_per_month": 15000,
+      "token_amount": 36
+     }
+    ]
+   },
+   {
+    "id": "9a1fd029-03be-4556-be12-ea445c2fb8c8",
+    "plan_name": "Plus",
+    "tier_label": "REXTRA CLUB",
+    "emblem_key": "",
+    "theme_color": "#F3E5F5",
+    "marketing_intro": "",
+    "pricing_info": "Mulai dari Rp45000",
+    "token_bonus_info": "5 Token",
+    "label": "Lebih Lengkap",
+    "cta": {
+     "label": "Tambah Durasi",
+     "change_type": "RENEWAL",
+     "is_current": true
+    },
+    "benefits": null,
+    "durations": [
+     {
+      "id": "2f20fcec-9dee-4b90-91c4-d9d69addaad3",
+      "duration_months": 1,
+      "price": 45000,
+      "final_price": 45000,
+      "price_per_month": 45000,
+      "token_amount": 5
+     },
+     {
+      "id": "a6a9775d-850c-45e7-90ac-8139bc27a809",
+      "duration_months": 12,
+      "price": 540000,
+      "final_price": 300000,
+      "price_per_month": 25000,
+      "token_amount": 60
+     }
+    ]
+   },
+   {
+    "id": "01d446ce-4fc9-4d03-a5cb-30ba813e0fb8",
+    "plan_name": "Max",
+    "tier_label": "REXTRA CLUB",
+    "emblem_key": "",
+    "theme_color": "#FFF8E1",
+    "marketing_intro": "",
+    "pricing_info": "Mulai dari Rp75000",
+    "token_bonus_info": "10 Token",
+    "label": "Akses Tanpa Batas",
+    "cta": {
+     "label": "Upgrade ke plan ini",
+     "change_type": "UPGRADE",
+     "is_current": false
+    },
+    "benefits": null,
+    "durations": [
+     {
+      "id": "2aa85857-bb6f-40a5-9e48-ad31a40a7b68",
+      "duration_months": 1,
+      "price": 75000,
+      "final_price": 75000,
+      "price_per_month": 75000,
+      "token_amount": 10
+     },
+     {
+      "id": "79b438a4-5adc-4179-ac50-673e17c66c4b",
+      "duration_months": 12,
+      "price": 900000,
+      "final_price": 480000,
+      "price_per_month": 40000,
+      "token_amount": 120
+     }
+    ]
+   }
+  ]
+ }
+}

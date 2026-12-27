@@ -84,7 +84,7 @@ void main() {
       'GET /auth/me': _me,
       'GET /my/membership': const FakeReply(200, {
         'success': true,
-        'data': {'plan_name': 'Pro', 'current_poin_balance': 3},
+        'data': {'plan_name': 'Plus', 'current_poin_balance': 3},
       }),
     });
     final card = tester
@@ -93,7 +93,7 @@ void main() {
             matching: find.byType(Material)))
         .color;
     expect(card, Colors.transparent);
-    for (final t in ['Adhitya Pratama', 'Builder', 'Pro', '3 poin']) {
+    for (final t in ['Adhitya Pratama', 'Builder', 'Plus', '3 poin']) {
       expect(tester.widget<Text>(find.text(t)).style?.color, Colors.white,
           reason: t);
     }
@@ -129,7 +129,7 @@ void main() {
       'GET /auth/me': _me,
       'GET /my/membership': const FakeReply(500, {}),
     });
-    for (final p in ['Standard', 'Starter', 'Basic', 'Pro', 'Max']) {
+    for (final p in ['Standard', 'Starter', 'Basic', 'Plus', 'Max']) {
       expect(find.text(p), findsNothing, reason: p);
     }
     expect(_frameColors(tester), isNot(planStyle('Standard').bar));

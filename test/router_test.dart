@@ -19,6 +19,9 @@ void main() {
       '/kamus-karier/:slug',
       '/club/free-trial',
       '/club/status',
+      '/club/plans',
+      '/club/checkout',
+      '/club/payment/:id',
     ]) {
       expect(paths, contains(p));
     }

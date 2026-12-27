@@ -26,6 +26,9 @@ Future<FakeAdapter> _page(WidgetTester tester, Map<String, FakeReply> replies,
                 child: const Text('BUKA')))),
     GoRoute(
         path: '/club/status', builder: (_, __) => const MembershipStatusPage()),
+    GoRoute(
+        path: '/club/plans',
+        builder: (_, __) => const Scaffold(body: Text('PLANS'))),
   ]);
   await tester.pumpWidget(ProviderScope(overrides: [
     clubRepositoryProvider
@@ -43,7 +46,7 @@ void main() {
     expect(membershipLabel(_s('Standard')), 'Standard - NON CLUB');
     expect(membershipLabel(_s('Starter')), 'Starter - FREE TRIAL');
     expect(membershipLabel(_s('Basic')), 'Basic - REXTRA CLUB');
-    expect(membershipLabel(_s('Pro')), 'Pro - REXTRA CLUB');
+    expect(membershipLabel(_s('Plus')), 'Plus - REXTRA CLUB');
   });
 
   test(
@@ -51,7 +54,7 @@ void main() {
       () {
     expect(planStyle('Standard').emblem, planStyle('Starter').emblem);
     expect(planStyle('Max').emblem, contains('max'));
-    expect(planStyle('Pro').eyebrow, 'REXTRA CLUB');
+    expect(planStyle('Plus').eyebrow, 'REXTRA CLUB');
     expect(planStyle('Standard').eyebrow, 'NON CLUB');
     expect(planStyle(null).emblem, planStyle('Standard').emblem);
   });
@@ -134,5 +137,35 @@ void main() {
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
     expect(find.text('BUKA'), findsOneWidget);
+  });
+
+  testWidgets('halaman status non-Club: tombol pilih paket', (tester) async {
+    await _page(tester, {
+      'GET /my/membership':
+          FakeReply(200, fixture('club_membership_starter.json')),
+      'GET /my/membership/dashboard':
+          FakeReply(200, fixture('club_dashboard_starter.json')),
+    });
+    await tester.ensureVisible(find.text('Pilih Paket Rextra Club'));
+    await tester.tap(find.text('Pilih Paket Rextra Club'));
+    await tester.pumpAndSettle();
+    expect(find.text('PLANS'), findsOneWidget);
+  });
+
+  testWidgets('halaman status pelanggan Plus: perpanjang atau ubah paket',
+      (tester) async {
+    await _page(tester, {
+      'GET /my/membership':
+          FakeReply(200, fixture('club_membership_plus.json')),
+      'GET /my/membership/dashboard':
+          FakeReply(200, fixture('club_dashboard_plus.json')),
+    });
+    expect(find.text('PLUS'), findsOneWidget);
+    expect(find.text('Berlaku sampai 27 Desember 2027'), findsOneWidget);
+    expect(find.text('Pilih Paket Rextra Club'), findsNothing);
+    await tester.ensureVisible(find.text('Perpanjang atau ubah paket'));
+    await tester.tap(find.text('Perpanjang atau ubah paket'));
+    await tester.pumpAndSettle();
+    expect(find.text('PLANS'), findsOneWidget);
   });
 }

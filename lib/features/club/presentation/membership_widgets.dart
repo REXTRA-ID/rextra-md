@@ -46,7 +46,7 @@ PlanStyle planStyle(String? planName) => switch (planName) {
           bar: [Color(0xFF6F717D), Color(0xFF52545F)],
           banner: [Color(0xFF6E6E77), Color(0xFFC1C2C6)],
         ),
-      'Pro' => const PlanStyle(
+      'Plus' => const PlanStyle(
           emblem: '$_img/emblem_pro.png',
           art: '$_img/art_pro.png',
           eyebrow: 'REXTRA CLUB',

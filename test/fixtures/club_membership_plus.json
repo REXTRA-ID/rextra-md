@@ -1,0 +1,23 @@
+{
+ "success": true,
+ "message": "retrieved",
+ "data": {
+  "membership_id": "0813ee98-7221-4add-99e9-55dcd1fd1db3",
+  "user_id": "ce13977a-f1a6-49fa-942b-721d1a03e200",
+  "plan_name": "Plus",
+  "plan_id": "9a1fd029-03be-4556-be12-ea445c2fb8c8",
+  "duration_id": "a6a9775d-850c-45e7-90ac-8139bc27a809",
+  "duration_months": 12,
+  "started_at": "2026-12-27T14:24:32Z",
+  "expired_at": "2027-12-27T14:24:32Z",
+  "remaining_days": 364,
+  "is_active": true,
+  "auto_renew": false,
+  "has_claimed_starter": false,
+  "current_token_balance": 60,
+  "current_poin_balance": 0,
+  "paid_cycle_count": 1,
+  "entitlement_count": 0,
+  "updated_at": "2026-12-27T14:24:32Z"
+ }
+}

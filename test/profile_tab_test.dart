@@ -100,17 +100,17 @@ void main() {
     expect(find.text('CLUB'), findsOneWidget);
   });
 
-  testWidgets('bingkai foto profil mengikuti paket Pro', (tester) async {
+  testWidgets('bingkai foto profil mengikuti paket Plus', (tester) async {
     await _pump(tester, {'username': 'Budi'},
         membership: const FakeReply(200, {
           'success': true,
-          'data': {'plan_name': 'Pro'},
+          'data': {'plan_name': 'Plus'},
         }));
     final box =
         tester.widget<Container>(find.byKey(const Key('membership-frame')));
     final g = (box.decoration as BoxDecoration).gradient as LinearGradient;
-    expect(g.colors, planStyle('Pro').bar);
-    expect(find.text('Pro - REXTRA CLUB'), findsWidgets);
+    expect(g.colors, planStyle('Plus').bar);
+    expect(find.text('Plus - REXTRA CLUB'), findsWidgets);
   });
 
   testWidgets('membership gagal dimuat: menu Rextra Club tetap bisa dibuka',

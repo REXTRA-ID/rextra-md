@@ -1,0 +1,24 @@
+{
+ "success": true,
+ "message": "transaction retrieved",
+ "data": {
+  "id": "0c9f0e87-764d-4316-bc59-df7efd18f51f",
+  "transaction_id": "TRX-QA-0037517c0f",
+  "change_type": "PEMBELIAN_BARU",
+  "to_plan": "Plus",
+  "to_duration_months": 12,
+  "primary_status": "",
+  "payment_status": "pending",
+  "payment_method": "QRIS",
+  "subtotal_amount": 300000,
+  "discount_amount": 0,
+  "duration_credit": 0,
+  "admin_fee": 0,
+  "total_amount": 300000,
+  "items": [],
+  "created_at": "2026-12-27T14:24:32Z",
+  "expires_at": "2026-12-27T20:24:32Z",
+  "is_cancellable": true,
+  "is_repeatable": false
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "data": {
+  "existing_pending_trx_id": "TRX-QA-0037517c0f"
+ },
+ "message": "kamu masih punya transaksi yang belum dibayar, selesaikan atau batalkan dulu",
+ "success": false
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
@@ -37,6 +38,8 @@ class MembershipStatusPage extends ConsumerWidget {
                         status: o.status, tokens: o.tokenBalance, onBack: back),
                     const SizedBox(height: 14),
                     _Validity(status: o.status),
+                    const SizedBox(height: 14),
+                    _PlansButton(status: o.status),
                     const SizedBox(height: 22),
                     Text('Hak Akses Paket',
                         style: _text.copyWith(
@@ -57,6 +60,32 @@ class MembershipStatusPage extends ConsumerWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Jalan ke pemilihan paket: membeli Rextra Club, atau bagi pelanggan
+/// memperpanjang dan pindah paket.
+class _PlansButton extends StatelessWidget {
+  const _PlansButton({required this.status});
+  final MembershipStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final club = status.planName != 'Standard' && status.planName != 'Starter';
+    return FilledButton.icon(
+      onPressed: () => context.push('/club/plans'),
+      style: FilledButton.styleFrom(
+        backgroundColor: AuthColors.blue,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(
+            fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+      icon: const Icon(Icons.workspace_premium_rounded, size: 20),
+      label:
+          Text(club ? 'Perpanjang atau ubah paket' : 'Pilih Paket Rextra Club'),
     );
   }
 }

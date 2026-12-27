@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/club/presentation/free_trial_offer_page.dart';
+import 'package:rextra_app/features/club/presentation/checkout_page.dart';
 import 'package:rextra_app/features/club/presentation/membership_status_page.dart';
+import 'package:rextra_app/features/club/presentation/payment_status_page.dart';
+import 'package:rextra_app/features/club/presentation/plan_picker_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_info_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_intro_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_quistionarre_page.dart';
@@ -204,6 +207,22 @@ final router = GoRouter(
     GoRoute(
       path: '/club/status',
       builder: (_, __) => const MembershipStatusPage(),
+    ),
+    GoRoute(
+      path: '/club/plans',
+      builder: (_, __) => const PlanPickerPage(),
+    ),
+    GoRoute(
+      path: '/club/checkout',
+      builder: (_, s) => CheckoutPage(
+        planId: s.uri.queryParameters['plan'] ?? '',
+        durationId: s.uri.queryParameters['duration'] ?? '',
+      ),
+    ),
+    GoRoute(
+      path: '/club/payment/:id',
+      builder: (_, s) =>
+          PaymentStatusPage(transactionId: s.pathParameters['id']!),
     ),
     ...rencanaKarierRoutes,
     ...portfolioRoutes,

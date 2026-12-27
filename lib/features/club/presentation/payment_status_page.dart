@@ -1,0 +1,334 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/utils/nav_utils.dart';
+import '../../../core/utils/rupiah.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../jejakstudi/domain/education_models.dart';
+import '../data/checkout_repository.dart';
+import '../data/club_repository.dart';
+
+const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
+
+/// Status satu tagihan Rextra Club. Status dicek ulang saat aplikasi
+/// kembali dibuka (mis. setelah membayar di aplikasi bank) dan lewat tombol.
+class PaymentStatusPage extends ConsumerStatefulWidget {
+  const PaymentStatusPage({super.key, required this.transactionId});
+  final String transactionId;
+
+  @override
+  ConsumerState<PaymentStatusPage> createState() => _PaymentStatusPageState();
+}
+
+class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
+  late final AppLifecycleListener _lifecycle;
+  bool _cancelling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _recheck);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _recheck() => ref.invalidate(clubPaymentProvider(widget.transactionId));
+
+  Future<void> _openPayment(String url) async {
+    final ok =
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Halaman pembayaran tidak bisa dibuka.')));
+    }
+  }
+
+  Future<void> _cancel() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan pembayaran?'),
+        content: const Text(
+            'Tagihan ini tidak bisa dibayar lagi setelah dibatalkan.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Tidak')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Ya, batalkan')),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    setState(() => _cancelling = true);
+    final ok =
+        await ref.read(checkoutRepositoryProvider).cancel(widget.transactionId);
+    if (!mounted) return;
+    setState(() => _cancelling = false);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Pembayaran gagal dibatalkan. Coba lagi.')));
+    }
+    _recheck();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(clubPaymentProvider(widget.transactionId));
+    ref.listen(clubPaymentProvider(widget.transactionId), (_, next) {
+      // Paket baru aktif: status di Beranda, Profil, dan kartu membership
+      // perlu dimuat ulang.
+      if (next.valueOrNull?.state == PaymentState.paid) {
+        ref.invalidate(membershipStatusProvider);
+      }
+    });
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F7FB),
+        appBar: AuthAppBar(
+            title: 'Pembayaran',
+            onBack: () => popOrGo(context, '/club/status')),
+        body: switch (async) {
+          AsyncData(value: final ClubPayment p) => RefreshIndicator(
+              onRefresh: () =>
+                  ref.refresh(clubPaymentProvider(widget.transactionId).future),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+                children: [
+                  _Header(payment: p),
+                  const SizedBox(height: 20),
+                  _Details(payment: p),
+                  const SizedBox(height: 20),
+                  ..._actions(p),
+                ],
+              ),
+            ),
+          AsyncLoading() => const Center(child: CircularProgressIndicator()),
+          _ => Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Status pembayaran gagal dimuat.',
+                      style: _text.copyWith(fontSize: 14)),
+                  TextButton(
+                      onPressed: _recheck, child: const Text('Coba lagi')),
+                ],
+              ),
+            ),
+        },
+      ),
+    );
+  }
+
+  List<Widget> _actions(ClubPayment p) {
+    switch (p.state) {
+      case PaymentState.pending:
+        return [
+          if (p.paymentUrl.isNotEmpty) ...[
+            _primary('Bayar sekarang', () => _openPayment(p.paymentUrl)),
+            const SizedBox(height: 10),
+          ],
+          OutlinedButton(
+            onPressed: _recheck,
+            style: _outlined,
+            child: const Text('Cek status pembayaran'),
+          ),
+          if (p.cancellable) ...[
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: _cancelling ? null : _cancel,
+              style: TextButton.styleFrom(
+                  foregroundColor: AuthColors.error,
+                  minimumSize: const Size.fromHeight(44)),
+              child: const Text('Batalkan pembayaran'),
+            ),
+          ],
+        ];
+      case PaymentState.paid:
+        return [
+          _primary('Lihat status membership', () {
+            ref.invalidate(membershipStatusProvider);
+            context.go('/club/status');
+          }),
+        ];
+      case PaymentState.failed:
+      case PaymentState.expired:
+      case PaymentState.canceled:
+        return [_primary('Pilih paket lagi', () => context.go('/club/plans'))];
+    }
+  }
+
+  static final _outlined = OutlinedButton.styleFrom(
+    foregroundColor: AuthColors.blue,
+    side: const BorderSide(color: AuthColors.blue),
+    minimumSize: const Size.fromHeight(48),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    textStyle: const TextStyle(
+        fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600),
+  );
+
+  Widget _primary(String label, VoidCallback onPressed) => FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: AuthColors.blue,
+          foregroundColor: Colors.white,
+          minimumSize: const Size.fromHeight(48),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(
+              fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+        child: Text(label),
+      );
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.payment});
+  final ClubPayment payment;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color, title, body) = switch (payment.state) {
+      PaymentState.pending => (
+          Icons.hourglass_top_rounded,
+          const Color(0xFFB25E00),
+          'Menunggu pembayaran',
+          'Selesaikan pembayaran lalu kembali ke sini. Status diperbarui '
+              'otomatis saat kamu membuka aplikasi lagi.'
+        ),
+      PaymentState.paid => (
+          Icons.check_circle_rounded,
+          const Color(0xFF1A7F37),
+          'Pembayaran berhasil',
+          'Rextra Club ${payment.plan} aktif'
+        ),
+      PaymentState.canceled => (
+          Icons.cancel_rounded,
+          AuthColors.body,
+          'Pembayaran dibatalkan',
+          'Tagihan ini sudah tidak berlaku.'
+        ),
+      PaymentState.expired => (
+          Icons.timer_off_rounded,
+          AuthColors.body,
+          'Waktu pembayaran habis',
+          'Tagihan ini sudah tidak berlaku.'
+        ),
+      PaymentState.failed => (
+          Icons.error_rounded,
+          AuthColors.error,
+          'Pembayaran gagal',
+          'Tidak ada dana yang ditagih untuk transaksi ini.'
+        ),
+    };
+    return Column(
+      children: [
+        Icon(icon, size: 56, color: color),
+        const SizedBox(height: 10),
+        Text(title,
+            textAlign: TextAlign.center,
+            style: _text.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        Text(body,
+            textAlign: TextAlign.center,
+            style: _text.copyWith(
+                fontSize: 14,
+                height: 1.45,
+                color: payment.state == PaymentState.paid
+                    ? AuthColors.ink
+                    : AuthColors.body,
+                fontWeight: payment.state == PaymentState.paid
+                    ? FontWeight.w600
+                    : FontWeight.w400)),
+      ],
+    );
+  }
+}
+
+class _Details extends StatelessWidget {
+  const _Details({required this.payment});
+  final ClubPayment payment;
+
+  String _date(DateTime d) {
+    final l = d.toLocal();
+    final hh = l.hour.toString().padLeft(2, '0');
+    final mm = l.minute.toString().padLeft(2, '0');
+    return '${l.day} ${MonthYear.monthNames[l.month - 1]} ${l.year}, $hh.$mm';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = payment;
+    Widget row(String label, Widget value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 116,
+                child: Text(label,
+                    style:
+                        _text.copyWith(fontSize: 13, color: AuthColors.body)),
+              ),
+              Expanded(child: value),
+            ],
+          ),
+        );
+    Text value(String s, {bool bold = false}) => Text(s,
+        style: _text.copyWith(
+            fontSize: 14,
+            fontWeight: bold ? FontWeight.w700 : FontWeight.w500));
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AuthColors.line),
+      ),
+      child: Column(
+        children: [
+          row('Paket', value('${p.plan} Plan · ${periodLabel(p.months)}')),
+          if (p.method.isNotEmpty) row('Metode', value(p.method)),
+          if (p.adminFee > 0) row('Biaya admin', value(rupiah(p.adminFee))),
+          row('Total', value(rupiah(p.total), bold: true)),
+          if (p.state == PaymentState.pending && p.payCode.isNotEmpty)
+            row(
+              'Kode bayar',
+              Row(
+                children: [
+                  Expanded(
+                      child: SelectableText(p.payCode,
+                          style: _text.copyWith(
+                              fontSize: 15, fontWeight: FontWeight.w700))),
+                  IconButton(
+                    tooltip: 'Salin kode bayar',
+                    icon: const Icon(Icons.copy_rounded, size: 20),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: p.payCode));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Kode bayar disalin')));
+                    },
+                  ),
+                ],
+              ),
+            ),
+          if (p.state == PaymentState.pending && p.expiresAt != null)
+            row('Bayar sebelum', value(_date(p.expiresAt!))),
+          row(
+              'No. transaksi',
+              Text(p.id,
+                  style: _text.copyWith(fontSize: 12, color: AuthColors.body))),
+        ],
+      ),
+    );
+  }
+}
