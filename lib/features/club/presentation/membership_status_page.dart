@@ -72,9 +72,11 @@ class _PlanAccess extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plan = overview.status.planName;
-    final benefits = overview.planBenefits.isNotEmpty
-        ? overview.planBenefits
-        : planBenefits[plan] ?? const <String>[];
+    final benefits = benefitsForPeriod(
+        overview.planBenefits.isNotEmpty
+            ? overview.planBenefits
+            : planBenefits[plan] ?? const <String>[],
+        overview.status.durationMonths ?? 1);
     if (benefits.isNotEmpty) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
@@ -124,10 +126,19 @@ class _Validity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final until = status.expiredAt?.toLocal();
-    final text = until == null
-        ? 'Standard berlaku tanpa batas waktu.'
-        : 'Berlaku sampai ${until.day} ${MonthYear.monthNames[until.month - 1]} ${until.year}';
+    String date(DateTime d) {
+      final l = d.toLocal();
+      return '${l.day} ${MonthYear.monthNames[l.month - 1]} ${l.year}';
+    }
+
+    final until = status.expiredAt;
+    final grace = status.graceUntil;
+    final text = grace != null && until != null
+        ? 'Paket ${status.planName} berakhir ${date(until)}. Perpanjang '
+            'sebelum ${date(grace)} agar tidak kembali ke Standard.'
+        : until == null
+            ? 'Standard berlaku tanpa batas waktu.'
+            : 'Berlaku sampai ${date(until)}';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -137,8 +148,11 @@ class _Validity extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.event_available_rounded,
-              color: AuthColors.blue, size: 22),
+          grace != null
+              ? const Icon(Icons.warning_amber_rounded,
+                  color: Color(0xFFB25E00), size: 22)
+              : const Icon(Icons.event_available_rounded,
+                  color: AuthColors.blue, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(text,

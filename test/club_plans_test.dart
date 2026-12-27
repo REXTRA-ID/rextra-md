@@ -114,10 +114,10 @@ void main() {
         expect(find.text(t), findsOneWidget, reason: t);
       }
       expect(find.text('/bulan'), findsNWidgets(3));
-      expect(find.text('3 token AI, berlaku 1 bulan'), findsOneWidget);
-      expect(find.text('10 token AI, berlaku 1 bulan'), findsOneWidget);
+      expect(find.text('3 token AI'), findsOneWidget);
+      expect(find.text('10 token AI'), findsOneWidget);
       expect(find.text('Pilih Plus Plan'), findsOneWidget);
-      expect(find.textContaining('hanya berlaku 1 bulan'), findsOneWidget);
+      expect(find.textContaining('tidak punya batas waktu'), findsOneWidget);
     });
 
     testWidgets('tahunan: harga setahun, setara per bulan, dan hemat',
@@ -131,10 +131,8 @@ void main() {
       expect(find.text('/tahun'), findsNWidgets(3));
       expect(find.text('Setara Rp15.000/bulan'), findsOneWidget);
       expect(find.text('Hemat 50%'), findsOneWidget);
-      expect(
-          find.text('36 token AI di awal, berlaku 12 bulan'), findsOneWidget);
-      expect(find.textContaining('hanya berlaku 1 bulan'), findsNothing);
-      expect(find.textContaining('sekaligus'), findsOneWidget);
+      expect(find.text('36 token AI sekaligus di awal'), findsOneWidget);
+      expect(find.textContaining('diberikan sekaligus di awal'), findsOneWidget);
     });
 
     testWidgets('memilih Plus tahunan membuka checkout paket itu',
@@ -184,8 +182,7 @@ void main() {
         '/club/checkout?plan=${_planId('club_catalog.json', plan)}'
         '&duration=${_durationId('club_catalog.json', plan, months)}';
 
-    testWidgets('ringkasan, total tanpa biaya admin, lalu bayar',
-        (tester) async {
+    testWidgets('ringkasan, biaya admin, total, lalu bayar', (tester) async {
       final adapter = await _pump(
           tester,
           {
@@ -205,15 +202,15 @@ void main() {
           },
           at: at('Plus', 12));
       expect(find.text('Plus Plan · Tahunan'), findsOneWidget);
-      expect(
-          find.text('60 token AI di awal, berlaku 12 bulan'), findsOneWidget);
+      expect(find.text('60 token AI sekaligus di awal'), findsOneWidget);
       final pay = find.widgetWithText(FilledButton, 'Bayar');
       expect(tester.widget<FilledButton>(pay).onPressed, isNull);
 
       await tester.tap(find.text('QRIS'));
       await tester.pumpAndSettle();
-      expect(find.text('Biaya admin'), findsNothing);
-      expect(find.text('Rp300.000'), findsNWidgets(2));
+      expect(find.text('Biaya admin'), findsOneWidget);
+      expect(find.text('Rp3.500'), findsOneWidget);
+      expect(find.text('Rp303.500'), findsOneWidget);
       await tester.tap(pay);
       await tester.pumpAndSettle();
 

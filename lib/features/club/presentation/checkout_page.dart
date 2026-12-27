@@ -136,7 +136,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final channels = ref.watch(paymentChannelsProvider);
     final total = quote?.total ?? price.finalPrice;
     final channel = _channel;
-    final fee = channel?.adminFee ?? 0;
+    // Biaya admin sama untuk semua metode, jadi sudah bisa ditampilkan
+    // sebelum metode dipilih.
+    final fees = {...?channels.valueOrNull?.map((c) => c.adminFee)};
+    final fee = channel?.adminFee ?? (fees.length == 1 ? fees.first : 0);
     final available = channels.valueOrNull?.isNotEmpty ?? false;
     final usable = channel != null && channel.allows(total + fee);
     return Column(
@@ -207,11 +210,14 @@ class _Summary extends StatelessWidget {
   final String? current;
 
   String get _note => switch (plan.changeType) {
+        // Perpanjang di masa tenggang: paketnya sudah berakhir.
+        'RENEWAL' when !plan.isCurrent =>
+          'Paket aktif lagi mulai saat pembayaran berhasil.',
         'RENEWAL' => 'Masa aktif ditambahkan ke sisa paketmu sekarang.',
         'UPGRADE' || 'DOWNGRADE' => 'Paket ${current ?? 'lamamu'} berakhir '
             'saat pembayaran berhasil dan sisa harinya menjadi potongan '
-            'harga. Token dari paket lama ikut berakhir; ${plan.name} Plan '
-            'langsung aktif dengan token barunya.',
+            'harga. Sisa tokenmu tetap tersimpan dan ditambah token '
+            '${plan.name} Plan.',
         _ => 'Paket aktif segera setelah pembayaran berhasil.',
       };
 
@@ -257,11 +263,7 @@ class _Summary extends StatelessWidget {
               const TokenIcon(size: 20),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                    price.months > 1
-                        ? '${price.tokens} token AI di awal, berlaku '
-                            '${price.months} bulan'
-                        : '${price.tokens} token AI, berlaku 1 bulan',
+                child: Text(tokenLine(price.tokens, price.months),
                     style: _text.copyWith(
                         fontSize: 14, fontWeight: FontWeight.w600)),
               ),

@@ -7,7 +7,7 @@
    "name": "QRIS",
    "group": "QRIS",
    "icon_url": "",
-   "admin_fee": 0,
+   "admin_fee": 3500,
    "min_amount": 1,
    "max_amount": 10000000
   },
@@ -16,7 +16,7 @@
    "name": "BRI Virtual Account",
    "group": "Virtual Account",
    "icon_url": "",
-   "admin_fee": 0,
+   "admin_fee": 3500,
    "min_amount": 1,
    "max_amount": 50000000
   },
@@ -25,7 +25,7 @@
    "name": "BCA Virtual Account",
    "group": "Virtual Account",
    "icon_url": "",
-   "admin_fee": 0,
+   "admin_fee": 3500,
    "min_amount": 10000,
    "max_amount": 50000000
   },
@@ -34,7 +34,7 @@
    "name": "DANA",
    "group": "E-Wallet",
    "icon_url": "",
-   "admin_fee": 0,
+   "admin_fee": 3500,
    "min_amount": 100,
    "max_amount": 20000000
   }

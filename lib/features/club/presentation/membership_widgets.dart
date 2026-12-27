@@ -399,6 +399,25 @@ const planBenefits = <String, List<String>>{
   ],
 };
 
+final _monthlyTokens = RegExp(r'^Dapat (\d+) token AI per bulan');
+
+/// Benefit paket untuk durasi tertentu: pada paket lebih dari sebulan,
+/// baris "Dapat N token AI per bulan" dari slide menjadi jumlah token yang
+/// diberikan sekaligus di awal.
+List<String> benefitsForPeriod(List<String> benefits, int months) => [
+      for (final b in benefits)
+        months > 1
+            ? b.replaceFirstMapped(
+                _monthlyTokens,
+                (m) =>
+                    'Dapat ${int.parse(m[1]!) * months} token AI sekaligus di awal')
+            : b,
+    ];
+
+/// Label token paket: token tidak punya batas waktu.
+String tokenLine(int tokens, int months) =>
+    months > 1 ? '$tokens token AI sekaligus di awal' : '$tokens token AI';
+
 /// Warna kartu paket di slide. Gradien biru ke toska; bagian atas cukup
 /// gelap untuk teks putih (kontras ≥4,5:1), teks di bagian bawah selalu di
 /// atas kotak putih.

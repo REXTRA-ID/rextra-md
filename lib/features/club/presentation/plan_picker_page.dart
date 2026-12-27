@@ -41,10 +41,10 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
                 Text(
                     _months == 12
                         ? 'Pada paket tahunan, token AI untuk 12 bulan '
-                            'diberikan sekaligus di awal dan berlaku sampai '
-                            'paket tahunan selesai.'
-                        : 'Token AI paket bulanan hanya berlaku 1 bulan, '
-                            'sampai masa paket bulanannya selesai.',
+                            'diberikan sekaligus di awal. Token masuk ke '
+                            'saldo tokenmu dan tidak punya batas waktu.'
+                        : 'Token AI dari paket masuk ke saldo tokenmu dan '
+                            'tidak punya batas waktu.',
                     style: _text.copyWith(
                         fontSize: 13, height: 1.5, color: AuthColors.body)),
                 if (c.currentMessage.isNotEmpty) ...[
@@ -176,9 +176,11 @@ class _PlanCard extends StatelessWidget {
       plan: plan.name,
       highlight: plan.isCurrent,
       tag: plan.isCurrent ? 'Paket kamu saat ini' : plan.label,
-      benefits: plan.benefits.isNotEmpty
-          ? plan.benefits
-          : planBenefits[plan.name] ?? const [],
+      benefits: benefitsForPeriod(
+          plan.benefits.isNotEmpty
+              ? plan.benefits
+              : planBenefits[plan.name] ?? const [],
+          months),
       header: Column(
         children: [
           if (price == null)
@@ -227,10 +229,7 @@ class _PlanCard extends StatelessWidget {
                 const TokenIcon(size: 20),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(
-                      months > 1
-                          ? '${price.tokens} token AI di awal, berlaku $months bulan'
-                          : '${price.tokens} token AI, berlaku 1 bulan',
+                  child: Text(tokenLine(price.tokens, months),
                       textAlign: TextAlign.center,
                       style: white.copyWith(
                           fontSize: 13.5, fontWeight: FontWeight.w600)),

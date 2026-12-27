@@ -11,11 +11,19 @@ class MembershipStatus {
   final int paidCycleCount;
   final DateTime? expiredAt;
 
+  /// Durasi paket berbayar dalam bulan; null untuk Standard/Starter.
+  final int? durationMonths;
+
+  /// Batas memperpanjang paket yang sudah berakhir (masa tenggang 7 hari).
+  final DateTime? graceUntil;
+
   const MembershipStatus({
     required this.planName,
     required this.hasClaimedStarter,
     required this.paidCycleCount,
     this.expiredAt,
+    this.durationMonths,
+    this.graceUntil,
   });
 
   /// Aturan RFS Rextra Club 1.2: Starter hanya sekali per akun, untuk user
@@ -26,11 +34,15 @@ class MembershipStatus {
   factory MembershipStatus.fromJson(Map json) {
     final expired = json['expired_at'];
     final paid = json['paid_cycle_count'];
+    final months = json['duration_months'];
+    final grace = json['grace_until'];
     return MembershipStatus(
       planName: json['plan_name'] as String? ?? 'Standard',
       hasClaimedStarter: json['has_claimed_starter'] == true,
       paidCycleCount: paid is num ? paid.toInt() : 0,
       expiredAt: expired is String ? DateTime.tryParse(expired) : null,
+      durationMonths: months is num ? months.toInt() : null,
+      graceUntil: grace is String ? DateTime.tryParse(grace) : null,
     );
   }
 }

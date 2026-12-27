@@ -190,17 +190,27 @@ void main() {
       }
     });
 
-    testWidgets('token bulanan berlaku sebulan, tahunan diberikan di awal',
+    testWidgets('token tanpa batas waktu; tahunan diberikan di awal',
         (tester) async {
       await _pump(tester, _replies(), at: '/club/plans');
-      expect(find.text('5 token AI, berlaku 1 bulan'), findsOneWidget);
-      expect(find.textContaining('hanya berlaku 1 bulan'), findsOneWidget);
+      expect(find.text('5 token AI'), findsOneWidget);
+      expect(find.textContaining('tidak punya batas waktu'), findsOneWidget);
+      expect(find.textContaining('berlaku'), findsNothing);
+      expect(
+          find.text('Dapat 5 token AI per bulan untuk menggunakan fitur '
+              'berbasis AI'),
+          findsOneWidget);
       await tester.tap(find.text('Tahunan'));
       await tester.pumpAndSettle();
+      expect(find.text('60 token AI sekaligus di awal'), findsOneWidget);
+      expect(find.textContaining('tidak punya batas waktu'), findsOneWidget);
+      expect(find.textContaining('berlaku'), findsNothing);
+      // Baris token dari slide mengikuti paket tahunan.
       expect(
-          find.text('60 token AI di awal, berlaku 12 bulan'), findsOneWidget);
-      expect(
-          find.textContaining('sampai paket tahunan selesai'), findsOneWidget);
+          find.text('Dapat 60 token AI sekaligus di awal untuk menggunakan '
+              'fitur berbasis AI'),
+          findsOneWidget);
+      expect(find.textContaining('token AI per bulan'), findsNothing);
     });
   });
 
@@ -223,11 +233,15 @@ void main() {
       expect(find.text('Kredit sisa paket (364 hari)'), findsOneWidget);
       expect(find.text('−Rp299.999'), findsOneWidget);
       expect(find.text('Rp480.000'), findsOneWidget);
-      expect(find.text('Rp180.001'), findsOneWidget);
-      expect(find.text('Biaya admin'), findsNothing);
+      expect(find.text('Biaya admin'), findsOneWidget);
+      expect(find.text('Rp3.500'), findsOneWidget);
+      expect(find.text('Rp183.501'), findsOneWidget);
+      expect(
+          find.textContaining('Sisa tokenmu tetap tersimpan'), findsOneWidget);
 
       await tester.tap(find.text('BRI Virtual Account'));
       await tester.pumpAndSettle();
+      expect(find.text('Rp183.501'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Bayar'));
       await tester.pumpAndSettle();
       final sent = adapter.bodies[adapter.requests
@@ -263,7 +277,7 @@ void main() {
           FakeReply(200, fixture('club_calculate_upgrade.json'));
       await tester.tap(find.text('Coba lagi'));
       await tester.pumpAndSettle();
-      expect(find.text('Rp180.001'), findsOneWidget);
+      expect(find.text('Rp183.501'), findsOneWidget);
     });
 
     testWidgets('metode di luar batas nominal tidak bisa dipilih',
@@ -351,11 +365,44 @@ void main() {
           },
           at: '/club/status',
           width: 320);
-      for (final b in (fixture('club_dashboard_plus.json') as Map)['data']
-          ['membership']['plan_benefits'] as List) {
-        expect(find.text(b as String), findsOneWidget, reason: b);
+      // Pelanggan Plus tahunan: baris token mengikuti paket tahunan.
+      for (final b in [
+        'Akses penuh ke semua fitur aplikasi',
+        'Dapat 60 token AI sekaligus di awal untuk menggunakan fitur '
+            'berbasis AI',
+        'Prioritas dalam penggunaan fitur AI dan akses modul karier digital',
+        'Ideal bagi pengguna yang ingin bimbingan lebih intensif',
+      ]) {
+        expect(find.text(b), findsOneWidget, reason: b);
       }
       expect(find.text('Perpanjang atau ubah paket'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('masa tenggang: paket berakhir, perpanjang sebelum batasnya',
+        (tester) async {
+      final my = Map<String, dynamic>.from(
+          fixture('club_membership_plus.json') as Map);
+      my['data'] = {
+        ...(my['data'] as Map),
+        'expired_at': '2026-12-25T03:00:00Z',
+        'grace_until': '2027-01-01T03:00:00Z',
+        'remaining_days': 0,
+      };
+      await _pump(
+          tester,
+          {
+            'GET /my/membership': FakeReply(200, my),
+            'GET /my/membership/dashboard':
+                FakeReply(200, fixture('club_dashboard_plus.json')),
+          },
+          at: '/club/status',
+          width: 320);
+      expect(
+          find.text('Paket Plus berakhir 25 Desember 2026. Perpanjang '
+              'sebelum 1 Januari 2027 agar tidak kembali ke Standard.'),
+          findsOneWidget);
+      expect(find.textContaining('Berlaku sampai'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
