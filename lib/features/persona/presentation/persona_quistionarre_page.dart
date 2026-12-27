@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 
-import '../../../../core/theme/app_typography.dart';
-import '../../../core/theme/app_colors.dart';
 import '../domain/persona_models.dart';
+import 'providers/persona_provider.dart';
 
+/// Kuesioner persona (desain REXTRA NEW 2025): empat soal yang selalu
+/// ditanyakan. Tipe persona ditentukan dari tiga jawaban Ya/Tidak dengan
+/// aturan backend (lihat [personaFor]).
 class PersonaQuestionnairePage extends ConsumerStatefulWidget {
   const PersonaQuestionnairePage({super.key});
 
@@ -16,326 +16,331 @@ class PersonaQuestionnairePage extends ConsumerStatefulWidget {
       _PersonaQuestionnairePageState();
 }
 
+const _blue = Color(0xFF0057FF);
+const _ink = Color(0xFF1B1B1F);
+const _selectedFill = Color(0xFFA5E9FE);
+const _progressFill = Color(0xFF0076C0);
+const _progressTrack = Color(0xFFBBDAEE);
+const _stepCount = 4;
+
 class _PersonaQuestionnairePageState
     extends ConsumerState<PersonaQuestionnairePage> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+  int _step = 0;
+  bool? _hasCareerGoal;
+  bool? _buildingPortfolio;
+  bool? _inRecruitment;
+  final _aspirations = List.generate(3, (_) => TextEditingController());
+  bool _submitting = false;
 
-  bool _ansQ1 = true;
-  // 'iya' | 'sedang' | 'tidak'
-  String _ansQ2 = 'iya';
+  @override
+  void initState() {
+    super.initState();
+    for (final c in _aspirations) {
+      c.addListener(() => setState(() {}));
+    }
+  }
 
   @override
   void dispose() {
-    _pageController.dispose();
+    for (final c in _aspirations) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  void _popOrGo(BuildContext context, String fallbackPath) {
-    if (GoRouter.of(context).canPop()) {
-      context.pop();
-    } else {
-      context.go(fallbackPath);
-    }
-  }
+  bool get _canContinue => switch (_step) {
+        0 => _hasCareerGoal != null,
+        1 => _aspirations.any((c) => c.text.trim().isNotEmpty),
+        2 => _buildingPortfolio != null,
+        _ => _inRecruitment != null,
+      };
 
-  void _nextStep() async {
-    final notifier = ref.read(personaProvider.notifier);
-
-    if (_currentPage == 0) {
-      // IF Q1 == "Tidak" -> Pathfinder
-      if (_ansQ1 == false) {
-        await notifier.saveEarlyDecision(PersonaType.pathfinder);
-        if (mounted) context.push('/persona/reveal');
-        return;
-      }
-      // ELSE (Q1 == "Iya") -> Lanjut Q2
-      _pageController.nextPage(
-          duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-    } else if (_currentPage == 1) {
-      // Q1 == "Iya" sudah pasti di sini.
-      // IF Q2 == "Iya" -> Achiever, ELSE (Sedang/Tidak) -> Builder
-      final type = _ansQ2 == 'iya' ? PersonaType.achiever : PersonaType.builder;
-      await notifier.saveEarlyDecision(type);
-      if (mounted) context.push('/persona/reveal');
+  Future<void> _next() async {
+    if (!_canContinue || _submitting) return;
+    FocusScope.of(context).unfocus();
+    if (_step < _stepCount - 1) {
+      setState(() => _step++);
+      return;
     }
+    setState(() => _submitting = true);
+    await ref.read(personaProvider.notifier).submitAnswers(PersonaAnswers(
+          hasCareerGoal: _hasCareerGoal!,
+          aspirations: [
+            for (final c in _aspirations)
+              if (c.text.trim().isNotEmpty) c.text.trim(),
+          ],
+          buildingPortfolio: _buildingPortfolio!,
+          inRecruitmentProcess: _inRecruitment!,
+        ));
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    context.push('/persona/reveal');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.1),
-        leading: IconButton(
-          onPressed: () {
-            if (_currentPage == 0) {
-              _popOrGo(context, '/persona/info');
-            } else {
-              _pageController.previousPage(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-              );
-            }
-          },
-          icon: const Icon(Icons.arrow_back_ios_new),
-        ),
-        centerTitle: true,
+    return PopScope(
+      // Tombol kembali membawa ke soal sebelumnya, bukan keluar kuesioner.
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step > 0) setState(() => _step--);
+      },
+      child: Scaffold(
         backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        title: ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.blueTop,
-              AppColors.blueBottom,
-            ],
-          ).createShader(bounds),
-          child: Text(
-            'PERSONA REXTRA',
-            style: AppTypography.h5.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            child: Column(
+              children: [
+                const SizedBox(height: 22),
+                _ProgressBar(value: (_step + 1) / _stepCount),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(top: 40, bottom: 24),
+                    child: _question(),
+                  ),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: _canContinue && !_submitting ? _next : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _blue,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: const Color(0xFFB9C8E8),
+                      disabledForegroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6)),
+                      textStyle: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500),
+                    ),
+                    child: _submitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text('Selanjutnya'),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
           ),
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: PageView(
-              controller: _pageController,
-              physics: const NeverScrollableScrollPhysics(),
-              onPageChanged: (index) => setState(() => _currentPage = index),
-              children: [
-                _buildQuestionPage(
-                  title: 'Tujuan Karier',
-                  questionText: 'Apakah kamu sudah punya tujuan karier?',
-                  selectedAns: _ansQ1,
-                  optYes: 'Iya, saya sudah punya',
-                  optNo: 'Tidak, Saya belum punya',
-                  onChanged: (val) => setState(() => _ansQ1 = val),
-                ),
-                _buildQuestionPage3(
-                  title: 'Portofolio Karier',
-                  questionText:
-                      'Lantas, apakah kamu sedang membangun portofolio profesional?',
-                  selectedAns: _ansQ2,
-                  options: const [
-                    ('iya', 'Iya, saya sudah punya'),
-                    ('sedang', 'Sedang saya bangun'),
-                    ('tidak', 'Tidak, saya belum punya'),
-                  ],
-                  onChanged: (val) => setState(() => _ansQ2 = val),
-                ),
-              ],
-            ),
-          ),
+    );
+  }
 
-          // BAGIAN BAWAH: Sticky Bottom Bar bergaya BottomSheet
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(
-                24.w,
-                16.h,
-                24.w,
-                MediaQuery.of(context).padding.bottom > 0
-                    ? MediaQuery.of(context).padding.bottom + 8.h
-                    : 24.h),
-            decoration: BoxDecoration(
-              color: Colors.white, // Background bar putih
-              border: const Border(
-                top: BorderSide(
-                  color: Color(0xFFCACACA), // Garis border atas sesuai desain
-                  width: 1.0,
+  Widget _question() {
+    switch (_step) {
+      case 0:
+        return _YesNoQuestion(
+          title: 'Bagaimana Rencana Karirmu?',
+          question: 'Apakah kamu sudah memiliki rencana karir yang jelas?',
+          value: _hasCareerGoal,
+          onChanged: (v) => setState(() => _hasCareerGoal = v),
+        );
+      case 1:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _Heading(
+              title: 'Apa Impian Karir Digitalmu?',
+              question:
+                  'Sebutkan maksimal 3 profesi digital yang menjadi target karirmu',
+            ),
+            const SizedBox(height: 28),
+            for (var i = 0; i < 3; i++) ...[
+              Text('Pilihan ${i + 1}',
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w500, color: _ink)),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _aspirations[i],
+                maxLength: 100,
+                textInputAction:
+                    i < 2 ? TextInputAction.next : TextInputAction.done,
+                style: const TextStyle(fontSize: 14, color: _ink),
+                decoration: InputDecoration(
+                  hintText: 'Masukkan pilihan ${i + 1}',
+                  hintStyle:
+                      const TextStyle(fontSize: 14, color: Color(0xFF6B6B73)),
+                  counterText: '',
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    borderSide: const BorderSide(color: Color(0xFFDADADA)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    borderSide: const BorderSide(color: _blue, width: 1.4),
+                  ),
                 ),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04), // Shadow tipis elegan
-                  blurRadius: 10,
-                  offset: const Offset(0, -4),
-                ),
-              ],
-            ),
-            child: ElevatedButton(
-              onPressed: _nextStep,
-              child: const Text('Lanjutkan'),
-            ),
+              const SizedBox(height: 18),
+            ],
+          ],
+        );
+      case 2:
+        return _YesNoQuestion(
+          question:
+              'Apakah kamu sedang membangun portofolio untuk mendukung karir digitalmu?',
+          value: _buildingPortfolio,
+          onChanged: (v) => setState(() => _buildingPortfolio = v),
+        );
+      default:
+        return _YesNoQuestion(
+          question:
+              'Apakah kamu sedang mempersiapkan aplikasi untuk magang/kerja profesional?',
+          value: _inRecruitment,
+          onChanged: (v) => setState(() => _inRecruitment = v),
+        );
+    }
+  }
+}
+
+class _ProgressBar extends StatelessWidget {
+  const _ProgressBar({required this.value});
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Langkah ${(value * _stepCount).round()} dari $_stepCount',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value),
+          duration: const Duration(milliseconds: 250),
+          builder: (_, v, __) => LinearProgressIndicator(
+            value: v,
+            minHeight: 5,
+            color: _progressFill,
+            backgroundColor: _progressTrack,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading({this.title, required this.question});
+  final String? title;
+  final String question;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        children: [
+          if (title != null) ...[
+            Text(title!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w700, color: _ink)),
+            const SizedBox(height: 40),
+          ],
+          Text(question,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  height: 1.6,
+                  color: _ink)),
         ],
       ),
     );
   }
+}
 
-  Widget _buildQuestionPage({
-    required String title,
-    required String questionText,
-    required bool selectedAns,
-    required String optYes,
-    required String optNo,
-    required Function(bool) onChanged,
-  }) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 18.h),
-            Text(title,
-                style: AppTypography.h5.copyWith(color: AppColors.primary600)),
-            SizedBox(height: 12.h),
-            Container(
-              width: 352.w,
-              height: 120.h,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16.06.r),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.3),
-                  width: 1,
-                ),
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF090B72),
-                    Color(0xFF064ADF),
-                    Color(0xFF23DCE1),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                image: const DecorationImage(
-                  image:
-                      AssetImage('assets/images/persona-quistionnare-bg.png'),
-                  fit: BoxFit.cover,
-                ),
-              ),
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: Text(
-                    questionText, // <-- Masukkan variabel teks di sini
-                    style: AppTypography.h5.copyWith(color: Colors.white),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(height: 32.h),
-            _buildOptionTile(
-              text: optYes,
-              isSelected: selectedAns == true,
-              onTap: () => onChanged(true),
-            ),
-            SizedBox(height: 28.h),
-            _buildOptionTile(
-              text: optNo,
-              isSelected: selectedAns == false,
-              onTap: () => onChanged(false),
-            ),
-            SizedBox(height: 24.h),
-          ],
-        ),
-      ),
+class _YesNoQuestion extends StatelessWidget {
+  const _YesNoQuestion({
+    this.title,
+    required this.question,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String? title;
+  final String question;
+  final bool? value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _Heading(title: title, question: question),
+        const SizedBox(height: 44),
+        _Option(
+            label: 'Ya', selected: value == true, onTap: () => onChanged(true)),
+        const SizedBox(height: 16),
+        _Option(
+            label: 'Tidak',
+            selected: value == false,
+            onTap: () => onChanged(false)),
+      ],
     );
   }
+}
 
-  Widget _buildQuestionPage3({
-    required String title,
-    required String questionText,
-    required String selectedAns,
-    required List<(String value, String label)> options,
-    required Function(String) onChanged,
-  }) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 18.h),
-            Text(title,
-                style: AppTypography.h5.copyWith(color: AppColors.primary600)),
-            SizedBox(height: 12.h),
-            Container(
-              width: 352.w,
-              height: 120.h,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16.06.r),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.3),
-                  width: 1,
+class _Option extends StatelessWidget {
+  const _Option(
+      {required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? _selectedFill : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(label,
+                      style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: _ink)),
                 ),
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF090B72),
-                    Color(0xFF064ADF),
-                    Color(0xFF23DCE1),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                image: const DecorationImage(
-                  image:
-                      AssetImage('assets/images/persona-quistionnare-bg.png'),
-                  fit: BoxFit.cover,
-                ),
-              ),
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: Text(
-                    questionText,
-                    style: AppTypography.h5.copyWith(color: Colors.white),
-                    textAlign: TextAlign.center,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected ? _blue : const Color(0xFF8E8E93),
+                      width: selected ? 3 : 1,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-            SizedBox(height: 32.h),
-            for (final (i, option) in options.indexed) ...[
-              if (i > 0) SizedBox(height: 20.h),
-              _buildOptionTile(
-                text: option.$2,
-                isSelected: selectedAns == option.$1,
-                onTap: () => onChanged(option.$1),
-              ),
-            ],
-            SizedBox(height: 24.h),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOptionTile(
-      {required String text,
-      required bool isSelected,
-      required VoidCallback onTap}) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10.r),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(vertical: 12.h),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE3ECFF) : const Color(0xFFF3F3F3),
-          borderRadius: BorderRadius.circular(10.r),
-          border: Border.all(
-            color: isSelected ? AppColors.primary600 : Colors.transparent,
-            width: 1.6,
-          ),
-        ),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: AppTypography.bodyLarge.copyWith(
-            color: isSelected ? AppColors.primary600 : AppColors.black500,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ),

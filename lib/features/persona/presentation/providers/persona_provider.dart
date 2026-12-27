@@ -93,8 +93,10 @@ class PersonaNotifier extends StateNotifier<PersonaState> {
     }
   }
 
-  // Early decision save (Jika user jawab "Tidak" di awal)
-  Future<void> saveEarlyDecision(PersonaType type) async {
+  /// Simpan jawaban kuesioner: tipe persona dihitung dengan aturan yang
+  /// sama dengan backend, disimpan lokal, lalu dikirim ke backend.
+  Future<void> submitAnswers(PersonaAnswers answers) async {
+    final type = personaFor(answers);
     state = state.copyWith(
       finalPersona: type,
       completedMissions: 0,
@@ -106,7 +108,7 @@ class PersonaNotifier extends StateNotifier<PersonaState> {
     // Simpan juga ke backend supaya hasilnya tidak hilang & tidak perlu
     // asesmen ulang setelah login ulang / ganti perangkat.
     try {
-      await _repo.createPersona(type);
+      await _repo.createPersona(answers);
     } catch (_) {
       // Gagal simpan ke server (mis. offline) -> tetap lanjut,
       // hasil masih tersimpan lokal di SharedPreferences.

@@ -1,5 +1,39 @@
 enum PersonaType { pathfinder, builder, achiever }
 
+/// Jawaban kuesioner persona (desain REXTRA NEW 2025): tiga soal Ya/Tidak
+/// dan maksimal 3 profesi digital impian.
+class PersonaAnswers {
+  final bool hasCareerGoal;
+  final List<String> aspirations;
+  final bool buildingPortfolio;
+  final bool inRecruitmentProcess;
+
+  const PersonaAnswers({
+    required this.hasCareerGoal,
+    required this.aspirations,
+    required this.buildingPortfolio,
+    required this.inRecruitmentProcess,
+  });
+
+  /// Profesi impian tanpa spasi berlebih dan tanpa isian kosong.
+  List<String> get cleanAspirations => [
+        for (final a in aspirations)
+          if (a.trim().isNotEmpty) a.trim(),
+      ];
+}
+
+/// Sama dengan `determinePersonaType` di backend Go: semua Ya -> Achiever,
+/// semua Tidak -> Pathfinder, selain itu Builder.
+PersonaType personaFor(PersonaAnswers a) {
+  if (a.hasCareerGoal && a.buildingPortfolio && a.inRecruitmentProcess) {
+    return PersonaType.achiever;
+  }
+  if (!a.hasCareerGoal && !a.buildingPortfolio && !a.inRecruitmentProcess) {
+    return PersonaType.pathfinder;
+  }
+  return PersonaType.builder;
+}
+
 /// Chip akses fitur di kartu misi (Figma: "Akses Token" / "Akses Terbatas").
 enum MissionAccess { open, token, limited }
 

@@ -3,7 +3,8 @@ import 'package:rextra_app/features/persona/presentation/persona_info_page.dart'
 import 'package:rextra_app/features/persona/presentation/persona_intro_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_quistionarre_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_result_page.dart';
-import 'package:rextra_app/features/persona/presentation/persona_reveal_page.dart';
+import 'package:rextra_app/features/persona/presentation/persona_outcome_page.dart';
+import 'package:rextra_app/features/persona/presentation/rencana_karier_placeholder_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_welcome_page.dart';
 
 // AUTH
@@ -188,7 +189,12 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/persona/reveal',
-      builder: (_, __) => const PersonaRevealPage(),
+      builder: (_, __) => const PersonaOutcomePage(),
+    ),
+    // Sementara sampai desain Rencana Karier datang.
+    GoRoute(
+      path: '/rencana-karier',
+      builder: (_, __) => const RencanaKarierPlaceholderPage(),
     ),
     GoRoute(
       path: '/persona/result',
