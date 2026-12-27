@@ -1,0 +1,79 @@
+{
+ "success": true,
+ "message": "token options retrieved",
+ "data": {
+  "bundles": [
+   {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "name": "Starter Pack",
+    "token_amount": 10,
+    "price_rp": 9500
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "name": "Basic Pack",
+    "token_amount": 25,
+    "price_rp": 22500
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "name": "Standard Pack",
+    "token_amount": 50,
+    "price_rp": 45000
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000004",
+    "name": "Medium Pack",
+    "token_amount": 100,
+    "price_rp": 90000
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000005",
+    "name": "Large Pack",
+    "token_amount": 250,
+    "price_rp": 200000
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000006",
+    "name": "Super Pack",
+    "token_amount": 500,
+    "price_rp": 400000
+   }
+  ],
+  "tiers": [
+   {
+    "from_tokens": 1,
+    "to_tokens": 9,
+    "price_per_token": 1000
+   },
+   {
+    "from_tokens": 10,
+    "to_tokens": 24,
+    "price_per_token": 950
+   },
+   {
+    "from_tokens": 25,
+    "to_tokens": 100,
+    "price_per_token": 900
+   },
+   {
+    "from_tokens": 101,
+    "to_tokens": 250,
+    "price_per_token": 850
+   },
+   {
+    "from_tokens": 251,
+    "to_tokens": 1000,
+    "price_per_token": 800
+   },
+   {
+    "from_tokens": 1001,
+    "to_tokens": 0,
+    "price_per_token": 750
+   }
+  ],
+  "min_tokens": 1,
+  "max_tokens": 5000,
+  "admin_fee": 3500
+ }
+}

@@ -102,9 +102,13 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
             title: 'Pembayaran',
             // Setelah lunas, halaman paket dan checkout di belakang sudah
             // usang: kembali langsung ke status membership.
-            onBack: () => async.valueOrNull?.state == PaymentState.paid
-                ? context.go('/club/status')
-                : popOrGo(context, '/club/status')),
+            onBack: () {
+              final p = async.valueOrNull;
+              final home = p?.isTokenTopup == true ? '/token' : '/club/status';
+              p?.state == PaymentState.paid
+                  ? context.go(home)
+                  : popOrGo(context, home);
+            }),
         body: switch (async) {
           AsyncData(value: final ClubPayment p) => RefreshIndicator(
               onRefresh: () =>
@@ -157,6 +161,8 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
   }
 
   void _refreshMembership() {
+    ref.invalidate(tokenBalanceProvider);
+    ref.invalidate(tokenHistoryProvider);
     ref.invalidate(membershipStatusProvider);
     ref.invalidate(membershipOverviewProvider);
     ref.invalidate(planCatalogProvider);
@@ -190,6 +196,13 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
             ),
           ],
         ];
+      case PaymentState.paid when p.isTokenTopup:
+        return [
+          _primary('Lihat saldo token', () {
+            _refreshMembership();
+            context.go('/token');
+          }),
+        ];
       case PaymentState.paid:
         return [
           _primary('Lihat status membership', () {
@@ -200,7 +213,11 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
       case PaymentState.failed:
       case PaymentState.expired:
       case PaymentState.canceled:
-        return [_primary('Pilih paket lagi', () => context.go('/club/plans'))];
+        return [
+          p.isTokenTopup
+              ? _primary('Beli token lagi', () => context.go('/token'))
+              : _primary('Pilih paket lagi', () => context.go('/club/plans'))
+        ];
     }
   }
 
@@ -246,7 +263,9 @@ class _Header extends StatelessWidget {
           Icons.check_circle_rounded,
           const Color(0xFF1A7F37),
           'Pembayaran berhasil',
-          'Rextra Club ${payment.plan} aktif'
+          payment.isTokenTopup
+              ? '${thousands(payment.tokenAmount)} token sudah masuk ke saldomu.'
+              : 'Rextra Club ${payment.plan} aktif'
         ),
       PaymentState.canceled => (
           Icons.cancel_rounded,
@@ -333,7 +352,11 @@ class _Details extends StatelessWidget {
       ),
       child: Column(
         children: [
-          row('Paket', value('${p.plan} Plan · ${periodLabel(p.months)}')),
+          if (p.isTokenTopup) ...[
+            row('Pembelian', value('Token REXTRA')),
+            row('Jumlah', value('${thousands(p.tokenAmount)} token')),
+          ] else
+            row('Paket', value('${p.plan} Plan · ${periodLabel(p.months)}')),
           if (p.method.isNotEmpty) row('Metode', value(methodName(p.method))),
           if (p.adminFee > 0) row('Biaya admin', value(rupiah(p.adminFee))),
           row('Total', value(rupiah(p.total), bold: true)),

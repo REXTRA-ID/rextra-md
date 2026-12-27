@@ -26,6 +26,7 @@ Future<void> _pump(
     GoRoute(path: '/kenali/info', builder: (_, __) => page('INFO PAGE')),
     GoRoute(path: '/persona/welcome', builder: (_, __) => page('PERSONA')),
     GoRoute(path: '/jejak-studi', builder: (_, __) => page('JEJAK STUDI')),
+    GoRoute(path: '/token', builder: (_, __) => page('TOKEN PAGE')),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -125,5 +126,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('+5 token masuk. Saldo sekarang 5.'), findsOneWidget);
     expect(find.bySemanticsLabel('Token: 5'), findsOneWidget);
+  });
+
+  testWidgets('tambah token: tanpa kode akses bisa langsung beli token',
+      (tester) async {
+    await _pump(tester, personaState(PersonaType.builder, education: true),
+        replies: {
+          'GET /token/wallet/balance': const FakeReply(200, {
+            'success': true,
+            'data': {'balance': 0}
+          }),
+          'GET /kenali-diri/history': const FakeReply(200, {'data': []}),
+        });
+    await tester.tap(find.text('Tambah token'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tidak punya kode? Beli token'));
+    await tester.pumpAndSettle();
+    expect(find.text('TOKEN PAGE'), findsOneWidget);
+    expect(find.text('Pakai Kode'), findsNothing);
   });
 }

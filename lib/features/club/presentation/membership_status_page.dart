@@ -42,6 +42,23 @@ class MembershipStatusPage extends ConsumerWidget {
                     _Validity(status: o.status),
                     const SizedBox(height: 14),
                     _PlansButton(status: o.status),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/token'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AuthColors.blue,
+                        side: const BorderSide(color: AuthColors.blue),
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        textStyle: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600),
+                      ),
+                      icon: const Icon(Icons.toll_rounded, size: 20),
+                      label: const Text('Beli token'),
+                    ),
                     const SizedBox(height: 22),
                     Text('Hak Akses Paket',
                         style: _text.copyWith(

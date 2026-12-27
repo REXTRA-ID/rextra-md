@@ -4,6 +4,7 @@ import 'package:rextra_app/features/club/presentation/checkout_page.dart';
 import 'package:rextra_app/features/club/presentation/membership_status_page.dart';
 import 'package:rextra_app/features/club/presentation/payment_status_page.dart';
 import 'package:rextra_app/features/club/presentation/plan_picker_page.dart';
+import 'package:rextra_app/features/club/presentation/token_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_info_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_intro_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_quistionarre_page.dart';
@@ -218,6 +219,10 @@ final router = GoRouter(
         planId: s.uri.queryParameters['plan'] ?? '',
         durationId: s.uri.queryParameters['duration'] ?? '',
       ),
+    ),
+    GoRoute(
+      path: '/token',
+      builder: (_, __) => const TokenPage(),
     ),
     GoRoute(
       path: '/club/payment/:id',

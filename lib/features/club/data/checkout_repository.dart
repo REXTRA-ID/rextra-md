@@ -255,6 +255,14 @@ class ClubPayment {
   final DateTime? expiresAt;
   final bool cancellable;
 
+  /// PEMBELIAN_BARU, RENEWAL, UPGRADE, DOWNGRADE, atau TOKEN_TOPUP.
+  final String changeType;
+
+  /// Token yang dibeli (TOKEN_TOPUP).
+  final int tokenAmount;
+
+  bool get isTokenTopup => changeType == 'TOKEN_TOPUP';
+
   const ClubPayment({
     required this.id,
     required this.plan,
@@ -268,6 +276,8 @@ class ClubPayment {
     required this.total,
     required this.expiresAt,
     required this.cancellable,
+    this.changeType = '',
+    this.tokenAmount = 0,
   });
 
   factory ClubPayment.fromJson(Map json) => ClubPayment(
@@ -283,6 +293,107 @@ class ClubPayment {
         total: _int(json['total_amount']),
         expiresAt: DateTime.tryParse(_str(json['expires_at'])),
         cancellable: json['is_cancellable'] == true,
+        changeType: _str(json['change_type']),
+        tokenAmount: _int(json['token_amount']),
+      );
+}
+
+/// Paket token dengan jumlah dan harga tetap.
+class TokenBundle {
+  final String id;
+  final String name;
+  final int tokens;
+  final int price;
+
+  /// Label dari admin, mis. "Hemat"; kosong bila tidak ada.
+  final String label;
+  const TokenBundle(
+      {required this.id,
+      required this.name,
+      required this.tokens,
+      required this.price,
+      this.label = ''});
+
+  factory TokenBundle.fromJson(Map json) => TokenBundle(
+        id: _str(json['id']),
+        name: _str(json['name']),
+        tokens: _int(json['token_amount']),
+        price: _int(json['price_rp']),
+        label: _str(json['label']),
+      );
+
+  int get pricePerToken => tokens > 0 ? (price / tokens).round() : 0;
+}
+
+/// Beli [from]..[to] token sekaligus (to 0 = tanpa batas atas): harga per
+/// token [price].
+class TokenTier {
+  final int from;
+  final int to;
+  final int price;
+  const TokenTier(this.from, this.to, this.price);
+}
+
+/// Pilihan di halaman Token: paket, harga bertingkat untuk jumlah lain,
+/// batas jumlah, dan biaya admin. Harga di sini hanya untuk ditampilkan;
+/// server yang menentukan tagihan.
+class TokenOptions {
+  final List<TokenBundle> bundles;
+  final List<TokenTier> tiers;
+  final int minTokens;
+  final int maxTokens;
+  final int adminFee;
+  const TokenOptions(
+      {required this.bundles,
+      required this.tiers,
+      required this.minTokens,
+      required this.maxTokens,
+      required this.adminFee});
+
+  factory TokenOptions.fromJson(Map json) => TokenOptions(
+        bundles: [
+          for (final b in (json['bundles'] as List? ?? const []))
+            if (b is Map) TokenBundle.fromJson(b),
+        ],
+        tiers: [
+          for (final t in (json['tiers'] as List? ?? const []))
+            if (t is Map)
+              TokenTier(_int(t['from_tokens']), _int(t['to_tokens']),
+                  _int(t['price_per_token'])),
+        ],
+        minTokens: _int(json['min_tokens']),
+        maxTokens: _int(json['max_tokens']),
+        adminFee: _int(json['admin_fee']),
+      );
+
+  /// Harga per token untuk [n] token sekali beli; 0 bila di luar tier.
+  int pricePerToken(int n) {
+    for (final t in tiers) {
+      if (n >= t.from && (t.to == 0 || n <= t.to)) return t.price;
+    }
+    return 0;
+  }
+
+  int priceFor(int n) => n * pricePerToken(n);
+}
+
+/// Satu baris riwayat token.
+class TokenHistoryEntry {
+  final int amount;
+  final bool incoming;
+  final String description;
+  final DateTime? at;
+  const TokenHistoryEntry(
+      {required this.amount,
+      required this.incoming,
+      required this.description,
+      this.at});
+
+  factory TokenHistoryEntry.fromJson(Map json) => TokenHistoryEntry(
+        amount: _int(json['amount']),
+        incoming: _str(json['direction']) == 'IN',
+        description: _str(json['description']),
+        at: DateTime.tryParse(_str(json['occurred_at']))?.toLocal(),
       );
 }
 
@@ -359,6 +470,78 @@ class CheckoutRepository {
     }
   }
 
+  /// Null bila gagal dimuat.
+  Future<TokenOptions?> tokenOptions() async {
+    try {
+      final res = await _dio.get('/checkout/token-options');
+      final data = _data(res);
+      if (res.statusCode != 200 || data is! Map) return null;
+      return TokenOptions.fromJson(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Null bila gagal dimuat.
+  Future<int?> tokenBalance() async {
+    try {
+      final res = await _dio.get('/token/wallet/balance');
+      final data = _data(res);
+      if (res.statusCode != 200 || data is! Map) return null;
+      return _int(data['balance']);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Terbaru dulu; null bila gagal dimuat.
+  Future<List<TokenHistoryEntry>?> tokenHistory({int limit = 10}) async {
+    try {
+      final res = await _dio.get('/token/wallet/history',
+          queryParameters: {'page': 1, 'limit': limit});
+      final data = _data(res);
+      if (res.statusCode != 200 || data is! List) return null;
+      return [
+        for (final e in data)
+          if (e is Map) TokenHistoryEntry.fromJson(e)
+      ];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Beli paket [bundleId] atau [tokens] token (bukan keduanya).
+  Future<CheckoutResult> topup({
+    String? bundleId,
+    int? tokens,
+    required String method,
+    String? phone,
+  }) async {
+    try {
+      return _started(await _dio.post('/checkout/token-topup', data: {
+        if (bundleId != null) 'bundle_id': bundleId,
+        if (tokens != null) 'token_amount': tokens,
+        'payment_method': method,
+        if (phone != null) 'phone_number': phone,
+      }));
+    } catch (_) {
+      return const CheckoutFailed();
+    }
+  }
+
+  static CheckoutResult _started(Response res) {
+    final data = _data(res);
+    if (res.statusCode == 409 && data is Map) {
+      final id = _str(data['existing_pending_trx_id']);
+      if (id.isNotEmpty) return CheckoutPending(id);
+    }
+    if (res.statusCode == 200 && data is Map) {
+      final id = _str(data['transaction_id']);
+      if (id.isNotEmpty) return CheckoutStarted(id);
+    }
+    return const CheckoutFailed();
+  }
+
   Future<CheckoutResult> initiate({
     required String planId,
     required String durationId,
@@ -367,23 +550,13 @@ class CheckoutRepository {
     String? phone,
   }) async {
     try {
-      final res = await _dio.post('/checkout/initiate', data: {
+      return _started(await _dio.post('/checkout/initiate', data: {
         'plan_id': planId,
         'duration_id': durationId,
         'change_type': changeType,
         'payment_method': method,
         if (phone != null) 'phone_number': phone,
-      });
-      final data = _data(res);
-      if (res.statusCode == 409 && data is Map) {
-        final id = _str(data['existing_pending_trx_id']);
-        if (id.isNotEmpty) return CheckoutPending(id);
-      }
-      if (res.statusCode == 200 && data is Map) {
-        final id = _str(data['transaction_id']);
-        if (id.isNotEmpty) return CheckoutStarted(id);
-      }
-      return const CheckoutFailed();
+      }));
     } catch (_) {
       return const CheckoutFailed();
     }
@@ -458,3 +631,13 @@ final switchQuoteProvider = FutureProvider.autoDispose
     .family<SwitchQuote, (String, String)>((ref, key) => ref
         .watch(checkoutRepositoryProvider)
         .calculate(planId: key.$1, durationId: key.$2));
+
+final tokenOptionsProvider = FutureProvider.autoDispose<TokenOptions?>(
+    (ref) => ref.watch(checkoutRepositoryProvider).tokenOptions());
+
+final tokenBalanceProvider = FutureProvider.autoDispose<int?>(
+    (ref) => ref.watch(checkoutRepositoryProvider).tokenBalance());
+
+final tokenHistoryProvider =
+    FutureProvider.autoDispose<List<TokenHistoryEntry>?>(
+        (ref) => ref.watch(checkoutRepositoryProvider).tokenHistory());

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../data/api_errors.dart';
 import '../data/models/career_profile_models.dart';
@@ -60,8 +61,7 @@ class _AccessCodeSheetState extends ConsumerState<_AccessCodeSheet> {
       _error = null;
     });
     try {
-      final r =
-          await ref.read(kenaliDiriProvider.notifier).redeem(_code.text);
+      final r = await ref.read(kenaliDiriProvider.notifier).redeem(_code.text);
       if (mounted) Navigator.of(context).pop(r);
     } on KenaliError catch (e) {
       if (mounted) {
@@ -173,6 +173,23 @@ class _AccessCodeSheetState extends ConsumerState<_AccessCodeSheet> {
                           ),
                         ),
                 ),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: _sending
+                    ? null
+                    : () {
+                        final router = GoRouter.of(context);
+                        Navigator.of(context).pop();
+                        router.push('/token');
+                      },
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFF1450E3),
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                child: const Text('Tidak punya kode? Beli token',
+                    style:
+                        TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               ),
             ],
           ),

@@ -59,6 +59,9 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
             PaymentStatusPage(transactionId: s.pathParameters['id']!)),
     GoRoute(
         path: '/club/status', builder: (_, __) => const MembershipStatusPage()),
+    GoRoute(
+        path: '/token',
+        builder: (_, __) => const Scaffold(body: Text('TOKEN PAGE'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -476,6 +479,22 @@ void main() {
   });
 
   group('Status membership', () {
+    testWidgets('Beli token dari halaman status membership', (tester) async {
+      await _pump(
+          tester,
+          {
+            'GET /my/membership':
+                FakeReply(200, fixture('club_membership_plus.json')),
+            'GET /my/membership/dashboard':
+                FakeReply(200, fixture('club_dashboard_plus.json')),
+          },
+          at: '/club/status',
+          width: 320);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Beli token'));
+      await tester.pumpAndSettle();
+      expect(find.text('TOKEN PAGE'), findsOneWidget);
+    });
+
     testWidgets('hak akses pelanggan Plus mengikuti benefit paket di slide',
         (tester) async {
       await _pump(

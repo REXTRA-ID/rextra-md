@@ -1,0 +1,27 @@
+{
+ "success": true,
+ "message": "wallet history retrieved",
+ "data": [
+  {
+   "id": "a1",
+   "occurred_at": "2026-12-28T03:10:00Z",
+   "amount": 30,
+   "direction": "IN",
+   "source_type": "TOPUP",
+   "description": "Beli 30 token"
+  },
+  {
+   "id": "a2",
+   "occurred_at": "2026-12-27T09:00:00Z",
+   "amount": 3,
+   "direction": "OUT",
+   "source_type": "USAGE",
+   "description": "Buka Ikigai"
+  }
+ ],
+ "meta": {
+  "page": 1,
+  "size": 10,
+  "total": 2
+ }
+}
