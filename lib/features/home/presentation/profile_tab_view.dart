@@ -179,23 +179,38 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Latar mengikuti warna paket (teks putih ≥4,5:1 di semua paket);
+    // biru REXTRA selama status belum diketahui.
+    final colors = membership == null
+        ? const [Color(0xFF015DFC), Color(0xFF20D4E2)]
+        : planStyle(membership!.planName).bar;
     return Container(
+      key: const Key('profile-header'),
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF015DFC), Color(0xFF20D4E2)],
+          colors: colors,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-              color: Color(0x330057FF), blurRadius: 22, offset: Offset(0, 10)),
+              color: colors.first.withValues(alpha: 0.22),
+              blurRadius: 22,
+              offset: const Offset(0, 10)),
         ],
       ),
       child: Row(
         children: [
-          MembershipAvatar(status: membership, size: 64, circle: true),
+          // Cincin putih supaya bingkai paket tetap terlihat di latar
+          // yang warnanya sama.
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(
+                color: Colors.white, shape: BoxShape.circle),
+            child: MembershipAvatar(status: membership, size: 64, circle: true),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -217,7 +232,7 @@ class _ProfileHeader extends StatelessWidget {
                       style: const TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 13,
-                          color: Color(0xFFE6F4FF))),
+                          color: Colors.white)),
                 ],
                 if (persona != null || membership != null) ...[
                   const SizedBox(height: 10),

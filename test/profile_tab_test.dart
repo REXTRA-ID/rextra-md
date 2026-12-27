@@ -130,4 +130,25 @@ void main() {
         width: 320);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('header Profil berwarna paket; tanpa status tetap biru',
+      (tester) async {
+    List<Color> header() {
+      final box =
+          tester.widget<Container>(find.byKey(const Key('profile-header')));
+      return ((box.decoration as BoxDecoration).gradient as LinearGradient)
+          .colors;
+    }
+
+    await _pump(tester, {'username': 'Budi'},
+        membership: const FakeReply(200, {
+          'success': true,
+          'data': {'plan_name': 'Max'},
+        }));
+    expect(header(), planStyle('Max').bar);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, {'username': 'Budi'});
+    expect(header(), const [Color(0xFF015DFC), Color(0xFF20D4E2)]);
+  });
 }
