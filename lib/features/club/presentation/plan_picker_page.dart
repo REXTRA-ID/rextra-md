@@ -43,8 +43,8 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
                         ? 'Pada paket tahunan, token AI untuk 12 bulan '
                             'diberikan sekaligus di awal dan berlaku sampai '
                             'paket tahunan selesai.'
-                        : 'Token AI paket bulanan hanya berlaku 1 bulan sejak '
-                            'pembayaran berhasil.',
+                        : 'Token AI paket bulanan hanya berlaku 1 bulan, '
+                            'sampai masa paket bulanannya selesai.',
                     style: _text.copyWith(
                         fontSize: 13, height: 1.5, color: AuthColors.body)),
                 if (c.currentMessage.isNotEmpty) ...[

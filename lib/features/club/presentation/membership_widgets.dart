@@ -402,18 +402,25 @@ const planBenefits = <String, List<String>>{
 /// Warna kartu paket di slide. Gradien biru ke toska; bagian atas cukup
 /// gelap untuk teks putih (kontras ≥4,5:1), teks di bagian bawah selalu di
 /// atas kotak putih.
-({List<Color> card, Color ribbon}) _slideColors(String plan) => switch (plan) {
+({List<Color> card, Color ribbon, Color ribbonText}) _slideColors(
+        String plan) =>
+    switch (plan) {
       'Max' => (
           card: const [Color(0xFF0B2463), Color(0xFF12408F), Color(0xFF1597B0)],
           ribbon: const Color(0xFFB45309),
+          ribbonText: Colors.white,
         ),
       'Basic' => (
           card: const [Color(0xFF1D4ED8), Color(0xFF1D63E0), Color(0xFF19A7C4)],
           ribbon: const Color(0xFF5F6370),
+          ribbonText: Colors.white,
         ),
       _ => (
           card: const [Color(0xFF1D4ED8), Color(0xFF1D63E0), Color(0xFF19A7C4)],
-          ribbon: const Color(0xFF0B66C3),
+          // Toska seperti slide; teks putih di atas toska tidak terbaca,
+          // jadi teksnya biru tua (kontras ±8:1).
+          ribbon: const Color(0xFF67E8F9),
+          ribbonText: const Color(0xFF0B2463),
         ),
     };
 
@@ -484,7 +491,10 @@ class PlanSlideCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _Ribbon(plan: plan, color: colors.ribbon),
+                  _Ribbon(
+                      plan: plan,
+                      color: colors.ribbon,
+                      textColor: colors.ribbonText),
                   const SizedBox(width: _emblem + 16),
                 ],
               ),
@@ -540,9 +550,11 @@ class PlanSlideCard extends StatelessWidget {
 }
 
 class _Ribbon extends StatelessWidget {
-  const _Ribbon({required this.plan, required this.color});
+  const _Ribbon(
+      {required this.plan, required this.color, required this.textColor});
   final String plan;
   final Color color;
+  final Color textColor;
 
   @override
   Widget build(BuildContext context) => Flexible(
@@ -561,7 +573,8 @@ class _Ribbon extends StatelessWidget {
               const TextSpan(text: ' PLAN'),
             ]),
             semanticsLabel: '$plan Plan',
-            style: _white.copyWith(fontSize: 17, letterSpacing: .3),
+            style: _white.copyWith(
+                fontSize: 17, letterSpacing: .3, color: textColor),
           ),
         ),
       );
