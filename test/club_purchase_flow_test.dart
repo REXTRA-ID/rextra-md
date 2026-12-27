@@ -92,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('PLUS'), findsOneWidget);
     expect(find.text('STANDARD'), findsNothing);
-    expect(find.text('Perpanjang atau ubah paket'), findsOneWidget);
+    expect(find.text('Perpanjang paket'), findsOneWidget);
   });
 
   testWidgets('lunas lalu tombol kembali: ke status yang sudah Plus',

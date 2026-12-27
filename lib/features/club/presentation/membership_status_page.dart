@@ -88,7 +88,7 @@ class _PlansButton extends StatelessWidget {
       ),
       icon: const Icon(Icons.workspace_premium_rounded, size: 20),
       label:
-          Text(club ? 'Perpanjang atau ubah paket' : 'Pilih Paket Rextra Club'),
+          Text(club ? 'Perpanjang paket' : 'Pilih Paket Rextra Club'),
     );
   }
 }
