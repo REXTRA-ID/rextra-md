@@ -7,6 +7,7 @@ import 'package:rextra_app/features/persona/presentation/persona_outcome_page.da
 import 'package:rextra_app/features/rencana_karier/presentation/rencana_karier_routes.dart';
 import 'package:rextra_app/features/portfolio/presentation/portfolio_routes.dart';
 import 'package:rextra_app/features/rewards/presentation/rewards_routes.dart';
+import 'package:rextra_app/features/kamus_karier/presentation/kamus_routes.dart';
 import 'package:rextra_app/features/persona/presentation/persona_welcome_page.dart';
 
 // AUTH
@@ -196,6 +197,7 @@ final router = GoRouter(
     ...rencanaKarierRoutes,
     ...portfolioRoutes,
     ...rewardsRoutes,
+    ...kamusDetailRoutes,
     GoRoute(
       path: '/persona/result',
       builder: (_, __) => const PersonaResultPage(),
@@ -205,7 +207,11 @@ final router = GoRouter(
     GoRoute(
       path: '/home',
       builder: (_, s) => HomePage(
-        initialTab: s.uri.queryParameters['tab'] == 'profile' ? 4 : 0,
+        initialTab: switch (s.uri.queryParameters['tab']) {
+          'profile' => 4,
+          'kamus' => 2,
+          _ => 0,
+        },
       ),
     ),
 

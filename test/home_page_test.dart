@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/home/data/home_repository.dart';
 import 'package:rextra_app/features/home/presentation/home_page.dart';
+import 'package:rextra_app/features/kamus_karier/data/kamus_repository.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
@@ -34,6 +35,8 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
       personaProvider.overrideWith((_) => FixedPersona(personaState(persona))),
       portfolioRepositoryProvider
           .overrideWithValue(PortfolioRepository(dio: fakeDio(adapter))),
+      kamusRepositoryProvider
+          .overrideWithValue(KamusRepository(dio: fakeDio(adapter))),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -166,5 +169,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected('Portofolio'), isTrue);
     expect(selected('Beranda'), isFalse);
+  });
+
+  testWidgets('tab Cari membuka Kamus Karier tanpa app bar Beranda',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+      'GET /jelajah-profesi/categories':
+          FakeReply(200, fixture('kamus_categories.json')),
+      'GET /jelajah-profesi/professions':
+          FakeReply(200, fixture('kamus_professions.json')),
+    });
+    final nav = find.byKey(const Key('home-navbar'));
+    await tester.tap(find.descendant(of: nav, matching: find.text('Cari')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kamus Karier Digital'), findsOneWidget);
+    expect(find.text('Backend Engineer'), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
   });
 }

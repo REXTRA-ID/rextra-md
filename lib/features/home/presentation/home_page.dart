@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/home_repository.dart';
+import '../../kamus_karier/presentation/kamus_tab_view.dart';
 import '../../portfolio/presentation/portfolio_tab_view.dart';
 import '../../persona/domain/persona_models.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
@@ -70,121 +71,127 @@ class _HomePageState extends ConsumerState<HomePage> {
     final persona = ref.watch(personaProvider).finalPersona;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        titleSpacing: 16,
-        title: Semantics(
-          label: 'REXTRA',
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset('assets/images/logo_icon.png',
-                  height: 24, excludeFromSemantics: true),
-              const SizedBox(width: 6),
-              Image.asset('assets/images/rextra.png',
-                  height: 18, excludeFromSemantics: true),
-            ],
-          ),
-        ),
-        actions: const [
-          // Notifikasi belum ada fiturnya: ikon saja, tidak bisa diketuk.
-          Padding(
-            padding: EdgeInsets.only(right: 18),
-            child: ExcludeSemantics(
-              child: Icon(Icons.notifications_rounded,
-                  color: Color(0xFFC4C4CC), size: 26),
+      // Tab Cari (Kamus Karier) punya kepala bergradasi sendiri.
+      appBar: navIndex == 2
+          ? null
+          : AppBar(
+              automaticallyImplyLeading: false,
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.white,
+              elevation: 0,
+              titleSpacing: 16,
+              title: Semantics(
+                label: 'REXTRA',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset('assets/images/logo_icon.png',
+                        height: 24, excludeFromSemantics: true),
+                    const SizedBox(width: 6),
+                    Image.asset('assets/images/rextra.png',
+                        height: 18, excludeFromSemantics: true),
+                  ],
+                ),
+              ),
+              actions: const [
+                // Notifikasi belum ada fiturnya: ikon saja, tidak bisa diketuk.
+                Padding(
+                  padding: EdgeInsets.only(right: 18),
+                  child: ExcludeSemantics(
+                    child: Icon(Icons.notifications_rounded,
+                        color: Color(0xFFC4C4CC), size: 26),
+                  ),
+                ),
+              ],
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child:
+                    Divider(height: 1, thickness: 1, color: Color(0xFFE6E8EC)),
+              ),
             ),
-          ),
-        ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFE6E8EC)),
-        ),
-      ),
       body: navIndex == 4
           ? const ProfileTabView()
           : navIndex == 1
               ? const PortfolioTabView()
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.only(top: 20, bottom: 28),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _SearchBar(
-                            onTap: () => _comingSoon('Pencarian kegiatan')),
-                      ),
-                      const SizedBox(height: 16),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _ProfileCard(
-                          summary: _summary,
-                          persona: persona,
-                          loading: _loading,
-                          onTap: () => setState(() => navIndex = 4),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          children: [
-                            _MenuItem(
-                              label: 'Kenali Diri',
-                              image: '$_art/menu_kenali_diri.png',
-                              onTap: () => context.go('/kenali'),
+              : navIndex == 2
+                  ? const KamusTabView()
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        padding: const EdgeInsets.only(top: 20, bottom: 28),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: _SearchBar(
+                                onTap: () => _comingSoon('Pencarian kegiatan')),
+                          ),
+                          const SizedBox(height: 16),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: _ProfileCard(
+                              summary: _summary,
+                              persona: persona,
+                              loading: _loading,
+                              onTap: () => setState(() => navIndex = 4),
                             ),
-                            _MenuItem(
-                              label: 'Eksplorasi',
-                              image: '$_art/menu_eksplorasi.png',
-                              onTap: () => _comingSoon('Eksplorasi'),
+                          ),
+                          const SizedBox(height: 20),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Row(
+                              children: [
+                                _MenuItem(
+                                  label: 'Kenali Diri',
+                                  image: '$_art/menu_kenali_diri.png',
+                                  onTap: () => context.go('/kenali'),
+                                ),
+                                _MenuItem(
+                                  label: 'Eksplorasi',
+                                  image: '$_art/menu_eksplorasi.png',
+                                  onTap: () => _comingSoon('Eksplorasi'),
+                                ),
+                                _MenuItem(
+                                  label: 'Kalender',
+                                  image: '$_art/menu_kalender.png',
+                                  onTap: () => _comingSoon('Kalender'),
+                                ),
+                                _MenuItem(
+                                  label: 'Hadiah',
+                                  image: '$_art/menu_hadiah.png',
+                                  onTap: () => context.push('/hadiah'),
+                                ),
+                              ],
                             ),
-                            _MenuItem(
-                              label: 'Kalender',
-                              image: '$_art/menu_kalender.png',
-                              onTap: () => _comingSoon('Kalender'),
-                            ),
-                            _MenuItem(
-                              label: 'Hadiah',
-                              image: '$_art/menu_hadiah.png',
-                              onTap: () => context.push('/hadiah'),
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 24),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: _ExplorasiBanner(
+                                onTap: () => _comingSoon('REXTRA Eksplorasi')),
+                          ),
+                          const SizedBox(height: 28),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16),
+                            child: Text('Kegiatan Terkini',
+                                style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: _ink)),
+                          ),
+                          const SizedBox(height: 4),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                                'Magang, lomba, dan pelatihan dari mitra REXTRA '
+                                'akan muncul di sini.',
+                                style: TextStyle(
+                                    fontSize: 13, height: 1.4, color: _muted)),
+                          ),
+                          const SizedBox(height: 12),
+                          const _UpcomingActivities(),
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _ExplorasiBanner(
-                            onTap: () => _comingSoon('REXTRA Eksplorasi')),
-                      ),
-                      const SizedBox(height: 28),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('Kegiatan Terkini',
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: _ink)),
-                      ),
-                      const SizedBox(height: 4),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                            'Magang, lomba, dan pelatihan dari mitra REXTRA '
-                            'akan muncul di sini.',
-                            style: TextStyle(
-                                fontSize: 13, height: 1.4, color: _muted)),
-                      ),
-                      const SizedBox(height: 12),
-                      const _UpcomingActivities(),
-                    ],
-                  ),
-                ),
+                    ),
       bottomNavigationBar: HomeNavBar(
         key: const Key('home-navbar'),
         selectedIndex: navIndex,
