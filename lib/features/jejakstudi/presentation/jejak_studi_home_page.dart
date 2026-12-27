@@ -173,31 +173,24 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Kartu membership menimpa 13px bagian bawah banner, seperti Figma.
-    // Tinggi kartu ikut rasio aslinya (343:94) terhadap lebar layar.
-    return LayoutBuilder(builder: (context, c) {
-      final cardHeight = (c.maxWidth - 40) * 94 / 343;
-      return Stack(
-        children: [
-          Column(
-            children: [
-              Image.asset(
-                '$_img/banner_jejak_studi.png',
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-              ),
-              SizedBox(height: cardHeight - 13),
-            ],
-          ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 0,
+    // Kartu membership naik 13px menimpa bagian bawah banner, seperti
+    // Figma. Tingginya mengikuti isi, jadi teks banner tidak tertutup.
+    return Column(
+      children: [
+        Image.asset(
+          '$_img/banner_jejak_studi.png',
+          width: double.infinity,
+          fit: BoxFit.fitWidth,
+        ),
+        Transform.translate(
+          offset: const Offset(0, -13),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: MembershipStatusCard(isPro: isPro, tokenOwned: tokenOwned),
           ),
-        ],
-      );
-    });
+        ),
+      ],
+    );
   }
 }
 
@@ -621,7 +614,9 @@ class HistoryCard extends StatelessWidget {
             border: Border.all(color: JsColors.border),
             boxShadow: const [
               BoxShadow(
-                  color: Color(0x12102A5C), blurRadius: 14, offset: Offset(0, 4)),
+                  color: Color(0x12102A5C),
+                  blurRadius: 14,
+                  offset: Offset(0, 4)),
             ],
           ),
           child: Row(
