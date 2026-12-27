@@ -51,6 +51,21 @@ class AppSecureStorage {
     await _secure.delete(key: _loginAtKey);
   }
 
+  /// Menghapus semua data lokal aplikasi: sesi login dan cache seperti
+  /// persona terakhir. Dipakai saat `flutter run` (debug) supaya setiap run
+  /// mulai bersih, tanpa sisa dari run sebelumnya.
+  static Future<void> clearAllLocal() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.clear();
+    if (kIsWeb) return;
+    try {
+      await _secure.deleteAll();
+    } catch (_) {
+      // Mis. keyring Linux terkunci: data di sana hanya token, dan sesi
+      // tetap dianggap habis karena waktu login di atas sudah terhapus.
+    }
+  }
+
   /// True kalau ada token DAN belum lebih dari [sessionDuration] sejak login.
   /// Kalau sudah lewat, token otomatis dihapus supaya status "logged out"
   /// konsisten di seluruh app pada pengecekan berikutnya.
