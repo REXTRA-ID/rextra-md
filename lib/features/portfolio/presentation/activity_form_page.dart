@@ -70,7 +70,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         activitiesC.text = a.activities;
         outcomesC.text = a.outcomes;
         category = a.category;
-        finished = a.isFinished;
+        finished = a.isDone;
         start = a.startDate;
         end = a.endDate;
       }
@@ -119,6 +119,11 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
     }
+  }
+
+  static DateTime _today() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
   }
 
   Widget _gap() => const SizedBox(height: 16);
@@ -246,6 +251,9 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                                 value: end,
                                 enabled: !saving,
                                 firstDate: start,
+                                // Kegiatan yang sudah selesai berakhir paling
+                                // lambat hari ini.
+                                lastDate: finished ? _today() : null,
                                 onChanged: (d) => setState(() => end = d),
                                 onClear: end == null || finished
                                     ? null
@@ -258,6 +266,11 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                                       start != null &&
                                       end!.isBefore(start!)) {
                                     return 'Sebelum tanggal mulai';
+                                  }
+                                  if (finished &&
+                                      end != null &&
+                                      end!.isAfter(_today())) {
+                                    return 'Belum lewat, pilih "Belum"';
                                   }
                                   return null;
                                 },
@@ -298,6 +311,7 @@ class _DateField extends StatelessWidget {
     required this.validator,
     required this.enabled,
     this.firstDate,
+    this.lastDate,
     this.onClear,
   });
 
@@ -305,6 +319,9 @@ class _DateField extends StatelessWidget {
   final String label;
   final DateTime? value;
   final DateTime? firstDate;
+
+  /// Batas akhir pilihan; tanpa ini sampai akhir tahun ke-6 dari sekarang.
+  final DateTime? lastDate;
   final bool enabled;
   final ValueChanged<DateTime> onChanged;
   final VoidCallback? onClear;
@@ -313,7 +330,8 @@ class _DateField extends StatelessWidget {
   Future<void> _pick(BuildContext context) async {
     final now = DateTime.now();
     final first = firstDate ?? DateTime(now.year - 15);
-    final last = DateTime(now.year + 6, 12, 31);
+    var last = lastDate ?? DateTime(now.year + 6, 12, 31);
+    if (last.isBefore(first)) last = first;
     var initial = value ?? now;
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;

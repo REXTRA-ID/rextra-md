@@ -71,6 +71,19 @@ class PortfolioActivity extends ActivityInput {
     super.outcomes,
   });
 
+  /// Selesai hanya kalau ditandai selesai dan tanggal selesainya sudah
+  /// lewat atau hari ini. Data lama yang ditandai selesai padahal tanggal
+  /// selesainya masih di depan dianggap masih berjalan.
+  bool isDoneOn(DateTime now) {
+    if (!isFinished) return false;
+    final end = endDate;
+    if (end == null) return true;
+    final today = DateTime(now.year, now.month, now.day);
+    return !DateTime(end.year, end.month, end.day).isAfter(today);
+  }
+
+  bool get isDone => isDoneOn(DateTime.now());
+
   factory PortfolioActivity.fromJson(Map j) => PortfolioActivity(
         id: j['id'] as String,
         semesterId: '${j['semester_id']}',

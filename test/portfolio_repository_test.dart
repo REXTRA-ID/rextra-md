@@ -71,4 +71,31 @@ void main() {
         throwsA(isA<PortfolioException>()
             .having((e) => e.message, 'message', contains('already exist'))));
   });
+
+  group('isDoneOn: selesai hanya kalau tanggal selesai sudah lewat', () {
+    PortfolioActivity act(bool finished, DateTime? end) => PortfolioActivity(
+          id: 'a',
+          semesterId: 's',
+          name: 'n',
+          category: 'Magang',
+          isFinished: finished,
+          startDate: DateTime(2026, 3, 5),
+          endDate: end,
+          role: 'r',
+        );
+    final now = DateTime(2026, 12, 27, 15, 30);
+
+    test('ditandai selesai, berakhir Februari 2027: belum selesai', () {
+      expect(act(true, DateTime(2027, 2, 27)).isDoneOn(now), isFalse);
+    });
+    test('ditandai selesai, berakhir hari ini: selesai', () {
+      expect(act(true, DateTime(2026, 12, 27)).isDoneOn(now), isTrue);
+    });
+    test('ditandai selesai, berakhir kemarin: selesai', () {
+      expect(act(true, DateTime(2026, 12, 26)).isDoneOn(now), isTrue);
+    });
+    test('ditandai belum selesai: belum selesai', () {
+      expect(act(false, DateTime(2026, 1, 1)).isDoneOn(now), isFalse);
+    });
+  });
 }
