@@ -1,0 +1,308 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
+import 'package:rextra_app/features/portfolio/presentation/portfolio_routes.dart';
+import 'package:rextra_app/features/portfolio/presentation/portfolio_tab_view.dart';
+
+import 'support/fake_adapter.dart';
+
+const _semId = '99ecd1eb-0abc-47f6-8dea-7880e87b30ea';
+const _actId = '1ab40a24-ed73-45ee-b9e2-4c466b22c141';
+
+Map _detail() =>
+    (fixture('portfolio_semester_detail.json') as Map)['data'] as Map;
+Map _activity() => (_detail()['activities'] as List).first as Map;
+
+Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
+    {String location = '/tab'}) async {
+  tester.view.physicalSize = const Size(393, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final adapter = FakeAdapter({
+    'GET /portfolio/categories':
+        FakeReply(200, fixture('portfolio_categories.json')),
+    ...replies,
+  });
+  final router = GoRouter(initialLocation: location, routes: [
+    GoRoute(
+        path: '/tab',
+        builder: (_, __) => const Scaffold(body: PortfolioTabView())),
+    ...portfolioRoutes,
+    GoRoute(
+        path: '/home', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+  ]);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      portfolioRepositoryProvider
+          .overrideWithValue(PortfolioRepository(dio: fakeDio(adapter))),
+    ],
+    child: MaterialApp.router(routerConfig: router),
+  ));
+  await tester.pumpAndSettle();
+  return adapter;
+}
+
+Future<void> _pick(WidgetTester tester, String key, String option) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(option).last);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('tab kosong: empty state, CV ATS segera hadir, tombol tambah',
+      (tester) async {
+    await _pump(tester, {
+      'GET /portfolio/semesters':
+          const FakeReply(200, {'success': true, 'data': []}),
+    });
+    expect(find.text('Portofolio Masih Kosong'), findsOneWidget);
+    expect(find.text('Hasil CV ATS Profesional'), findsOneWidget);
+    expect(find.textContaining('Segera hadir'), findsWidgets);
+    await tester.tap(find.text('Tambah Portofolio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Status Portofolio'), findsOneWidget);
+  });
+
+  testWidgets('tab berisi: kartu semester membuka detail dengan tabel',
+      (tester) async {
+    await _pump(tester, {
+      'GET /portfolio/semesters':
+          FakeReply(200, fixture('portfolio_semesters.json')),
+      'GET /portfolio/semesters/$_semId':
+          FakeReply(200, fixture('portfolio_semester_detail.json')),
+    });
+    expect(find.text('Semester 3'), findsOneWidget);
+    expect(find.text('1 kegiatan'), findsOneWidget);
+    expect(find.text('Belum Selesai'), findsOneWidget);
+    await tester.tap(find.text('Semester 3'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nama Kegiatan'), findsOneWidget);
+    expect(find.text('HMSI ITS 2024'), findsOneWidget);
+    expect(find.text('Organisasi Intra Kampus'), findsOneWidget);
+  });
+
+  testWidgets('tambah semester mengirim semester + status lalu membuka detail',
+      (tester) async {
+    final adapter = await _pump(
+        tester,
+        {
+          'POST /portfolio/semesters': FakeReply(201, {
+            'success': true,
+            'data': {
+              'id': _semId,
+              'semester': 3,
+              'status': 'planned',
+              'activity_count': 0
+            }
+          }),
+          'GET /portfolio/semesters/$_semId': FakeReply(200, {
+            'success': true,
+            'data': {
+              'id': _semId,
+              'semester': 3,
+              'status': 'planned',
+              'activity_count': 0,
+              'activities': []
+            }
+          }),
+        },
+        location: '/portofolio/tambah');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih semester'), findsWidgets);
+    await _pick(tester, 'portfolio-semester', 'Semester 3');
+    await _pick(tester, 'portfolio-status', 'Dalam Rencana');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    final i = adapter.requests.indexWhere((r) => r.method == 'POST');
+    expect(adapter.bodies[i], {'semester': 3, 'status': 'planned'});
+    expect(find.text('Portofolio Masih Kosong'), findsOneWidget);
+    expect(find.text('Semester 3'), findsOneWidget);
+  });
+
+  testWidgets('semester sudah ada: pesan dari server tampil', (tester) async {
+    await _pump(
+        tester,
+        {
+          'POST /portfolio/semesters': const FakeReply(409,
+              {'success': false, 'error': 'portfolio semester already exist'}),
+        },
+        location: '/portofolio/tambah');
+    await _pick(tester, 'portfolio-semester', 'Semester 3');
+    await _pick(tester, 'portfolio-status', 'Sudah Selesai');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Semester ini sudah ada di portofolio kamu.'),
+        findsOneWidget);
+  });
+
+  testWidgets('kegiatan selesai wajib tanggal selesai; terkirim YYYY-MM-DD',
+      (tester) async {
+    final adapter = await _pump(
+        tester,
+        {
+          'POST /portfolio/semesters/$_semId/activities':
+              FakeReply(201, {'success': true, 'data': _activity()}),
+          'GET /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': _activity()}),
+        },
+        location: '/portofolio/semester/$_semId/kegiatan/baru');
+
+    await _pick(tester, 'activity-category', 'Organisasi Intra Kampus');
+    await tester.enterText(
+        find.byKey(const Key('activity-name')), 'HMSI ITS 2024');
+    await tester.enterText(find.byKey(const Key('activity-role')), 'Staf');
+    await tester.tap(find.byKey(const Key('activity-start')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Simpan'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Isi tanggal selesai'), findsOneWidget);
+    expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
+
+    await tester.tap(find.byKey(const Key('activity-finished-no')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Simpan'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    final i = adapter.requests.indexWhere((r) => r.method == 'POST');
+    final body = adapter.bodies[i] as Map;
+    expect(body['name'], 'HMSI ITS 2024');
+    expect(body['category'], 'Organisasi Intra Kampus');
+    expect(body['is_finished'], false);
+    expect(body['end_date'], '');
+    expect(body['start_date'], matches(RegExp(r'^\d{4}-\d{2}-10$')));
+    expect(find.text('Detail Kegiatan'), findsOneWidget);
+    expect(find.text('Berhasil disimpan'), findsOneWidget);
+  });
+
+  testWidgets(
+      'detail kegiatan: tanggal Indonesia, kualitas segera hadir, hapus',
+      (tester) async {
+    final adapter = await _pump(
+        tester,
+        {
+          'GET /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': _activity()}),
+          'DELETE /portfolio/activities/$_actId':
+              const FakeReply(200, {'success': true, 'data': null}),
+          'GET /portfolio/semesters/$_semId': FakeReply(200, {
+            'success': true,
+            'data': {..._detail(), 'activities': [], 'activity_count': 0}
+          }),
+        },
+        location: '/portofolio/kegiatan/$_actId');
+    expect(find.text('Sudah selesai'), findsOneWidget);
+    expect(find.text('10 Jan 2024'), findsOneWidget);
+    expect(find.text('16 Apr 2024'), findsOneWidget);
+    expect(find.text('Staf'), findsOneWidget);
+    expect(find.textContaining('Segera hadir'), findsOneWidget);
+    expect(find.text('Edit Detail Kegiatan'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Hapus Kegiatan'));
+    await tester.tap(find.text('Hapus Kegiatan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+    expect(adapter.requests.any((r) => r.method == 'DELETE'), isTrue);
+    expect(find.text('Portofolio Masih Kosong'), findsOneWidget);
+  });
+
+  testWidgets('edit kegiatan: isian terisi, PUT ke server', (tester) async {
+    final adapter = await _pump(
+        tester,
+        {
+          'GET /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': _activity()}),
+          'PUT /portfolio/activities/$_actId': FakeReply(200, {
+            'success': true,
+            'data': {..._activity(), 'role': 'Ketua'}
+          }),
+        },
+        location: '/portofolio/kegiatan/$_actId/edit');
+    expect(find.text('10-01-2024'), findsOneWidget);
+    expect(find.text('16-04-2024'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('activity-role')), 'Ketua');
+    await tester.ensureVisible(find.text('Simpan'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    final i = adapter.requests.indexWhere((r) => r.method == 'PUT');
+    expect((adapter.bodies[i] as Map)['role'], 'Ketua');
+    expect((adapter.bodies[i] as Map)['end_date'], '2024-04-16');
+  });
+
+  testWidgets('setelah tambah semester lalu kembali, daftar di tab diperbarui',
+      (tester) async {
+    final adapter = await _pump(tester, {
+      'GET /portfolio/semesters':
+          const FakeReply(200, {'success': true, 'data': []}),
+      'POST /portfolio/semesters': FakeReply(201, {
+        'success': true,
+        'data': {'id': _semId, 'semester': 3, 'status': 'ongoing'}
+      }),
+      'GET /portfolio/semesters/$_semId':
+          FakeReply(200, fixture('portfolio_semester_detail.json')),
+    });
+    await tester.tap(find.text('Tambah Portofolio'));
+    await tester.pumpAndSettle();
+    await _pick(tester, 'portfolio-semester', 'Semester 3');
+    await _pick(tester, 'portfolio-status', 'Belum Selesai');
+    adapter.replies['GET /portfolio/semesters'] =
+        FakeReply(200, fixture('portfolio_semesters.json'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('HMSI ITS 2024'), findsOneWidget);
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 kegiatan'), findsOneWidget);
+  });
+
+  testWidgets('setelah tambah kegiatan lalu kembali, tabel semester diperbarui',
+      (tester) async {
+    final act = _activity();
+    final adapter = await _pump(
+        tester,
+        {
+          'GET /portfolio/semesters/$_semId': FakeReply(200, {
+            'success': true,
+            'data': {..._detail(), 'activities': []}
+          }),
+          'POST /portfolio/semesters/$_semId/activities':
+              FakeReply(201, {'success': true, 'data': act}),
+          'GET /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': act}),
+        },
+        location: '/portofolio/semester/$_semId');
+    expect(find.text('Portofolio Masih Kosong'), findsOneWidget);
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+    await _pick(tester, 'activity-category', 'Organisasi Intra Kampus');
+    await tester.enterText(
+        find.byKey(const Key('activity-name')), 'HMSI ITS 2024');
+    await tester.enterText(find.byKey(const Key('activity-role')), 'Staf');
+    await tester.tap(find.byKey(const Key('activity-finished-no')));
+    await tester.tap(find.byKey(const Key('activity-start')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    adapter.replies['GET /portfolio/semesters/$_semId'] =
+        FakeReply(200, fixture('portfolio_semester_detail.json'));
+    await tester.ensureVisible(find.text('Simpan'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail Kegiatan'), findsOneWidget);
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nama Kegiatan'), findsOneWidget);
+    expect(find.text('HMSI ITS 2024'), findsOneWidget);
+  });
+}

@@ -220,6 +220,13 @@ class _ProfessionCard extends StatelessWidget {
                 ),
               ),
             ),
+          const SizedBox(height: 4),
+          KdButton(
+            label: 'Tambahkan ke Rencana Karier',
+            outline: true,
+            onPressed: () => context.push(
+                '/rencana-karier/buat?posisi=${Uri.encodeQueryComponent(p.name)}'),
+          ),
         ],
       ),
     );

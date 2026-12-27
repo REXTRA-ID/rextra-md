@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/home_repository.dart';
+import '../../portfolio/presentation/portfolio_tab_view.dart';
 import '../../persona/domain/persona_models.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
 import 'profile_tab_view.dart';
@@ -104,6 +105,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       body: navIndex == 4
           ? const ProfileTabView()
+          : navIndex == 1
+          ? const PortfolioTabView()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
@@ -147,7 +150,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                         _MenuItem(
                           label: 'Hadiah',
                           image: '$_art/menu_hadiah.png',
-                          onTap: () => _comingSoon('Hadiah'),
+                          onTap: () => context.push('/hadiah'),
                         ),
                       ],
                     ),

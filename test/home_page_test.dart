@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/home/data/home_repository.dart';
 import 'package:rextra_app/features/home/presentation/home_page.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
+import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 
 import 'support/fake_adapter.dart';
@@ -22,12 +23,17 @@ Future<FakeAdapter> _pump(
     GoRoute(
         path: '/kenali',
         builder: (_, __) => const Scaffold(body: Text('KENALI'))),
+    GoRoute(
+        path: '/hadiah',
+        builder: (_, __) => const Scaffold(body: Text('HADIAH'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       homeRepositoryProvider
           .overrideWithValue(HomeRepository(dio: fakeDio(adapter))),
       personaProvider.overrideWith((_) => FixedPersona(personaState(persona))),
+      portfolioRepositoryProvider
+          .overrideWithValue(PortfolioRepository(dio: fakeDio(adapter))),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -103,7 +109,7 @@ void main() {
       'GET /auth/me': _me,
       'GET /my/membership': const FakeReply(404, {}),
     });
-    for (final t in ['Eksplorasi', 'Kalender', 'Hadiah']) {
+    for (final t in ['Eksplorasi', 'Kalender']) {
       await tester.tap(find.text(t));
       await tester.pumpAndSettle();
       expect(find.textContaining('segera hadir'), findsWidgets, reason: t);
@@ -114,5 +120,29 @@ void main() {
     await tester.tap(find.byKey(const Key('home-search')));
     await tester.pumpAndSettle();
     expect(find.textContaining('segera hadir'), findsWidgets);
+  });
+
+  testWidgets('menu Hadiah membuka halaman Hadiah', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    await tester.tap(find.text('Hadiah'));
+    await tester.pumpAndSettle();
+    expect(find.text('HADIAH'), findsOneWidget);
+  });
+
+  testWidgets('tab Portofolio menampilkan portofolio dari server',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+      'GET /portfolio/semesters':
+          FakeReply(200, fixture('portfolio_semesters.json')),
+    });
+    await tester.tap(find.text('Portofolio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Semester 3'), findsOneWidget);
+    expect(find.text('Hasil CV ATS Profesional'), findsOneWidget);
   });
 }

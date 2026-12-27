@@ -27,6 +27,9 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info) async {
             body: ProfileTabView(
                 auth: AuthService(dio: dio),
                 personaRepo: PersonaRepository(dio: dio)))),
+    GoRoute(
+        path: '/rencana-karier',
+        builder: (_, __) => const Scaffold(body: Text('RENCANA'))),
   ]);
   await tester.pumpWidget(MaterialApp.router(routerConfig: router));
   await tester.pumpAndSettle();
@@ -63,5 +66,12 @@ void main() {
     });
     expect(find.text('Institusi'), findsNothing);
     expect(find.textContaining('Semester'), findsNothing);
+  });
+
+  testWidgets('menu Rencana Karier membuka Rencana Karier', (tester) async {
+    await _pump(tester, {'username': 'Budi', 'email': 'b@x.id'});
+    await tester.tap(find.text('Rencana Karier'));
+    await tester.pumpAndSettle();
+    expect(find.text('RENCANA'), findsOneWidget);
   });
 }

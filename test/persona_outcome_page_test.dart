@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:rextra_app/features/persona/presentation/persona_outcome_page.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
-import 'package:rextra_app/features/persona/presentation/rencana_karier_placeholder_page.dart';
 
 import 'support/fixed_persona.dart';
 
@@ -22,7 +21,7 @@ Future<void> _pump(WidgetTester tester, PersonaType type) async {
         builder: (_, __) => const Scaffold(body: Text('MISI'))),
     GoRoute(
         path: '/rencana-karier',
-        builder: (_, __) => const RencanaKarierPlaceholderPage()),
+        builder: (_, __) => const Scaffold(body: Text('RENCANA'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -43,7 +42,7 @@ void main() {
     PersonaType.builder: (
       'kamu adalah Builder!',
       'Buat Rencana Karier',
-      'Rencana Karier'
+      'RENCANA'
     ),
     PersonaType.achiever: (
       'kamu adalah Achiever!',
@@ -60,15 +59,5 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(c.$3), findsWidgets);
     });
-  });
-
-  testWidgets('Rencana Karier sementara bukan jalan buntu', (tester) async {
-    await _pump(tester, PersonaType.builder);
-    await tester
-        .tap(find.widgetWithText(ElevatedButton, 'Buat Rencana Karier'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Lihat Misi Persona'));
-    await tester.pumpAndSettle();
-    expect(find.text('MISI'), findsOneWidget);
   });
 }

@@ -103,6 +103,13 @@ class _ProfileTabViewState extends State<ProfileTabView> {
           const SizedBox(height: 16),
           _MissionReminderCard(status: _personaStatus!),
         ],
+        const SizedBox(height: 16),
+        _ShortcutCard(
+          icon: Icons.flag_rounded,
+          title: 'Rencana Karier',
+          subtitle: 'Susun tujuan dan langkah kariermu',
+          onTap: () => context.push('/rencana-karier'),
+        ),
         const SizedBox(height: 24),
         SizedBox(
           width: double.infinity,
@@ -228,6 +235,56 @@ class _ProfileHeader extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Pintasan ke fitur lain, bergaya sama dengan kartu info.
+class _ShortcutCard extends StatelessWidget {
+  const _ShortcutCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFE4E7EE)),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
+        leading: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEAF1FF),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: const Color(0xFF0057FF)),
+        ),
+        title: Text(title,
+            style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1B1B1F))),
+        subtitle: Text(subtitle,
+            style: const TextStyle(
+                fontFamily: 'Poppins', fontSize: 12, color: Color(0xFF6B6B74))),
+        trailing:
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF9AA0A9)),
       ),
     );
   }
