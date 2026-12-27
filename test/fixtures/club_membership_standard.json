@@ -1,0 +1,19 @@
+{
+ "success": true,
+ "message": "retrieved",
+ "data": {
+  "membership_id": "4399af29-e4b2-4f97-bfcc-e041a7ca725d",
+  "user_id": "27e2b98a-b9dd-4f39-b8f2-1007c8f3475c",
+  "plan_name": "Standard",
+  "plan_id": "b6bcb882-0af6-4baf-8473-237c550cb67c",
+  "remaining_days": 0,
+  "is_active": true,
+  "auto_renew": false,
+  "has_claimed_starter": false,
+  "current_token_balance": 0,
+  "current_poin_balance": 0,
+  "paid_cycle_count": 0,
+  "entitlement_count": 0,
+  "updated_at": "2026-12-27T09:18:57Z"
+ }
+}

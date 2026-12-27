@@ -66,7 +66,11 @@ class PersonaOutcomePage extends ConsumerWidget {
                 ),
               ),
               ElevatedButton(
-                onPressed: () => context.go(o.route),
+                // RFS Rextra Club: tawaran Free Trial tampil sesudah hasil
+                // persona, lalu user lanjut ke tujuan persona.
+                onPressed: () => context.go(Uri(
+                    path: '/club/free-trial',
+                    queryParameters: {'next': o.route}).toString()),
                 style: outcomeButtonStyle,
                 child: Text(o.cta),
               ),

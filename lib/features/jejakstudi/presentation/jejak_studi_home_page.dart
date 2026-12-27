@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../club/data/club_repository.dart';
 import '../../kenalidiri/kenalidiri_controller.dart';
 import '../../kenalidiri/presentation/kenalidiri_home_page.dart'
     show MembershipStatusCard;
@@ -48,8 +49,8 @@ class JejakStudiHomePage extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             _Header(
-              // No membership data in the backend yet; never claim PRO.
-              isPro: false,
+              plan: membershipLabel(
+                  ref.watch(membershipStatusProvider).valueOrNull),
               tokenOwned: kenali.balance,
             ),
             const SizedBox(height: 20),
@@ -167,9 +168,9 @@ class JejakStudiHomePage extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  final bool isPro;
+  final String plan;
   final int? tokenOwned;
-  const _Header({required this.isPro, required this.tokenOwned});
+  const _Header({required this.plan, required this.tokenOwned});
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +187,7 @@ class _Header extends StatelessWidget {
           offset: const Offset(0, -13),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: MembershipStatusCard(isPro: isPro, tokenOwned: tokenOwned),
+            child: MembershipStatusCard(plan: plan, tokenOwned: tokenOwned),
           ),
         ),
       ],

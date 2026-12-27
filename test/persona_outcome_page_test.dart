@@ -14,6 +14,10 @@ Future<void> _pump(WidgetTester tester, PersonaType type) async {
         path: '/persona/reveal',
         builder: (_, __) => const PersonaOutcomePage()),
     GoRoute(
+        path: '/club/free-trial',
+        builder: (_, s) =>
+            Scaffold(body: Text('OFFER ${s.uri.queryParameters['next']}'))),
+    GoRoute(
         path: '/kenali',
         builder: (_, __) => const Scaffold(body: Text('KENALI'))),
     GoRoute(
@@ -37,21 +41,21 @@ void main() {
     PersonaType.pathfinder: (
       'kamu adalah Pathfinder!',
       'Mulai dengan KENALI DIRI',
-      'KENALI'
+      'OFFER /kenali'
     ),
     PersonaType.builder: (
       'kamu adalah Builder!',
       'Buat Rencana Karier',
-      'RENCANA'
+      'OFFER /rencana-karier'
     ),
     PersonaType.achiever: (
       'kamu adalah Achiever!',
       'Lihat Misi Persona',
-      'MISI'
+      'OFFER /persona/result'
     ),
   };
   cases.forEach((type, c) {
-    testWidgets('${type.name}: judul dan tombol ke tujuan yang benar',
+    testWidgets('${type.name}: tombol lewat tawaran Free Trial ke tujuan',
         (tester) async {
       await _pump(tester, type);
       expect(find.textContaining(c.$1), findsOneWidget);

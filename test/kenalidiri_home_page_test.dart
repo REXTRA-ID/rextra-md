@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/kenalidiri/data/career_profile_api.dart';
 import 'package:rextra_app/features/kenalidiri/presentation/kenalidiri_home_page.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
@@ -29,8 +30,10 @@ Future<void> _pump(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       personaProvider.overrideWith((ref) => FixedPersona(persona)),
-      careerProfileApiProvider.overrideWithValue(
-          CareerProfileApi(fakeDio(FakeAdapter(replies)))),
+      careerProfileApiProvider
+          .overrideWithValue(CareerProfileApi(fakeDio(FakeAdapter(replies)))),
+      clubRepositoryProvider.overrideWithValue(
+          ClubRepository(dio: fakeDio(FakeAdapter(replies)))),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -71,8 +74,12 @@ void main() {
           'data': {'balance': 7}
         }),
         'GET /kenali-diri/history': const FakeReply(200, {'data': []}),
+        'GET /my/membership':
+            FakeReply(200, fixture('club_membership_starter.json')),
       },
     );
+    expect(find.text('Starter · Free Trial'), findsOneWidget);
+    expect(find.textContaining('Rextra Club'), findsNothing);
     expect(find.text('7'), findsOneWidget);
     expect(find.bySemanticsLabel('Token: 7'), findsOneWidget);
     expect(find.text('RIASEC gratis · Ikigai 3 token'), findsOneWidget);

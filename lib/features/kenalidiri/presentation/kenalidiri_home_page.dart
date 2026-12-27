@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
+import '../../club/data/club_repository.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
 import '../kenalidiri_controller.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
@@ -109,9 +110,9 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  // No membership data in the backend yet; never claim PRO.
                   child: MembershipStatusCard(
-                    isPro: false,
+                    plan: membershipLabel(
+                        ref.watch(membershipStatusProvider).valueOrNull),
                     tokenOwned: state.balance,
                     onAddToken: () => showAccessCodeSheet(context),
                   ),
@@ -228,13 +229,14 @@ PreferredSizeWidget _appBar(BuildContext context) {
 /// "Tambah token" di bawah kartu (Kenali Diri); tanpa itu kartunya ringkas
 /// (Jejak Studi).
 class MembershipStatusCard extends StatelessWidget {
-  final bool isPro;
+  /// Teks status, dari [membershipLabel].
+  final String plan;
   final int? tokenOwned;
   final VoidCallback? onAddToken;
 
   const MembershipStatusCard({
     super.key,
-    required this.isPro,
+    required this.plan,
     required this.tokenOwned,
     this.onAddToken,
   });
@@ -274,7 +276,7 @@ class MembershipStatusCard extends StatelessWidget {
                       Text('Status Membership', style: caption),
                       const SizedBox(height: 2),
                       Text(
-                        isPro ? 'Pro · Rextra Club' : 'Basic · Rextra Club',
+                        plan,
                         style: kenaliText.copyWith(
                             fontSize: 15, fontWeight: FontWeight.w700),
                       ),
