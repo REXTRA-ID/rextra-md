@@ -48,9 +48,7 @@ class MembershipStatusPage extends ConsumerWidget {
                             fontSize: 16, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 10),
                     if (o.benefits.isEmpty)
-                      Text('Hak akses paketmu belum tersedia.',
-                          style: _text.copyWith(
-                              fontSize: 14, color: AuthColors.body))
+                      _BenefitFallback(status: o.status)
                     else
                       for (final b in o.benefits) _BenefitTile(benefit: b),
                   ],
@@ -64,6 +62,28 @@ class MembershipStatusPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// Selama hak akses dari server belum diisi: pelanggan Club melihat
+/// benefit paketnya, Standard melihat ajakan memilih paket.
+class _BenefitFallback extends StatelessWidget {
+  const _BenefitFallback({required this.status});
+  final MembershipStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = status.planName;
+    if (planBenefits.containsKey(plan)) {
+      return PlanBenefitList(plan: plan, color: planStyle(plan).bar.last);
+    }
+    return Text(
+        plan == 'Standard'
+            ? 'Kamu belum berlangganan Rextra Club. Pilih paket untuk '
+                'mendapatkan token AI dan akses fitur unggulan REXTRA.'
+            : 'Hak akses paketmu belum tersedia.',
+        style:
+            _text.copyWith(fontSize: 14, height: 1.5, color: AuthColors.body));
   }
 }
 
@@ -87,8 +107,7 @@ class _PlansButton extends StatelessWidget {
             fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600),
       ),
       icon: const Icon(Icons.workspace_premium_rounded, size: 20),
-      label:
-          Text(club ? 'Perpanjang paket' : 'Pilih Paket Rextra Club'),
+      label: Text(club ? 'Perpanjang paket' : 'Pilih Paket Rextra Club'),
     );
   }
 }

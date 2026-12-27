@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/club_repository.dart';
 
 const _img = 'assets/images/club';
@@ -371,4 +372,60 @@ class MembershipPlanTag extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Benefit tiap paket Rextra Club, dari slide "B2C Revenue Strategy -
+/// REXTRA CLUB". Dipakai di pemilihan paket dan, selama hak akses dari
+/// server belum diisi, di halaman status membership.
+const planBenefits = <String, List<String>>{
+  'Basic': [
+    'Akses semua fitur utama aplikasi (Persona REXTRA, Kenali Diri, '
+        'Eksplorasi Karier, CV Generator)',
+    'Cocok untuk pengguna baru yang ingin mulai mengenali arah karier',
+  ],
+  'Plus': [
+    'Akses penuh ke semua fitur aplikasi',
+    'Prioritas dalam penggunaan fitur AI dan akses modul karier digital',
+    'Ideal bagi pengguna yang ingin bimbingan lebih intensif',
+  ],
+  'Max': [
+    'Akses premium dan tak terbatas ke seluruh fitur aplikasi',
+    'Termasuk fitur lanjutan: laporan perkembangan karier adaptif dan sesi '
+        'mentoring eksklusif',
+    'Direkomendasikan bagi pengguna aktif yang ingin hasil maksimal dari '
+        'fitur AI',
+  ],
+};
+
+/// Daftar benefit paket dengan ikon centang berwarna paket.
+class PlanBenefitList extends StatelessWidget {
+  const PlanBenefitList({super.key, required this.plan, required this.color});
+  final String plan;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final b in planBenefits[plan] ?? const <String>[])
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.check_circle_rounded, size: 20, color: color),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(b,
+                        style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            height: 1.45,
+                            color: AuthColors.body)),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
 }

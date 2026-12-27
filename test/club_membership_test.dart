@@ -89,6 +89,44 @@ void main() {
     expect(find.bySemanticsLabel('Token: 0'), findsOneWidget);
   });
 
+  testWidgets(
+      'halaman status Plus tanpa data hak akses dari server: '
+      'benefit paket dari slide', (tester) async {
+    await _page(tester, {
+      'GET /my/membership':
+          FakeReply(200, fixture('club_membership_plus.json')),
+      'GET /my/membership/dashboard':
+          FakeReply(200, fixture('club_dashboard_plus.json')),
+    });
+    expect(find.text('PLUS'), findsOneWidget);
+    expect(find.text('Hak akses paketmu belum tersedia.'), findsNothing);
+    expect(find.text('Akses penuh ke semua fitur aplikasi'), findsOneWidget);
+    expect(
+        find.text(
+            'Prioritas dalam penggunaan fitur AI dan akses modul karier digital'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('halaman status Standard: ajakan memilih paket, bukan kosong',
+      (tester) async {
+    await _page(
+        tester,
+        {
+          'GET /my/membership':
+              FakeReply(200, fixture('club_membership_standard.json')),
+          'GET /my/membership/dashboard':
+              FakeReply(200, fixture('club_dashboard_starter.json')),
+        },
+        width: 320);
+    expect(find.text('Hak akses paketmu belum tersedia.'), findsNothing);
+    expect(
+        find.text('Kamu belum berlangganan Rextra Club. Pilih paket untuk '
+            'mendapatkan token AI dan akses fitur unggulan REXTRA.'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('halaman status: daftar hak akses dan subfitur bisa dibuka',
       (tester) async {
     await _page(tester, {

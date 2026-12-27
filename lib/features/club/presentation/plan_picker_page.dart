@@ -13,26 +13,6 @@ const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
 /// Manfaat tiap paket dari strategi B2C REXTRA Club. Jumlah token tidak
 /// ditulis di sini: diambil dari durasi di katalog server.
-const _benefits = <String, List<String>>{
-  'Basic': [
-    'Akses semua fitur utama aplikasi (Persona REXTRA, Kenali Diri, '
-        'Eksplorasi Karier, CV Generator)',
-    'Cocok untuk pengguna baru yang ingin mulai mengenali arah karier',
-  ],
-  'Plus': [
-    'Akses penuh ke semua fitur aplikasi',
-    'Prioritas dalam penggunaan fitur AI dan akses modul karier digital',
-    'Ideal bagi pengguna yang ingin bimbingan lebih intensif',
-  ],
-  'Max': [
-    'Akses premium dan tak terbatas ke seluruh fitur aplikasi',
-    'Termasuk fitur lanjutan: laporan perkembangan karier adaptif dan sesi '
-        'mentoring eksklusif',
-    'Direkomendasikan bagi pengguna aktif yang ingin hasil maksimal dari '
-        'fitur AI',
-  ],
-};
-
 /// Pilih paket Rextra Club (Basic, Plus, Max) per bulan atau per tahun,
 /// lalu lanjut ke checkout paket dan durasi itu.
 class PlanPickerPage extends ConsumerStatefulWidget {
@@ -319,25 +299,7 @@ class _PlanCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  for (final b in _benefits[plan.name] ?? const <String>[])
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.check_circle_rounded,
-                              size: 20, color: style.bar.last),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(b,
-                                style: _text.copyWith(
-                                    fontSize: 13,
-                                    height: 1.45,
-                                    color: AuthColors.body)),
-                          ),
-                        ],
-                      ),
-                    ),
+                  PlanBenefitList(plan: plan.name, color: style.bar.last),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: price == null || plan.isSwitch
