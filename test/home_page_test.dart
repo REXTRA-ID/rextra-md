@@ -78,6 +78,37 @@ void main() {
         planStyle('Starter').bar);
   });
 
+  testWidgets('kartu profil: latar ikut warna paket, teks putih',
+      (tester) async {
+    await _pump(tester, persona: PersonaType.builder, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(200, {
+        'success': true,
+        'data': {'plan_name': 'Pro', 'current_poin_balance': 3},
+      }),
+    });
+    final card = tester
+        .widget<Material>(find.descendant(
+            of: find.byKey(const Key('profile-card-frame')),
+            matching: find.byType(Material)))
+        .color;
+    expect(card, Colors.transparent);
+    for (final t in ['Adhitya Pratama', 'Builder', 'Pro', '3 poin']) {
+      expect(tester.widget<Text>(find.text(t)).style?.color, Colors.white,
+          reason: t);
+    }
+  });
+
+  testWidgets('kartu profil tanpa status: latar putih, teks gelap',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(500, {}),
+    });
+    expect(tester.widget<Text>(find.text('Adhitya Pratama')).style?.color,
+        isNot(Colors.white));
+  });
+
   testWidgets('kartu profil paket Max memakai bingkai emas', (tester) async {
     await _pump(tester, {
       'GET /auth/me': _me,

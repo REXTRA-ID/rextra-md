@@ -342,8 +342,11 @@ class MembershipAvatar extends StatelessWidget {
 
 /// Nama paket dengan emblemnya, untuk baris info profil di latar putih.
 class MembershipPlanTag extends StatelessWidget {
-  const MembershipPlanTag({super.key, required this.status});
+  const MembershipPlanTag({super.key, required this.status, this.color});
   final MembershipStatus status;
+
+  /// Warna teks; bawaan warna gelap paket untuk latar putih.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -363,7 +366,7 @@ class MembershipPlanTag extends StatelessWidget {
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   // Warna gelap paket: kontras ≥4,5:1 di atas putih.
-                  color: style.bar.last)),
+                  color: color ?? style.bar.last)),
         ),
       ],
     );

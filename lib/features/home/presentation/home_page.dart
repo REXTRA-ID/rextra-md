@@ -372,13 +372,16 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = summary.name ?? (loading ? '' : 'Sobat Rextra');
     final badge = persona == null ? null : _personaBadge(persona!);
-    // Bingkai kartu memakai warna paket membership; netral bila belum ada.
-    final frame = membership == null
-        ? const [_line, _line]
-        : planStyle(membership!.planName).bar;
+    // Kartu berlatar warna paket membership dengan teks putih (kontras
+    // ≥4,5:1 di semua paket); kartu putih berbingkai netral bila belum ada.
+    final onPlan = membership != null;
+    final frame =
+        onPlan ? planStyle(membership!.planName).bar : const [_line, _line];
+    final fg = onPlan ? Colors.white : _ink;
+    final sub = onPlan ? Colors.white : const Color(0xFF3A3A40);
     return Container(
       key: const Key('profile-card-frame'),
-      padding: const EdgeInsets.all(2),
+      padding: EdgeInsets.all(onPlan ? 0 : 1),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         boxShadow: _softShadow,
@@ -389,8 +392,9 @@ class _ProfileCard extends StatelessWidget {
         ),
       ),
       child: Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        color: onPlan ? Colors.transparent : Colors.white,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(onPlan ? 16 : 15)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -398,7 +402,18 @@ class _ProfileCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
             child: Row(
               children: [
-                MembershipAvatar(status: membership),
+                if (onPlan)
+                  // Cincin putih supaya bingkai paket tetap terlihat di latar
+                  // yang warnanya sama.
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15)),
+                    child: MembershipAvatar(status: membership),
+                  )
+                else
+                  MembershipAvatar(status: membership),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -407,10 +422,10 @@ class _ProfileCard extends StatelessWidget {
                       Text(name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: _ink)),
+                              color: fg)),
                       if (badge != null ||
                           membership != null ||
                           summary.poin != null) ...[
@@ -425,17 +440,19 @@ class _ProfileCard extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(badge.icon,
-                                      size: 16, color: badge.color),
+                                      size: 16,
+                                      color: onPlan ? sub : badge.color),
                                   const SizedBox(width: 4),
                                   Text(badge.label,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w500,
-                                          color: Color(0xFF3A3A40))),
+                                          color: sub)),
                                 ],
                               ),
                             if (membership != null)
-                              MembershipPlanTag(status: membership!),
+                              MembershipPlanTag(
+                                  status: membership!, color: sub),
                             if (summary.poin != null)
                               Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -446,10 +463,10 @@ class _ProfileCard extends StatelessWidget {
                                       excludeFromSemantics: true),
                                   const SizedBox(width: 4),
                                   Text('${summary.poin} poin',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w500,
-                                          color: Color(0xFF3A3A40))),
+                                          color: sub)),
                                 ],
                               ),
                           ],
@@ -458,7 +475,7 @@ class _ProfileCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: _ink, size: 26),
+                Icon(Icons.chevron_right_rounded, color: fg, size: 26),
               ],
             ),
           ),
