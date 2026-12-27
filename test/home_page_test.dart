@@ -3,6 +3,8 @@ import 'dart:ui' show Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/features/club/data/club_repository.dart';
+import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
 import 'package:rextra_app/features/home/data/home_repository.dart';
 import 'package:rextra_app/features/home/presentation/home_page.dart';
 import 'package:rextra_app/features/kamus_karier/data/kamus_repository.dart';
@@ -37,6 +39,8 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
           .overrideWithValue(PortfolioRepository(dio: fakeDio(adapter))),
       kamusRepositoryProvider
           .overrideWithValue(KamusRepository(dio: fakeDio(adapter))),
+      clubRepositoryProvider
+          .overrideWithValue(ClubRepository(dio: fakeDio(adapter))),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -51,7 +55,51 @@ const _me = FakeReply(200, {
   },
 });
 
+List<Color>? _frameColors(WidgetTester tester) {
+  final box =
+      tester.widget<Container>(find.byKey(const Key('membership-frame')));
+  final g = (box.decoration as BoxDecoration).gradient as LinearGradient;
+  return g.colors;
+}
+
 void main() {
+  testWidgets('kartu profil: paket dan warna bingkai mengikuti membership',
+      (tester) async {
+    await _pump(tester, persona: PersonaType.builder, {
+      'GET /auth/me': _me,
+      'GET /my/membership':
+          FakeReply(200, fixture('club_membership_starter.json')),
+    });
+    expect(find.text('Starter'), findsOneWidget);
+    expect(find.bySemanticsLabel('Status membership: Starter - FREE TRIAL'),
+        findsOneWidget);
+    expect(_frameColors(tester), planStyle('Starter').bar);
+  });
+
+  testWidgets('kartu profil paket Max memakai bingkai emas', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(200, {
+        'success': true,
+        'data': {'plan_name': 'Max', 'current_poin_balance': 5},
+      }),
+    });
+    expect(find.text('Max'), findsOneWidget);
+    expect(_frameColors(tester), planStyle('Max').bar);
+  });
+
+  testWidgets('membership gagal dimuat: bingkai netral tanpa label paket',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(500, {}),
+    });
+    for (final p in ['Standard', 'Starter', 'Basic', 'Pro', 'Max']) {
+      expect(find.text(p), findsNothing, reason: p);
+    }
+    expect(_frameColors(tester), isNot(planStyle('Standard').bar));
+  });
+
   testWidgets('nama, persona dan poin dari server; tanpa data palsu',
       (tester) async {
     await _pump(tester, persona: PersonaType.builder, {

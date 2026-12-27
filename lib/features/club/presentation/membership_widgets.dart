@@ -263,3 +263,109 @@ class MembershipBanner extends StatelessWidget {
     );
   }
 }
+
+/// Foto profil berbingkai warna paket membership, dengan emblem paket di
+/// sudut. Bingkai netral tanpa emblem selama status belum diketahui.
+class MembershipAvatar extends StatelessWidget {
+  const MembershipAvatar({
+    super.key,
+    required this.status,
+    this.size = 52,
+    this.circle = false,
+  });
+  final MembershipStatus? status;
+  final double size;
+  final bool circle;
+
+  static const _neutral = [Color(0xFFBFD3F5), Color(0xFFB3E8EE)];
+
+  @override
+  Widget build(BuildContext context) {
+    final s = status;
+    final style = s == null ? null : planStyle(s.planName);
+    final ring = size * 0.06;
+    BoxDecoration shape(Gradient g, double inset) => circle
+        ? BoxDecoration(gradient: g, shape: BoxShape.circle)
+        : BoxDecoration(
+            gradient: g,
+            borderRadius: BorderRadius.circular(size * 0.25 - inset));
+    final emblem = size * 0.42;
+    return Semantics(
+      container: true,
+      label: s == null ? null : 'Status membership: ${membershipLabel(s)}',
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              key: const Key('membership-frame'),
+              width: size,
+              height: size,
+              padding: EdgeInsets.all(ring),
+              decoration: shape(
+                  LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: style?.bar ?? _neutral,
+                  ),
+                  0),
+              child: DecoratedBox(
+                decoration: shape(
+                    const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFE3EEFF), Color(0xFFD3F5F8)],
+                    ),
+                    ring),
+                child: Icon(Icons.person_rounded,
+                    color: const Color(0xFF4F74B8), size: size * 0.56),
+              ),
+            ),
+            if (style != null)
+              Positioned(
+                right: -emblem * 0.2,
+                bottom: -emblem * 0.2,
+                child: Image.asset(style.emblem,
+                    width: emblem,
+                    height: emblem,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Nama paket dengan emblemnya, untuk baris info profil di latar putih.
+class MembershipPlanTag extends StatelessWidget {
+  const MembershipPlanTag({super.key, required this.status});
+  final MembershipStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = planStyle(status.planName);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(style.emblem,
+            width: 16, height: 16, excludeFromSemantics: true),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(status.planName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  // Warna gelap paket: kontras ≥4,5:1 di atas putih.
+                  color: style.bar.last)),
+        ),
+      ],
+    );
+  }
+}

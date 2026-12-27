@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/home_repository.dart';
+import '../../club/data/club_repository.dart';
+import '../../club/presentation/membership_widgets.dart';
 import '../../kamus_karier/presentation/kamus_tab_view.dart';
 import '../../portfolio/presentation/portfolio_tab_view.dart';
 import '../../persona/domain/persona_models.dart';
@@ -151,6 +153,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 16),
                                 child: _ProfileCard(
+                                  membership: ref
+                                      .watch(membershipStatusProvider)
+                                      .valueOrNull,
                                   summary: _summary,
                                   persona: persona,
                                   loading: _loading,
@@ -355,8 +360,10 @@ class _ProfileCard extends StatelessWidget {
     required this.persona,
     required this.loading,
     required this.onTap,
+    this.membership,
   });
   final HomeSummary summary;
+  final MembershipStatus? membership;
   final PersonaType? persona;
   final bool loading;
   final VoidCallback onTap;
@@ -383,20 +390,7 @@ class _ProfileCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
             child: Row(
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFFE3EEFF), Color(0xFFD3F5F8)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.person_rounded,
-                      color: Color(0xFF4F74B8), size: 30),
-                ),
+                MembershipAvatar(status: membership),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -409,7 +403,9 @@ class _ProfileCard extends StatelessWidget {
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: _ink)),
-                      if (badge != null || summary.poin != null) ...[
+                      if (badge != null ||
+                          membership != null ||
+                          summary.poin != null) ...[
                         const SizedBox(height: 6),
                         Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -430,7 +426,12 @@ class _ProfileCard extends StatelessWidget {
                                           color: Color(0xFF3A3A40))),
                                 ],
                               ),
-                            if (badge != null && summary.poin != null)
+                            if (badge != null && membership != null)
+                              Container(width: 1, height: 14, color: _line),
+                            if (membership != null)
+                              MembershipPlanTag(status: membership!),
+                            if ((badge != null || membership != null) &&
+                                summary.poin != null)
                               Container(width: 1, height: 14, color: _line),
                             if (summary.poin != null)
                               Row(

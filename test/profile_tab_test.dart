@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/auth/data/auth_service.dart';
+import 'package:rextra_app/features/club/data/club_repository.dart';
+import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
 import 'package:rextra_app/features/home/presentation/profile_tab_view.dart';
 import 'package:rextra_app/features/persona/data/persona_repository.dart';
 
 import 'support/fake_adapter.dart';
 
-Future<void> _pump(WidgetTester tester, Map<String, dynamic> info) async {
-  tester.view.physicalSize = const Size(393, 1200);
+Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
+    {FakeReply membership = const FakeReply(500, {}),
+    double width = 393}) async {
+  tester.view.physicalSize = Size(width, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final adapter = FakeAdapter({
@@ -18,6 +23,7 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info) async {
     'GET /persona': const FakeReply(200, {
       'data': {'persona_type': 'builder', 'missions': []}
     }),
+    'GET /my/membership': membership,
   });
   final dio = fakeDio(adapter);
   final router = GoRouter(routes: [
@@ -30,8 +36,16 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info) async {
     GoRoute(
         path: '/rencana-karier',
         builder: (_, __) => const Scaffold(body: Text('RENCANA'))),
+    GoRoute(
+        path: '/club/status',
+        builder: (_, __) => const Scaffold(body: Text('CLUB'))),
   ]);
-  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      clubRepositoryProvider.overrideWithValue(ClubRepository(dio: dio)),
+    ],
+    child: MaterialApp.router(routerConfig: router),
+  ));
   await tester.pumpAndSettle();
 }
 
@@ -73,5 +87,47 @@ void main() {
     await tester.tap(find.text('Rencana Karier'));
     await tester.pumpAndSettle();
     expect(find.text('RENCANA'), findsOneWidget);
+  });
+
+  testWidgets('menu Rextra Club menampilkan status dan membuka halaman status',
+      (tester) async {
+    await _pump(tester, {'username': 'Budi', 'email': 'b@x.id'},
+        membership: FakeReply(200, fixture('club_membership_starter.json')));
+    expect(find.text('Rextra Club'), findsOneWidget);
+    expect(find.text('Starter - FREE TRIAL'), findsWidgets);
+    await tester.tap(find.text('Rextra Club'));
+    await tester.pumpAndSettle();
+    expect(find.text('CLUB'), findsOneWidget);
+  });
+
+  testWidgets('bingkai foto profil mengikuti paket Pro', (tester) async {
+    await _pump(tester, {'username': 'Budi'},
+        membership: const FakeReply(200, {
+          'success': true,
+          'data': {'plan_name': 'Pro'},
+        }));
+    final box =
+        tester.widget<Container>(find.byKey(const Key('membership-frame')));
+    final g = (box.decoration as BoxDecoration).gradient as LinearGradient;
+    expect(g.colors, planStyle('Pro').bar);
+    expect(find.text('Pro - REXTRA CLUB'), findsWidgets);
+  });
+
+  testWidgets('membership gagal dimuat: menu Rextra Club tetap bisa dibuka',
+      (tester) async {
+    await _pump(tester, {'username': 'Budi'});
+    expect(find.text('Rextra Club'), findsOneWidget);
+    expect(find.text('Lihat status dan hak akses paketmu'), findsOneWidget);
+    await tester.tap(find.text('Rextra Club'));
+    await tester.pumpAndSettle();
+    expect(find.text('CLUB'), findsOneWidget);
+  });
+
+  testWidgets('lebar 320 tanpa overflow', (tester) async {
+    await _pump(tester,
+        {'username': 'Budi Santoso Wicaksono Pratama', 'email': 'b@x.id'},
+        membership: FakeReply(200, fixture('club_membership_starter.json')),
+        width: 320);
+    expect(tester.takeException(), isNull);
   });
 }

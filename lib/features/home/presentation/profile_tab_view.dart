@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../club/data/club_repository.dart';
+import '../../club/presentation/membership_widgets.dart';
 import '../../auth/data/auth_service.dart';
 import '../../persona/data/persona_repository.dart';
 import '../../persona/domain/persona_models.dart';
 
 /// Konten tab "Profil" di halaman Home — menampilkan info akun
 /// dan satu-satunya jalan resmi untuk keluar dari sesi login.
-class ProfileTabView extends StatefulWidget {
+class ProfileTabView extends ConsumerStatefulWidget {
   const ProfileTabView({super.key, this.auth, this.personaRepo});
 
   /// Untuk tes; tanpa ini memakai layanan biasa.
@@ -14,10 +17,10 @@ class ProfileTabView extends StatefulWidget {
   final PersonaRepository? personaRepo;
 
   @override
-  State<ProfileTabView> createState() => _ProfileTabViewState();
+  ConsumerState<ProfileTabView> createState() => _ProfileTabViewState();
 }
 
-class _ProfileTabViewState extends State<ProfileTabView> {
+class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
   late final AuthService _auth = widget.auth ?? AuthService();
   late final PersonaRepository _personaRepo =
       widget.personaRepo ?? PersonaRepository();
@@ -81,6 +84,7 @@ class _ProfileTabViewState extends State<ProfileTabView> {
 
     final semester = _personalInfo?['semester'];
     final persona = _personaStatus?.type;
+    final membership = ref.watch(membershipStatusProvider).valueOrNull;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
@@ -89,6 +93,20 @@ class _ProfileTabViewState extends State<ProfileTabView> {
           name: text('username') ?? 'Sobat REXTRA',
           email: text('email'),
           persona: persona,
+          membership: membership,
+        ),
+        const SizedBox(height: 16),
+        _ShortcutCard(
+          icon: Icons.workspace_premium_rounded,
+          leading: membership == null
+              ? null
+              : Image.asset(planStyle(membership.planName).emblem,
+                  width: 34, height: 34, excludeFromSemantics: true),
+          title: 'Rextra Club',
+          subtitle: membership == null
+              ? 'Lihat status dan hak akses paketmu'
+              : membershipLabel(membership),
+          onTap: () => context.push('/club/status'),
         ),
         const SizedBox(height: 16),
         _InfoCard(rows: [
@@ -97,7 +115,11 @@ class _ProfileTabViewState extends State<ProfileTabView> {
           if (text('institution') != null)
             (Icons.school_rounded, 'Institusi', text('institution')!),
           if (semester is num)
-            (Icons.calendar_month_rounded, 'Studi', 'Semester ${semester.toInt()}'),
+            (
+              Icons.calendar_month_rounded,
+              'Studi',
+              'Semester ${semester.toInt()}'
+            ),
         ]),
         if (_personaStatus != null && !_personaStatus!.isComplete) ...[
           const SizedBox(height: 16),
@@ -148,10 +170,12 @@ String personaLabel(PersonaType t) => switch (t) {
     };
 
 class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.name, this.email, this.persona});
+  const _ProfileHeader(
+      {required this.name, this.email, this.persona, this.membership});
   final String name;
   final String? email;
   final PersonaType? persona;
+  final MembershipStatus? membership;
 
   @override
   Widget build(BuildContext context) {
@@ -171,18 +195,7 @@ class _ProfileHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              shape: BoxShape.circle,
-              border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.6), width: 2),
-            ),
-            child: const Icon(Icons.person_rounded,
-                size: 38, color: Colors.white),
-          ),
+          MembershipAvatar(status: membership, size: 64, circle: true),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -206,29 +219,46 @@ class _ProfileHeader extends StatelessWidget {
                           fontSize: 13,
                           color: Color(0xFFE6F4FF))),
                 ],
-                if (persona != null) ...[
+                if (persona != null || membership != null) ...[
                   const SizedBox(height: 10),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.auto_awesome_rounded,
-                            size: 14, color: Color(0xFF0057FF)),
-                        const SizedBox(width: 4),
-                        Text(personaLabel(persona!),
-                            style: const TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF0057FF))),
-                      ],
-                    ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (persona != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.auto_awesome_rounded,
+                                  size: 14, color: Color(0xFF0057FF)),
+                              const SizedBox(width: 4),
+                              Text(personaLabel(persona!),
+                                  style: const TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF0057FF))),
+                            ],
+                          ),
+                        ),
+                      if (membership != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: MembershipPlanTag(status: membership!),
+                        ),
+                    ],
                   ),
                 ],
               ],
@@ -247,8 +277,12 @@ class _ShortcutCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.leading,
   });
   final IconData icon;
+
+  /// Pengganti ikon bawaan, misalnya emblem paket.
+  final Widget? leading;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -265,15 +299,16 @@ class _ShortcutCard extends StatelessWidget {
         onTap: onTap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
-        leading: Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEAF1FF),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 18, color: const Color(0xFF0057FF)),
-        ),
+        leading: leading ??
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF1FF),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: const Color(0xFF0057FF)),
+            ),
         title: Text(title,
             style: const TextStyle(
                 fontFamily: 'Poppins',
@@ -311,8 +346,7 @@ class _InfoCard extends StatelessWidget {
         children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0)
-              const Divider(
-                  height: 1, indent: 58, color: Color(0xFFEEF0F3)),
+              const Divider(height: 1, indent: 58, color: Color(0xFFEEF0F3)),
             ListTile(
               leading: Container(
                 width: 34,
