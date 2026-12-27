@@ -33,7 +33,12 @@ void main() {
     // Tidak berlaku di build release (production), supaya user beneran
     // tetap login lintas sesi seperti seharusnya.
     if (kDebugMode) {
-      await AppSecureStorage.deleteToken();
+      try {
+        await AppSecureStorage.deleteToken();
+      } catch (e) {
+        // Mis. keyring Linux terkunci: jangan sampai app gagal tampil.
+        debugPrint('Gagal menghapus token lama: $e');
+      }
     }
 
     ApiClient.enableDebugSSLBypass();
