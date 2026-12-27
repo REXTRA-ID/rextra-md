@@ -4,7 +4,7 @@ import '../../../core/utils/nav_utils.dart';
 
 /// Shared pieces of the Kenali Diri test and result screens (Figma
 /// "UI MOBILE (SLICING)": REXTRA blue, Poppins, rounded 16 buttons).
-const kdBlue = Color(0xFF1450E3);
+const kdBlue = Color(0xFF0057FF);
 const kdTitleBlue = Color(0xFF1E63F6);
 const kdInk = Color(0xFF111827);
 const kdBody = Color(0xFF374151);

@@ -7,7 +7,7 @@ import '../../domain/education_models.dart';
 /// Warna & komponen bersama halaman Jejak Studi (Figma Task Flow 4).
 class JsColors {
   JsColors._();
-  static const primary = Color(0xFF0046CC);
+  static const primary = Color(0xFF0057FF);
   static const accent = Color(0xFF0057FF);
   static const title = Color(0xFF1E63F6);
   static const text = Color(0xFF111415);

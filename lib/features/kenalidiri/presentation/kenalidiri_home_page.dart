@@ -7,7 +7,7 @@ import '../../persona/presentation/providers/persona_provider.dart';
 import '../kenalidiri_controller.dart';
 import 'access_code_sheet.dart';
 
-const _blue = Color(0xFF1450E3);
+const _blue = Color(0xFF0057FF);
 const _ink = Color(0xFF111827);
 const _body = Color(0xFF374151);
 
@@ -402,9 +402,16 @@ class _AssessmentCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: enabled ? _blue : const Color(0xFFD1D5DB),
-              width: 1.5,
+              color: enabled ? const Color(0xFFBFD3FF) : const Color(0xFFE2E5EA),
             ),
+            boxShadow: enabled
+                ? const [
+                    BoxShadow(
+                        color: Color(0x1A0057FF),
+                        blurRadius: 20,
+                        offset: Offset(0, 8)),
+                  ]
+                : null,
           ),
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
           child: Column(

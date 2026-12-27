@@ -77,8 +77,12 @@ class JejakStudiHomePage extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   itemCount: data.completed.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  // Satu riwayat: kartu selebar layar; lebih dari satu:
+                  // carousel seperti Figma.
                   itemBuilder: (_, i) => SizedBox(
-                    width: 265,
+                    width: data.completed.length == 1
+                        ? MediaQuery.sizeOf(context).width - 40
+                        : 265,
                     child: HistoryCard(education: data.completed[i]),
                   ),
                 ),
@@ -613,8 +617,12 @@ class HistoryCard extends StatelessWidget {
           height: 71,
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: JsColors.cardBorder),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: JsColors.border),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x12102A5C), blurRadius: 14, offset: Offset(0, 4)),
+            ],
           ),
           child: Row(
             children: [
