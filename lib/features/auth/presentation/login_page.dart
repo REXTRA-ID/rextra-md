@@ -33,14 +33,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
-  /// Setelah login berhasil: kalau user sudah pernah menyelesaikan asesmen
-  /// persona sebelumnya, langsung ke halaman misi (tanpa mengulang asesmen).
-  /// Kalau belum, mulai alur asesmen dari awal.
+  /// Setelah login berhasil: kalau persona sudah ditetapkan, langsung ke
+  /// dashboard (halaman persona tetap bisa dibuka dari Profil). Kalau
+  /// belum, mulai alur asesmen persona; hasil pertamanya tampil di halaman
+  /// persona lewat alur asesmen itu sendiri.
   Future<void> _goAfterLogin() async {
     final existing =
         await ref.read(personaProvider.notifier).fetchExistingPersona();
     if (!mounted) return;
-    context.go(existing != null ? '/persona/result' : '/persona/welcome');
+    context.go(existing != null ? '/home' : '/persona/welcome');
   }
 
   Future<void> _submit() async {

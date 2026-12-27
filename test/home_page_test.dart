@@ -93,6 +93,13 @@ void main() {
     await tester.tap(find.text('Kenali Diri'));
     await tester.pumpAndSettle();
     expect(find.text('KENALI'), findsOneWidget);
+
+    // Kembali dari Kenali Diri pulang ke dashboard, bukan ke halaman persona.
+    final router = GoRouter.of(tester.element(find.text('KENALI')));
+    expect(router.canPop(), isTrue);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets('belum punya persona: label persona tidak ditampilkan',
