@@ -29,7 +29,7 @@ Future<FakeAdapter> _start(WidgetTester tester) async {
         FakeReply(200, fixture('club_channels_sample.json')),
     'POST /checkout/initiate': FakeReply(200, {
       'success': true,
-      'data': {'transaction_id': id, 'payment_url': '', 'total_amount': 300750},
+      'data': {'transaction_id': id, 'payment_url': '', 'total_amount': 300000},
     }),
     'GET /checkout/transaction/$id': FakeReply(200, pending),
   });
@@ -92,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('PLUS'), findsOneWidget);
     expect(find.text('STANDARD'), findsNothing);
-    expect(find.text('Perpanjang paket'), findsOneWidget);
+    expect(find.text('Perpanjang atau ubah paket'), findsOneWidget);
   });
 
   testWidgets('lunas lalu tombol kembali: ke status yang sudah Plus',

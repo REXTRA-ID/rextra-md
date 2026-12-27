@@ -11,8 +11,6 @@ import 'membership_widgets.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
-/// Manfaat tiap paket dari strategi B2C REXTRA Club. Jumlah token tidak
-/// ditulis di sini: diambil dari durasi di katalog server.
 /// Pilih paket Rextra Club (Basic, Plus, Max) per bulan atau per tahun,
 /// lalu lanjut ke checkout paket dan durasi itu.
 class PlanPickerPage extends ConsumerStatefulWidget {
@@ -42,16 +40,20 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
               children: [
                 Text(
                     _months == 12
-                        ? 'Semua paket membuka fitur utama REXTRA. Pada paket '
-                            'tahunan, token AI untuk 12 bulan diberikan '
-                            'sekaligus saat pembayaran berhasil.'
-                        : 'Semua paket membuka fitur utama REXTRA. Bedanya ada '
-                            'di jumlah token AI yang kamu terima setiap bulan.',
+                        ? 'Pada paket tahunan, token AI untuk 12 bulan '
+                            'diberikan sekaligus di awal dan berlaku sampai '
+                            'paket tahunan selesai.'
+                        : 'Token AI paket bulanan hanya berlaku 1 bulan sejak '
+                            'pembayaran berhasil.',
                     style: _text.copyWith(
                         fontSize: 13, height: 1.5, color: AuthColors.body)),
                 if (c.currentMessage.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  _Note(text: c.currentMessage),
+                  _Note(
+                      text: c.plans.any((p) => p.isSwitch)
+                          ? '${c.currentMessage} Kalau pindah paket, sisa '
+                              'hari paketmu dihitung sebagai potongan harga.'
+                          : c.currentMessage),
                 ],
                 const SizedBox(height: 16),
                 _PeriodToggle(
@@ -62,7 +64,6 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
                   _PlanCard(
                     plan: p,
                     months: _months,
-                    current: _currentName(c),
                     onPick: (price) => context.push(Uri(
                         path: '/club/checkout',
                         queryParameters: {
@@ -70,7 +71,7 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
                           'duration': price.id
                         }).toString()),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                 ],
               ],
             ),
@@ -159,178 +160,102 @@ class _PeriodToggle extends StatelessWidget {
   }
 }
 
-String? _currentName(PlanCatalog c) {
-  for (final p in c.plans) {
-    if (p.isCurrent) return p.name;
-  }
-  return null;
-}
-
 class _PlanCard extends StatelessWidget {
   const _PlanCard(
-      {required this.plan,
-      required this.months,
-      required this.current,
-      required this.onPick});
+      {required this.plan, required this.months, required this.onPick});
   final ClubPlan plan;
   final int months;
-
-  /// Nama paket aktif pengguna, kalau ada.
-  final String? current;
   final ValueChanged<PlanPrice> onPick;
 
   @override
   Widget build(BuildContext context) {
-    final style = planStyle(plan.name);
     final price = plan.price(months);
     final white = _text.copyWith(color: Colors.white);
-    final perMonth = price?.tokensPerMonth ?? plan.monthly?.tokens ?? 0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: plan.isCurrent
-            ? Border.all(color: style.bar.last, width: 2)
-            : Border.all(color: AuthColors.line),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x14102A5C), blurRadius: 18, offset: Offset(0, 8)),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(plan.isCurrent ? 18 : 19),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: style.bar,
+    final other = months == 12 ? null : plan.yearly;
+    return PlanSlideCard(
+      plan: plan.name,
+      highlight: plan.isCurrent,
+      tag: plan.isCurrent ? 'Paket kamu saat ini' : plan.label,
+      benefits: plan.benefits.isNotEmpty
+          ? plan.benefits
+          : planBenefits[plan.name] ?? const [],
+      header: Column(
+        children: [
+          if (price == null)
+            Text('Belum tersedia untuk ${periodLabel(months).toLowerCase()}',
+                textAlign: TextAlign.center,
+                style: white.copyWith(fontSize: 14))
+          else ...[
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                Text(rupiah(price.finalPrice),
+                    style: white.copyWith(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1)),
+                Padding(
+                  padding: const EdgeInsets.only(left: 2, bottom: 4),
+                  child: Text(months == 12 ? '/tahun' : '/bulan',
+                      style: white.copyWith(
+                          fontSize: 15, fontWeight: FontWeight.w600)),
                 ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text('${plan.name.toUpperCase()} PLAN',
-                                style: white.copyWith(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.4)),
-                            if (plan.isCurrent)
-                              const _Pill(text: 'Paket kamu saat ini')
-                            else if (plan.label.isNotEmpty)
-                              _Pill(text: plan.label),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        if (price == null)
-                          Text(
-                              'Belum tersedia untuk ${periodLabel(months).toLowerCase()}',
-                              style: white.copyWith(fontSize: 14))
-                        else ...[
-                          Wrap(
-                            crossAxisAlignment: WrapCrossAlignment.end,
-                            children: [
-                              Text(rupiah(price.finalPrice),
-                                  style: white.copyWith(
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.1)),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.only(left: 2, bottom: 3),
-                                child: Text(months == 12 ? '/tahun' : '/bulan',
-                                    style: white.copyWith(fontSize: 14)),
-                              ),
-                            ],
-                          ),
-                          if (months > 1) ...[
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text('Setara ${rupiah(price.perMonth)}/bulan',
-                                    style: white.copyWith(fontSize: 13)),
-                                if (price.savingPercent > 0)
-                                  _Pill(text: 'Hemat ${price.savingPercent}%'),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Image.asset(style.emblem,
-                      width: 64, height: 64, excludeFromSemantics: true),
-                ],
-              ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const TokenIcon(size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                            months > 1 && price != null
-                                ? '${price.tokens} token AI untuk $months bulan'
-                                : '$perMonth token AI per bulan',
-                            style: _text.copyWith(
-                                fontSize: 14, fontWeight: FontWeight.w600)),
-                      ),
-                    ],
-                  ),
-                  PlanBenefitList(plan: plan.name, color: style.bar.last),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: price == null || plan.isSwitch
-                        ? null
-                        : () => onPick(price),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: style.bar.last,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFE4E7EE),
-                      disabledForegroundColor: AuthColors.body,
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      textStyle: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600),
-                    ),
-                    child: Text(
-                        plan.isSwitch
-                            ? 'Bisa dipilih setelah paket ${current ?? 'kamu'} berakhir'
-                            : plan.ctaLabel.isEmpty
-                                ? 'Pilih ${plan.name} Plan'
-                                : plan.ctaLabel,
-                        textAlign: TextAlign.center),
-                  ),
-                ],
-              ),
+            const SizedBox(height: 4),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (months > 1)
+                  Text('Setara ${rupiah(price.perMonth)}/bulan',
+                      style: white.copyWith(fontSize: 14))
+                else if (other != null)
+                  Text('atau ${rupiah(other.finalPrice)}/tahun',
+                      style: white.copyWith(fontSize: 14)),
+                if (months > 1 && price.savingPercent > 0)
+                  _Pill(text: 'Hemat ${price.savingPercent}%'),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const TokenIcon(size: 20),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                      months > 1
+                          ? '${price.tokens} token AI di awal, berlaku $months bulan'
+                          : '${price.tokens} token AI, berlaku 1 bulan',
+                      textAlign: TextAlign.center,
+                      style: white.copyWith(
+                          fontSize: 13.5, fontWeight: FontWeight.w600)),
+                ),
+              ],
             ),
           ],
+        ],
+      ),
+      footer: FilledButton(
+        onPressed: price == null ? null : () => onPick(price),
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: slideInk,
+          disabledBackgroundColor: Colors.white.withValues(alpha: .6),
+          disabledForegroundColor: AuthColors.body,
+          minimumSize: const Size.fromHeight(48),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(
+              fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w700),
         ),
+        child: Text(
+            plan.ctaLabel.isEmpty ? 'Pilih ${plan.name} Plan' : plan.ctaLabel,
+            textAlign: TextAlign.center),
       ),
     );
   }

@@ -77,10 +77,14 @@ class MembershipOverview {
   final MembershipStatus status;
   final int tokenBalance;
   final List<Benefit> benefits;
+
+  /// Benefit paket aktif dari slide REXTRA Club; kosong untuk non-Club.
+  final List<String> planBenefits;
   const MembershipOverview(
       {required this.status,
       required this.tokenBalance,
-      required this.benefits});
+      required this.benefits,
+      this.planBenefits = const []});
 }
 
 class ClubRepository {
@@ -110,12 +114,19 @@ class ClubRepository {
       if (status == null || res.statusCode != 200 || data is! Map) return null;
       final wallet = data['wallet'];
       final balance = wallet is Map ? wallet['token_balance'] : null;
+      final membership = data['membership'];
+      final planBenefits =
+          membership is Map ? membership['plan_benefits'] : null;
       return MembershipOverview(
         status: status,
         tokenBalance: balance is num ? balance.toInt() : 0,
         benefits: [
           for (final b in (data['benefits'] as List?) ?? const [])
             if (b is Map) Benefit.fromJson(b),
+        ],
+        planBenefits: [
+          for (final b in planBenefits is List ? planBenefits : const [])
+            if (b is String && b.isNotEmpty) b,
         ],
       );
     } catch (_) {

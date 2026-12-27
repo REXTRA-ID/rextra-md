@@ -114,10 +114,10 @@ void main() {
         expect(find.text(t), findsOneWidget, reason: t);
       }
       expect(find.text('/bulan'), findsNWidgets(3));
-      expect(find.text('3 token AI per bulan'), findsOneWidget);
-      expect(find.text('10 token AI per bulan'), findsOneWidget);
+      expect(find.text('3 token AI, berlaku 1 bulan'), findsOneWidget);
+      expect(find.text('10 token AI, berlaku 1 bulan'), findsOneWidget);
       expect(find.text('Pilih Plus Plan'), findsOneWidget);
-      expect(find.textContaining('setiap bulan'), findsOneWidget);
+      expect(find.textContaining('hanya berlaku 1 bulan'), findsOneWidget);
     });
 
     testWidgets('tahunan: harga setahun, setara per bulan, dan hemat',
@@ -131,8 +131,9 @@ void main() {
       expect(find.text('/tahun'), findsNWidgets(3));
       expect(find.text('Setara Rp15.000/bulan'), findsOneWidget);
       expect(find.text('Hemat 50%'), findsOneWidget);
-      expect(find.text('36 token AI untuk 12 bulan'), findsOneWidget);
-      expect(find.textContaining('setiap bulan'), findsNothing);
+      expect(
+          find.text('36 token AI di awal, berlaku 12 bulan'), findsOneWidget);
+      expect(find.textContaining('hanya berlaku 1 bulan'), findsNothing);
       expect(find.textContaining('sekaligus'), findsOneWidget);
     });
 
@@ -155,16 +156,8 @@ void main() {
       await _pump(tester, _replies(catalog: 'club_catalog_plus.json'));
       expect(find.text('Paket kamu saat ini'), findsOneWidget);
       expect(find.text('Tambah Durasi'), findsOneWidget);
-      // Pindah paket di tengah masa aktif belum punya aturan sisa masa
-      // aktif, jadi belum bisa dipilih.
-      expect(find.text('Upgrade ke plan ini'), findsNothing);
-      expect(find.text('Downgrade ke plan ini'), findsNothing);
-      final locked = find.widgetWithText(
-          FilledButton, 'Bisa dipilih setelah paket Plus berakhir');
-      expect(locked, findsNWidgets(2));
-      for (final b in tester.widgetList<FilledButton>(locked)) {
-        expect(b.onPressed, isNull);
-      }
+      expect(find.text('Upgrade ke plan ini'), findsOneWidget);
+      expect(find.text('Downgrade ke plan ini'), findsOneWidget);
     });
 
     testWidgets('gagal dimuat: pesan dan coba lagi', (tester) async {
@@ -191,7 +184,8 @@ void main() {
         '/club/checkout?plan=${_planId('club_catalog.json', plan)}'
         '&duration=${_durationId('club_catalog.json', plan, months)}';
 
-    testWidgets('ringkasan, biaya admin, total, lalu bayar', (tester) async {
+    testWidgets('ringkasan, total tanpa biaya admin, lalu bayar',
+        (tester) async {
       final adapter = await _pump(
           tester,
           {
@@ -200,10 +194,10 @@ void main() {
               'success': true,
               'data': {
                 'transaction_id': 'TRX-NEW',
-                'payment_url': 'https://tripay.co.id/checkout/T1',
+                'payment_url': '',
                 'pay_code': '',
                 'expires_at': '2026-12-27T20:00:00Z',
-                'total_amount': 300750,
+                'total_amount': 300000,
               },
             }),
             'GET /checkout/transaction/TRX-NEW':
@@ -211,14 +205,15 @@ void main() {
           },
           at: at('Plus', 12));
       expect(find.text('Plus Plan · Tahunan'), findsOneWidget);
-      expect(find.text('60 token AI'), findsOneWidget);
+      expect(
+          find.text('60 token AI di awal, berlaku 12 bulan'), findsOneWidget);
       final pay = find.widgetWithText(FilledButton, 'Bayar');
       expect(tester.widget<FilledButton>(pay).onPressed, isNull);
 
       await tester.tap(find.text('QRIS'));
       await tester.pumpAndSettle();
-      expect(find.text('Rp750'), findsOneWidget);
-      expect(find.text('Rp300.750'), findsOneWidget);
+      expect(find.text('Biaya admin'), findsNothing);
+      expect(find.text('Rp300.000'), findsNWidgets(2));
       await tester.tap(pay);
       await tester.pumpAndSettle();
 
@@ -370,41 +365,5 @@ void main() {
           theme: theme);
       expect(tester.takeException(), isNull, reason: at);
     }
-  });
-
-  testWidgets('tagihan dengan kode bayar dan halaman pembayaran',
-      (tester) async {
-    final body = Map<String, dynamic>.from(
-        fixture('club_transaction_pending.json') as Map);
-    body['data'] = {
-      ...(body['data'] as Map),
-      'payment_method': 'BRIVA',
-      'payment_url': 'https://tripay.co.id/checkout/T123',
-      'pay_code': '880123456789',
-      'admin_fee': 4250,
-      'total_amount': 304250,
-    };
-    final id = body['data']['transaction_id'] as String;
-    await _pump(tester, {'GET /checkout/transaction/$id': FakeReply(200, body)},
-        at: '/club/payment/$id', width: 320);
-    expect(find.text('880123456789'), findsOneWidget);
-    expect(find.byTooltip('Salin kode bayar'), findsOneWidget);
-    expect(find.text('Rp304.250'), findsOneWidget);
-    expect(find.text('Rp4.250'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Bayar sekarang'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Cek status pembayaran'),
-        findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('checkout pindah paket lewat tautan langsung ditolak',
-      (tester) async {
-    final c = 'club_catalog_plus.json';
-    await _pump(tester, _replies(catalog: c),
-        at: '/club/checkout?plan=${_planId(c, 'Max')}'
-            '&duration=${_durationId(c, 'Max', 1)}');
-    expect(find.text('Pindah paket belum tersedia selama paketmu masih aktif.'),
-        findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Bayar'), findsNothing);
   });
 }

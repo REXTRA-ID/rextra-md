@@ -2,7 +2,41 @@
  "success": true,
  "message": "payment channels retrieved",
  "data": [
-  {"code": "QRIS", "name": "QRIS", "group": "E-Wallet", "icon_url": "", "admin_fee": 750},
-  {"code": "BRIVA", "name": "BRI Virtual Account", "group": "Virtual Account", "icon_url": "", "admin_fee": 4250}
+  {
+   "code": "QRIS",
+   "name": "QRIS",
+   "group": "QRIS",
+   "icon_url": "",
+   "admin_fee": 0,
+   "min_amount": 1,
+   "max_amount": 10000000
+  },
+  {
+   "code": "BRI_VIRTUAL_ACCOUNT",
+   "name": "BRI Virtual Account",
+   "group": "Virtual Account",
+   "icon_url": "",
+   "admin_fee": 0,
+   "min_amount": 1,
+   "max_amount": 50000000
+  },
+  {
+   "code": "BCA_VIRTUAL_ACCOUNT",
+   "name": "BCA Virtual Account",
+   "group": "Virtual Account",
+   "icon_url": "",
+   "admin_fee": 0,
+   "min_amount": 10000,
+   "max_amount": 50000000
+  },
+  {
+   "code": "DANA",
+   "name": "DANA",
+   "group": "E-Wallet",
+   "icon_url": "",
+   "admin_fee": 0,
+   "min_amount": 100,
+   "max_amount": 20000000
+  }
  ]
 }

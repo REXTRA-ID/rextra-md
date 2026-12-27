@@ -54,6 +54,9 @@ class ClubPlan {
   final bool isCurrent;
   final List<PlanPrice> prices;
 
+  /// Benefit paket dari server (slide REXTRA Club); kosong bila belum ada.
+  final List<String> benefits;
+
   const ClubPlan({
     required this.id,
     required this.name,
@@ -62,6 +65,7 @@ class ClubPlan {
     required this.changeType,
     required this.isCurrent,
     required this.prices,
+    this.benefits = const [],
   });
 
   factory ClubPlan.fromJson(Map json) {
@@ -77,11 +81,15 @@ class ClubPlan {
         for (final d in (json['durations'] as List?) ?? const [])
           if (d is Map) PlanPrice.fromJson(d),
       ],
+      benefits: [
+        for (final b in (json['plan_benefits'] as List?) ?? const [])
+          if (b is String && b.isNotEmpty) b,
+      ],
     );
   }
 
-  /// Pindah paket di tengah masa aktif. Aturan sisa masa aktifnya belum
-  /// ditetapkan, jadi untuk sementara tidak bisa dibeli dari aplikasi.
+  /// Pindah paket di tengah masa aktif: sisa hari paket lama menjadi kredit
+  /// yang dihitung server (`POST /checkout/calculate`).
   bool get isSwitch => changeType == 'UPGRADE' || changeType == 'DOWNGRADE';
 
   PlanPrice? price(int months) {
@@ -121,18 +129,72 @@ class PaymentChannel {
   final String name;
   final String group;
   final int adminFee;
+
+  /// Batas nominal dari server; 0 = tanpa batas.
+  final int minAmount;
+  final int maxAmount;
   const PaymentChannel(
       {required this.code,
       required this.name,
       required this.group,
-      required this.adminFee});
+      required this.adminFee,
+      this.minAmount = 0,
+      this.maxAmount = 0});
 
   factory PaymentChannel.fromJson(Map json) => PaymentChannel(
         code: _str(json['code']),
         name: _str(json['name']),
         group: _str(json['group']),
         adminFee: _int(json['admin_fee']),
+        minAmount: _int(json['min_amount']),
+        maxAmount: _int(json['max_amount']),
       );
+
+  bool allows(int amount) =>
+      (minAmount <= 0 || amount >= minAmount) &&
+      (maxAmount <= 0 || amount <= maxAmount);
+}
+
+/// Nama metode untuk kode Xendit, mis. `BRI_VIRTUAL_ACCOUNT`.
+String methodName(String code) {
+  const names = {'SHOPEEPAY': 'ShopeePay', 'LINKAJA': 'LinkAja'};
+  final known = names[code];
+  if (known != null) return known;
+  const va = '_VIRTUAL_ACCOUNT';
+  if (code.endsWith(va)) {
+    return '${code.substring(0, code.length - va.length)} Virtual Account';
+  }
+  return code;
+}
+
+/// Hasil `POST /checkout/calculate` untuk pindah paket.
+sealed class SwitchQuote {
+  const SwitchQuote();
+}
+
+class SwitchQuoted extends SwitchQuote {
+  /// Harga paket tujuan.
+  final int price;
+
+  /// Nilai sisa hari paket yang sedang aktif.
+  final int credit;
+  final int remainingDays;
+  final int total;
+  const SwitchQuoted(
+      {required this.price,
+      required this.credit,
+      required this.remainingDays,
+      required this.total});
+}
+
+/// Server menolak pindah paket ini, mis. kredit sudah melebihi harganya.
+class SwitchRefused extends SwitchQuote {
+  final String message;
+  const SwitchRefused(this.message);
+}
+
+class SwitchUnavailable extends SwitchQuote {
+  const SwitchUnavailable();
 }
 
 /// Hasil `POST /checkout/initiate`.
@@ -175,6 +237,9 @@ class ClubPayment {
   final String method;
   final String payCode;
   final String paymentUrl;
+
+  /// Isi kode QR untuk QRIS; kosong untuk metode lain.
+  final String qrString;
   final int adminFee;
   final int total;
   final DateTime? expiresAt;
@@ -188,6 +253,7 @@ class ClubPayment {
     required this.method,
     required this.payCode,
     required this.paymentUrl,
+    this.qrString = '',
     required this.adminFee,
     required this.total,
     required this.expiresAt,
@@ -202,6 +268,7 @@ class ClubPayment {
         method: _str(json['payment_method']),
         payCode: _str(json['pay_code']),
         paymentUrl: _str(json['payment_url']),
+        qrString: _str(json['qr_string']),
         adminFee: _int(json['admin_fee']),
         total: _int(json['total_amount']),
         expiresAt: DateTime.tryParse(_str(json['expires_at'])),
@@ -269,7 +336,6 @@ class CheckoutRepository {
         'duration_id': durationId,
         'change_type': changeType,
         'payment_method': method,
-        'use_credit': false,
       });
       final data = _data(res);
       if (res.statusCode == 409 && data is Map) {
@@ -283,6 +349,32 @@ class CheckoutRepository {
       return const CheckoutFailed();
     } catch (_) {
       return const CheckoutFailed();
+    }
+  }
+
+  /// Kredit sisa hari dan total untuk pindah ke paket dan durasi ini.
+  Future<SwitchQuote> calculate(
+      {required String planId, required String durationId}) async {
+    try {
+      final res = await _dio.post('/checkout/calculate',
+          data: {'plan_id': planId, 'duration_id': durationId});
+      final data = _data(res);
+      if (res.statusCode == 200 && data is Map) {
+        return SwitchQuoted(
+          price: _int(data['membership_price']),
+          credit: _int(data['duration_credit']),
+          remainingDays: _int(data['remaining_days']),
+          total: _int(data['total_amount']),
+        );
+      }
+      final body = res.data;
+      final message = body is Map ? _str(body['error']) : '';
+      if (res.statusCode == 400 && message.isNotEmpty) {
+        return SwitchRefused(message);
+      }
+      return const SwitchUnavailable();
+    } catch (_) {
+      return const SwitchUnavailable();
     }
   }
 
@@ -323,3 +415,9 @@ final paymentChannelsProvider =
 final clubPaymentProvider = FutureProvider.autoDispose
     .family<ClubPayment?, String>(
         (ref, id) => ref.watch(checkoutRepositoryProvider).payment(id));
+
+/// Kredit dan total pindah paket untuk (planId, durationId).
+final switchQuoteProvider = FutureProvider.autoDispose
+    .family<SwitchQuote, (String, String)>((ref, key) => ref
+        .watch(checkoutRepositoryProvider)
+        .calculate(planId: key.$1, durationId: key.$2));

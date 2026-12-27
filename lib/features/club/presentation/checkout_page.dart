@@ -12,7 +12,8 @@ import 'membership_widgets.dart';
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
 /// Ringkasan pembelian satu paket dan durasi, pilih metode pembayaran,
-/// lalu buat tagihan Tripay (`POST /checkout/initiate`).
+/// lalu buat tagihan Xendit (`POST /checkout/initiate`). Pindah paket
+/// memakai kredit sisa hari yang dihitung server (`/checkout/calculate`).
 class CheckoutPage extends ConsumerStatefulWidget {
   const CheckoutPage(
       {super.key, required this.planId, required this.durationId});
@@ -88,14 +89,25 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     action: 'Pilih paket',
                     onAction: () => context.go('/club/plans'));
               }
-              if (plan.isSwitch) {
-                return _Message(
-                    text: 'Pindah paket belum tersedia selama paketmu '
-                        'masih aktif.',
-                    action: 'Lihat paket',
-                    onAction: () => context.go('/club/plans'));
+              if (!plan.isSwitch) {
+                return _body(plan, price, null, _current(c));
               }
-              return _body(plan, price);
+              final quote = ref.watch(switchQuoteProvider((plan.id, price.id)));
+              return switch (quote) {
+                AsyncData(value: final SwitchQuoted q) =>
+                  _body(plan, price, q, _current(c)),
+                AsyncData(value: SwitchRefused(:final message)) => _Message(
+                    text: _sentence(message),
+                    action: 'Lihat paket lain',
+                    onAction: () => context.go('/club/plans')),
+                AsyncLoading() =>
+                  const Center(child: CircularProgressIndicator()),
+                _ => _Message(
+                    text: 'Rincian harga gagal dimuat.',
+                    action: 'Coba lagi',
+                    onAction: () => ref
+                        .invalidate(switchQuoteProvider((plan.id, price.id)))),
+              };
             }(),
           AsyncLoading() => const Center(child: CircularProgressIndicator()),
           _ => _Message(
@@ -107,17 +119,33 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     );
   }
 
-  Widget _body(ClubPlan plan, PlanPrice price) {
+  static String? _current(PlanCatalog c) {
+    for (final p in c.plans) {
+      if (p.isCurrent) return p.name;
+    }
+    return null;
+  }
+
+  /// Pesan server diawali huruf kecil; tampilkan sebagai kalimat.
+  static String _sentence(String s) => s.isEmpty
+      ? s
+      : '${s[0].toUpperCase()}${s.substring(1)}${s.endsWith('.') ? '' : '.'}';
+
+  Widget _body(
+      ClubPlan plan, PlanPrice price, SwitchQuoted? quote, String? current) {
     final channels = ref.watch(paymentChannelsProvider);
-    final fee = _channel?.adminFee ?? 0;
+    final total = quote?.total ?? price.finalPrice;
+    final channel = _channel;
+    final fee = channel?.adminFee ?? 0;
     final available = channels.valueOrNull?.isNotEmpty ?? false;
+    final usable = channel != null && channel.allows(total + fee);
     return Column(
       children: [
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              _Summary(plan: plan, price: price),
+              _Summary(plan: plan, price: price, current: current),
               const SizedBox(height: 22),
               Text('Metode Pembayaran',
                   style: _text.copyWith(
@@ -128,6 +156,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     when list.isNotEmpty =>
                   _Channels(
                       channels: list,
+                      total: total,
                       selected: _channel,
                       onSelect: (c) => setState(() => _channel = c)),
                 AsyncData(value: final List<PaymentChannel> _) => Text(
@@ -154,12 +183,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           ),
         ),
         _Total(
-          price: price.finalPrice,
-          fee: _channel == null ? null : fee,
+          price: quote?.price ?? price.finalPrice,
+          credit: quote?.credit ?? 0,
+          creditDays: quote?.remainingDays ?? 0,
+          total: total,
+          fee: fee,
           paying: _paying,
-          onPay: available && _channel != null && !_paying
-              ? () => _pay(plan, price)
-              : null,
+          onPay:
+              available && usable && !_paying ? () => _pay(plan, price) : null,
         ),
       ],
     );
@@ -167,12 +198,20 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.plan, required this.price});
+  const _Summary(
+      {required this.plan, required this.price, required this.current});
   final ClubPlan plan;
   final PlanPrice price;
 
+  /// Paket yang sedang aktif, kalau ada.
+  final String? current;
+
   String get _note => switch (plan.changeType) {
         'RENEWAL' => 'Masa aktif ditambahkan ke sisa paketmu sekarang.',
+        'UPGRADE' || 'DOWNGRADE' => 'Paket ${current ?? 'lamamu'} berakhir '
+            'saat pembayaran berhasil dan sisa harinya menjadi potongan '
+            'harga. Token dari paket lama ikut berakhir; ${plan.name} Plan '
+            'langsung aktif dengan token barunya.',
         _ => 'Paket aktif segera setelah pembayaran berhasil.',
       };
 
@@ -217,9 +256,15 @@ class _Summary extends StatelessWidget {
             children: [
               const TokenIcon(size: 20),
               const SizedBox(width: 8),
-              Text('${price.tokens} token AI',
-                  style: _text.copyWith(
-                      fontSize: 14, fontWeight: FontWeight.w600)),
+              Expanded(
+                child: Text(
+                    price.months > 1
+                        ? '${price.tokens} token AI di awal, berlaku '
+                            '${price.months} bulan'
+                        : '${price.tokens} token AI, berlaku 1 bulan',
+                    style: _text.copyWith(
+                        fontSize: 14, fontWeight: FontWeight.w600)),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -233,8 +278,14 @@ class _Summary extends StatelessWidget {
 
 class _Channels extends StatelessWidget {
   const _Channels(
-      {required this.channels, required this.selected, required this.onSelect});
+      {required this.channels,
+      required this.total,
+      required this.selected,
+      required this.onSelect});
   final List<PaymentChannel> channels;
+
+  /// Total tagihan, untuk batas nominal tiap metode.
+  final int total;
   final PaymentChannel? selected;
   final ValueChanged<PaymentChannel> onSelect;
 
@@ -251,7 +302,9 @@ class _Channels extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final g in groups.entries) ...[
-            if (g.key.isNotEmpty)
+            // QRIS berdiri sendiri: judul grup sama dengan namanya.
+            if (g.key.isNotEmpty &&
+                !(g.value.length == 1 && g.value.first.name == g.key))
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 6),
                 child: Text(g.key,
@@ -275,6 +328,7 @@ class _Channels extends StatelessWidget {
                   ),
                   child: RadioListTile<String>(
                     value: c.code,
+                    enabled: c.allows(total + c.adminFee),
                     activeColor: AuthColors.blue,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
@@ -282,9 +336,12 @@ class _Channels extends StatelessWidget {
                         style: _text.copyWith(
                             fontSize: 14, fontWeight: FontWeight.w600)),
                     subtitle: Text(
-                        c.adminFee > 0
-                            ? 'Biaya admin ${rupiah(c.adminFee)}'
-                            : 'Tanpa biaya admin',
+                        !c.allows(total + c.adminFee)
+                            ? 'Hanya untuk ${rupiah(c.minAmount)} sampai '
+                                '${rupiah(c.maxAmount)}'
+                            : c.adminFee > 0
+                                ? 'Biaya admin ${rupiah(c.adminFee)}'
+                                : 'Tanpa biaya admin',
                         style: _text.copyWith(
                             fontSize: 12, color: AuthColors.body)),
                   ),
@@ -300,13 +357,23 @@ class _Channels extends StatelessWidget {
 class _Total extends StatelessWidget {
   const _Total(
       {required this.price,
+      required this.credit,
+      required this.creditDays,
+      required this.total,
       required this.fee,
       required this.paying,
       required this.onPay});
   final int price;
 
-  /// Null selama metode pembayaran belum dipilih.
-  final int? fee;
+  /// Potongan dari sisa hari paket aktif (pindah paket); 0 bila tidak ada.
+  final int credit;
+  final int creditDays;
+
+  /// Total dari server, sebelum biaya admin.
+  final int total;
+
+  /// Biaya admin metode terpilih; tidak ditampilkan bila 0.
+  final int fee;
   final bool paying;
   final VoidCallback? onPay;
 
@@ -341,8 +408,10 @@ class _Total extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           row('Harga paket', rupiah(price)),
-          row('Biaya admin', fee == null ? '-' : rupiah(fee!)),
-          row('Total', rupiah(price + (fee ?? 0)), bold: true),
+          if (credit > 0)
+            row('Kredit sisa paket ($creditDays hari)', '−${rupiah(credit)}'),
+          if (fee > 0) row('Biaya admin', rupiah(fee)),
+          row('Total', rupiah(total + fee), bold: true),
           const SizedBox(height: 8),
           FilledButton(
             onPressed: onPay,

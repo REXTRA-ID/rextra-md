@@ -201,8 +201,8 @@ void main() {
     expect(find.text('PLUS'), findsOneWidget);
     expect(find.text('Berlaku sampai 27 Desember 2027'), findsOneWidget);
     expect(find.text('Pilih Paket Rextra Club'), findsNothing);
-    await tester.ensureVisible(find.text('Perpanjang paket'));
-    await tester.tap(find.text('Perpanjang paket'));
+    await tester.ensureVisible(find.text('Perpanjang atau ubah paket'));
+    await tester.tap(find.text('Perpanjang atau ubah paket'));
     await tester.pumpAndSettle();
     expect(find.text('PLANS'), findsOneWidget);
   });

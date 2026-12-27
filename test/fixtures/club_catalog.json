@@ -19,6 +19,11 @@
      "is_current": false
     },
     "benefits": null,
+    "plan_benefits": [
+     "Akses semua fitur utama aplikasi (Persona REXTRA, Kenali Diri, Eksplorasi Karier, CV Generator)",
+     "Dapat 3 token AI per bulan untuk menggunakan fitur berbasis AI",
+     "Cocok untuk pengguna baru yang ingin mulai mengenali arah karier"
+    ],
     "durations": [
      {
       "id": "d7255c05-3096-4fc7-a8d8-92e79357b3ce",
@@ -54,6 +59,12 @@
      "is_current": false
     },
     "benefits": null,
+    "plan_benefits": [
+     "Akses penuh ke semua fitur aplikasi",
+     "Dapat 5 token AI per bulan untuk menggunakan fitur berbasis AI",
+     "Prioritas dalam penggunaan fitur AI dan akses modul karier digital",
+     "Ideal bagi pengguna yang ingin bimbingan lebih intensif"
+    ],
     "durations": [
      {
       "id": "2f20fcec-9dee-4b90-91c4-d9d69addaad3",
@@ -89,6 +100,12 @@
      "is_current": false
     },
     "benefits": null,
+    "plan_benefits": [
+     "Akses premium dan tak terbatas ke seluruh fitur aplikasi",
+     "Dapat 10 token AI per bulan untuk menggunakan fitur berbasis AI",
+     "Termasuk fitur lanjutan: laporan perkembangan karier adaptif dan sesi mentoring eksklusif",
+     "Direkomendasikan bagi pengguna aktif yang ingin hasil maksimal dari fitur AI"
+    ],
     "durations": [
      {
       "id": "2aa85857-bb6f-40a5-9e48-ad31a40a7b68",

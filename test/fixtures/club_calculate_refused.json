@@ -1,0 +1,6 @@
+{
+ "success": false,
+ "message": "failed to calculate price",
+ "error": "sisa nilai paketmu sudah melebihi harga paket ini, pilih durasi yang lebih panjang atau tunggu paketmu berakhir",
+ "error_code": "E4000"
+}

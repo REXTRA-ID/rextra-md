@@ -47,10 +47,8 @@ class MembershipStatusPage extends ConsumerWidget {
                         style: _text.copyWith(
                             fontSize: 16, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 10),
-                    if (o.benefits.isEmpty)
-                      _BenefitFallback(status: o.status)
-                    else
-                      for (final b in o.benefits) _BenefitTile(benefit: b),
+                    _PlanAccess(overview: o),
+                    for (final b in o.benefits) _BenefitTile(benefit: b),
                   ],
                 ),
               ),
@@ -65,18 +63,25 @@ class MembershipStatusPage extends ConsumerWidget {
   }
 }
 
-/// Selama hak akses dari server belum diisi: pelanggan Club melihat
-/// benefit paketnya, Standard melihat ajakan memilih paket.
-class _BenefitFallback extends StatelessWidget {
-  const _BenefitFallback({required this.status});
-  final MembershipStatus status;
+/// Hak akses paket Club dalam kartu bergaya slide REXTRA Club. Non-Club
+/// tanpa daftar fitur dari server melihat ajakan memilih paket.
+class _PlanAccess extends StatelessWidget {
+  const _PlanAccess({required this.overview});
+  final MembershipOverview overview;
 
   @override
   Widget build(BuildContext context) {
-    final plan = status.planName;
-    if (planBenefits.containsKey(plan)) {
-      return PlanBenefitList(plan: plan, color: planStyle(plan).bar.last);
+    final plan = overview.status.planName;
+    final benefits = overview.planBenefits.isNotEmpty
+        ? overview.planBenefits
+        : planBenefits[plan] ?? const <String>[];
+    if (benefits.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: PlanSlideCard(plan: plan, benefits: benefits),
+      );
     }
+    if (overview.benefits.isNotEmpty) return const SizedBox.shrink();
     return Text(
         plan == 'Standard'
             ? 'Kamu belum berlangganan Rextra Club. Pilih paket untuk '
@@ -107,7 +112,8 @@ class _PlansButton extends StatelessWidget {
             fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600),
       ),
       icon: const Icon(Icons.workspace_premium_rounded, size: 20),
-      label: Text(club ? 'Perpanjang paket' : 'Pilih Paket Rextra Club'),
+      label:
+          Text(club ? 'Perpanjang atau ubah paket' : 'Pilih Paket Rextra Club'),
     );
   }
 }

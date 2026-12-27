@@ -1,0 +1,15 @@
+{
+ "success": true,
+ "message": "price calculated",
+ "data": {
+  "membership_price": 480000,
+  "token_price": 0,
+  "subtotal_amount": 480000,
+  "discount_amount": 0,
+  "duration_credit": 299999,
+  "total_amount": 180001,
+  "promo_applied": false,
+  "remaining_days": 364,
+  "credit_available": 299999
+ }
+}

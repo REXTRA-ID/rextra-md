@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/club_repository.dart';
 
 const _img = 'assets/images/club';
@@ -374,22 +373,25 @@ class MembershipPlanTag extends StatelessWidget {
   }
 }
 
-/// Benefit tiap paket Rextra Club, dari slide "B2C Revenue Strategy -
-/// REXTRA CLUB". Dipakai di pemilihan paket dan, selama hak akses dari
-/// server belum diisi, di halaman status membership.
+/// Benefit tiap paket Rextra Club, apa adanya dari slide "B2C Revenue
+/// Strategy - REXTRA CLUB". Server mengirim daftar yang sama
+/// (`plan_benefits`); ini dipakai bila server belum mengirimnya.
 const planBenefits = <String, List<String>>{
   'Basic': [
     'Akses semua fitur utama aplikasi (Persona REXTRA, Kenali Diri, '
         'Eksplorasi Karier, CV Generator)',
+    'Dapat 3 token AI per bulan untuk menggunakan fitur berbasis AI',
     'Cocok untuk pengguna baru yang ingin mulai mengenali arah karier',
   ],
   'Plus': [
     'Akses penuh ke semua fitur aplikasi',
+    'Dapat 5 token AI per bulan untuk menggunakan fitur berbasis AI',
     'Prioritas dalam penggunaan fitur AI dan akses modul karier digital',
     'Ideal bagi pengguna yang ingin bimbingan lebih intensif',
   ],
   'Max': [
     'Akses premium dan tak terbatas ke seluruh fitur aplikasi',
+    'Dapat 10 token AI per bulan untuk menggunakan fitur berbasis AI',
     'Termasuk fitur lanjutan: laporan perkembangan karier adaptif dan sesi '
         'mentoring eksklusif',
     'Direkomendasikan bagi pengguna aktif yang ingin hasil maksimal dari '
@@ -397,35 +399,211 @@ const planBenefits = <String, List<String>>{
   ],
 };
 
-/// Daftar benefit paket dengan ikon centang berwarna paket.
-class PlanBenefitList extends StatelessWidget {
-  const PlanBenefitList({super.key, required this.plan, required this.color});
+/// Warna kartu paket di slide. Gradien biru ke toska; bagian atas cukup
+/// gelap untuk teks putih (kontras ≥4,5:1), teks di bagian bawah selalu di
+/// atas kotak putih.
+({List<Color> card, Color ribbon}) _slideColors(String plan) => switch (plan) {
+      'Max' => (
+          card: const [Color(0xFF0B2463), Color(0xFF12408F), Color(0xFF1597B0)],
+          ribbon: const Color(0xFFB45309),
+        ),
+      'Basic' => (
+          card: const [Color(0xFF1D4ED8), Color(0xFF1D63E0), Color(0xFF19A7C4)],
+          ribbon: const Color(0xFF5F6370),
+        ),
+      _ => (
+          card: const [Color(0xFF1D4ED8), Color(0xFF1D63E0), Color(0xFF19A7C4)],
+          ribbon: const Color(0xFF0B66C3),
+        ),
+    };
+
+/// Biru tua teks benefit di kotak putih.
+const slideInk = Color(0xFF1E3A8A);
+
+/// Kartu paket bergaya slide REXTRA Club: pita nama paket, emblem di sudut,
+/// harga (opsional), dan benefit dalam kotak putih bercentang. Dipakai di
+/// pemilihan paket dan bagian Hak Akses di status membership.
+class PlanSlideCard extends StatelessWidget {
+  const PlanSlideCard({
+    super.key,
+    required this.plan,
+    required this.benefits,
+    this.tag,
+    this.header,
+    this.footer,
+    this.highlight = false,
+  });
+
+  final String plan;
+  final List<String> benefits;
+
+  /// Label kecil di bawah pita, mis. "Paket kamu saat ini".
+  final String? tag;
+
+  /// Isi di bagian atas kartu (teks putih), mis. harga dan token.
+  final Widget? header;
+
+  /// Isi di bawah benefit, mis. tombol pilih paket.
+  final Widget? footer;
+
+  /// Garis tepi putih tebal untuk paket yang sedang aktif.
+  final bool highlight;
+
+  static const _emblem = 76.0;
+  static const _overlap = 24.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _slideColors(plan);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: _overlap),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: colors.card,
+              stops: const [0, .4, 1],
+            ),
+            border: highlight
+                ? Border.all(color: const Color(0xFFFFD166), width: 3)
+                : null,
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x22102A5C),
+                  blurRadius: 18,
+                  offset: Offset(0, 8)),
+            ],
+          ),
+          padding: const EdgeInsets.only(top: 18, bottom: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  _Ribbon(plan: plan, color: colors.ribbon),
+                  const SizedBox(width: _emblem + 16),
+                ],
+              ),
+              if (tag != null && tag!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(tag!,
+                          style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: slideInk)),
+                    ),
+                  ),
+                ),
+              if (header != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: header,
+                ),
+              const SizedBox(height: 8),
+              for (final b in benefits)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
+                  child: SlideBenefit(text: b),
+                ),
+              if (footer != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: footer,
+                ),
+            ],
+          ),
+        ),
+        Positioned(
+          top: 0,
+          right: 14,
+          child: Image.asset(planStyle(plan).emblem,
+              width: _emblem, height: _emblem, excludeFromSemantics: true),
+        ),
+      ],
+    );
+  }
+}
+
+class _Ribbon extends StatelessWidget {
+  const _Ribbon({required this.plan, required this.color});
   final String plan;
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => Flexible(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 7, 16, 7),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius:
+                const BorderRadius.horizontal(right: Radius.circular(6)),
+          ),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: plan.toUpperCase(),
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+              const TextSpan(text: ' PLAN'),
+            ]),
+            semanticsLabel: '$plan Plan',
+            style: _white.copyWith(fontSize: 17, letterSpacing: .3),
+          ),
+        ),
+      );
+}
+
+/// Satu benefit: kotak putih dengan lingkaran centang di tepi kiri.
+class SlideBenefit extends StatelessWidget {
+  const SlideBenefit({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+        alignment: Alignment.centerLeft,
         children: [
-          for (final b in planBenefits[plan] ?? const <String>[])
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.check_circle_rounded, size: 20, color: color),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(b,
-                        style: const TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 13,
-                            height: 1.45,
-                            color: AuthColors.body)),
-                  ),
-                ],
-              ),
+          Container(
+            margin: const EdgeInsets.only(left: 14),
+            padding: const EdgeInsets.fromLTRB(24, 11, 12, 11),
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .95),
+              borderRadius: BorderRadius.circular(14),
             ),
+            child: Text(text,
+                style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    height: 1.4,
+                    fontWeight: FontWeight.w600,
+                    color: slideInk)),
+          ),
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFF1D4ED8), width: 2),
+            ),
+            child: const Icon(Icons.check_rounded,
+                size: 18, color: Color(0xFF1D4ED8)),
+          ),
         ],
       );
 }

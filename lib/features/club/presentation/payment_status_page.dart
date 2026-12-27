@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/utils/nav_utils.dart';
@@ -13,6 +14,10 @@ import '../data/club_repository.dart';
 import 'membership_status_page.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
+
+bool _isVirtualAccount(String method) => method.endsWith('_VIRTUAL_ACCOUNT');
+
+const _eWallets = {'DANA', 'SHOPEEPAY', 'LINKAJA', 'OVO'};
 
 /// Status satu tagihan Rextra Club. Status dicek ulang saat aplikasi
 /// kembali dibuka (mis. setelah membayar di aplikasi bank) dan lewat tombol.
@@ -109,6 +114,11 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
                 children: [
                   _Header(payment: p),
                   const SizedBox(height: 20),
+                  if (p.state == PaymentState.pending &&
+                      p.qrString.isNotEmpty) ...[
+                    _Qr(data: p.qrString),
+                    const SizedBox(height: 16),
+                  ],
                   _Details(payment: p),
                   const SizedBox(height: 20),
                   ..._actions(p),
@@ -143,7 +153,11 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
       case PaymentState.pending:
         return [
           if (p.paymentUrl.isNotEmpty) ...[
-            _primary('Bayar sekarang', () => _openPayment(p.paymentUrl)),
+            _primary(
+                _eWallets.contains(p.method)
+                    ? 'Bayar dengan ${methodName(p.method)}'
+                    : 'Bayar sekarang',
+                () => _openPayment(p.paymentUrl)),
             const SizedBox(height: 10),
           ],
           OutlinedButton(
@@ -306,12 +320,14 @@ class _Details extends StatelessWidget {
       child: Column(
         children: [
           row('Paket', value('${p.plan} Plan · ${periodLabel(p.months)}')),
-          if (p.method.isNotEmpty) row('Metode', value(p.method)),
+          if (p.method.isNotEmpty) row('Metode', value(methodName(p.method))),
           if (p.adminFee > 0) row('Biaya admin', value(rupiah(p.adminFee))),
           row('Total', value(rupiah(p.total), bold: true)),
           if (p.state == PaymentState.pending && p.payCode.isNotEmpty)
             row(
-              'Kode bayar',
+              _isVirtualAccount(p.method)
+                  ? 'Nomor Virtual Account'
+                  : 'Kode bayar',
               Row(
                 children: [
                   Expanded(
@@ -319,12 +335,16 @@ class _Details extends StatelessWidget {
                           style: _text.copyWith(
                               fontSize: 15, fontWeight: FontWeight.w700))),
                   IconButton(
-                    tooltip: 'Salin kode bayar',
+                    tooltip: _isVirtualAccount(p.method)
+                        ? 'Salin nomor Virtual Account'
+                        : 'Salin kode bayar',
                     icon: const Icon(Icons.copy_rounded, size: 20),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: p.payCode));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Kode bayar disalin')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(_isVirtualAccount(p.method)
+                              ? 'Nomor Virtual Account disalin'
+                              : 'Kode bayar disalin')));
                     },
                   ),
                 ],
@@ -340,4 +360,41 @@ class _Details extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Kode QRIS untuk dipindai dari aplikasi bank atau e-wallet lain.
+class _Qr extends StatelessWidget {
+  const _Qr({required this.data});
+  final String data;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AuthColors.line),
+        ),
+        child: Column(
+          children: [
+            Semantics(
+              container: true,
+              image: true,
+              label: 'Kode QR pembayaran',
+              child: ExcludeSemantics(
+                child: QrImageView(
+                  data: data,
+                  size: 220,
+                  backgroundColor: Colors.white,
+                  padding: EdgeInsets.zero,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('Pindai dengan aplikasi bank atau e-wallet',
+                textAlign: TextAlign.center,
+                style: _text.copyWith(fontSize: 13, color: AuthColors.body)),
+          ],
+        ),
+      );
 }
