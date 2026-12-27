@@ -37,6 +37,16 @@
    "admin_fee": 3500,
    "min_amount": 100,
    "max_amount": 20000000
+  },
+  {
+   "code": "OVO",
+   "name": "OVO",
+   "group": "E-Wallet",
+   "icon_url": "",
+   "admin_fee": 3500,
+   "min_amount": 100,
+   "max_amount": 20000000,
+   "needs_phone": true
   }
  ]
 }

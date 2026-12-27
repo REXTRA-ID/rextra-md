@@ -302,6 +302,110 @@ void main() {
     });
   });
 
+  group('OVO', () {
+    test('hanya OVO yang meminta nomor HP', () async {
+      final repo = CheckoutRepository(dio: fakeDio(FakeAdapter(_replies())));
+      final list = (await repo.channels())!;
+      expect(list.firstWhere((c) => c.code == 'OVO').needsPhone, isTrue);
+      expect(list.firstWhere((c) => c.code == 'DANA').needsPhone, isFalse);
+    });
+
+    test('nomor HP diterima dalam format yang biasa diketik', () {
+      for (final s in [
+        '081234567890',
+        '0812-3456-7890',
+        '0812 3456 7890',
+        '6281234567890',
+        '+62 812 3456 7890',
+      ]) {
+        expect(normalizePhone(s), '+6281234567890', reason: s);
+      }
+      for (final s in ['', '0812', '021555666777', '08123abc4567']) {
+        expect(normalizePhone(s), isNull, reason: s);
+      }
+    });
+
+    Map<String, FakeReply> withMe(String? phone) => {
+          ..._replies(),
+          'GET /auth/me': FakeReply(200, {
+            'success': true,
+            'data': {
+              'personal_info': {'phone_number': phone}
+            }
+          }),
+          'POST /checkout/initiate': const FakeReply(200, {
+            'success': true,
+            'data': {'transaction_id': 'TRX-OVO-1'}
+          }),
+        };
+
+    Future<void> chooseOvo(WidgetTester tester) async {
+      await tester.tap(find.text('OVO'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pay(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Bayar'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('nomor HP profil terisi; tagihan dikirim ke nomor itu',
+        (tester) async {
+      final adapter =
+          await _pump(tester, withMe('0812-3456-7890'), at: _maxYearly());
+      expect(find.text('Nomor HP OVO'), findsNothing);
+      await chooseOvo(tester);
+      expect(find.text('Nomor HP OVO'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '0812-3456-7890'), findsOneWidget);
+      await pay(tester);
+      final body = adapter.bodies[adapter.requests
+          .indexWhere((r) => r.path == '/checkout/initiate')] as Map;
+      expect(body['payment_method'], 'OVO');
+      expect(body['phone_number'], '+6281234567890');
+    });
+
+    testWidgets('nomor tidak valid: pesan di isian, tagihan tidak dibuat',
+        (tester) async {
+      final adapter = await _pump(tester, withMe(null), at: _maxYearly());
+      await chooseOvo(tester);
+      await pay(tester);
+      expect(
+          find.text('Masukkan nomor HP, contoh 081234567890'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '0812');
+      await pay(tester);
+      expect(find.text('Nomor HP tidak valid, contoh 081234567890'),
+          findsOneWidget);
+      expect(adapter.requests.where((r) => r.path == '/checkout/initiate'),
+          isEmpty);
+      await tester.enterText(find.byType(TextField), '081234567890');
+      await tester.pumpAndSettle();
+      expect(
+          find.text('Nomor HP tidak valid, contoh 081234567890'), findsNothing);
+    });
+
+    testWidgets('halaman pembayaran: setujui di aplikasi OVO, tanpa tombol',
+        (tester) async {
+      final body = _pendingWith({
+        'payment_method': 'OVO',
+        'qr_string': null,
+        'pay_code': null,
+        'payment_url': '',
+      });
+      final id = body['data']['transaction_id'] as String;
+      await _pump(
+          tester, {'GET /checkout/transaction/$id': FakeReply(200, body)},
+          at: '/club/payment/$id', width: 320);
+      expect(
+          find.text(
+              'Buka aplikasi OVO dan setujui tagihan REXTRA dari notifikasinya.'),
+          findsOneWidget);
+      expect(
+          find.widgetWithText(FilledButton, 'Bayar dengan OVO'), findsNothing);
+      expect(find.text('Cek status pembayaran'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('Halaman pembayaran', () {
     testWidgets('QRIS: kode QR untuk dipindai', (tester) async {
       final body = fixture('club_transaction_pending.json') as Map;

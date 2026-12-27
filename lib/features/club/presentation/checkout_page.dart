@@ -27,16 +27,49 @@ class CheckoutPage extends ConsumerStatefulWidget {
 class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   PaymentChannel? _channel;
   bool _paying = false;
+  final _phone = TextEditingController();
+  String? _phoneError;
+  bool _phoneAsked = false;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    super.dispose();
+  }
+
+  void _select(PaymentChannel c) {
+    setState(() => _channel = c);
+    if (c.needsPhone) _prefillPhone();
+  }
+
+  /// Sekali saja, dan tidak menimpa nomor yang sudah diketik.
+  Future<void> _prefillPhone() async {
+    if (_phoneAsked) return;
+    _phoneAsked = true;
+    final phone = await ref.read(checkoutRepositoryProvider).profilePhone();
+    if (mounted && phone != null && _phone.text.isEmpty) _phone.text = phone;
+  }
 
   Future<void> _pay(ClubPlan plan, PlanPrice price) async {
     final channel = _channel;
     if (channel == null) return;
+    String? phone;
+    if (channel.needsPhone) {
+      phone = normalizePhone(_phone.text);
+      if (phone == null) {
+        setState(() => _phoneError = _phone.text.trim().isEmpty
+            ? 'Masukkan nomor HP, contoh 081234567890'
+            : 'Nomor HP tidak valid, contoh 081234567890');
+        return;
+      }
+    }
     setState(() => _paying = true);
     final result = await ref.read(checkoutRepositoryProvider).initiate(
           planId: plan.id,
           durationId: price.id,
           changeType: plan.changeType,
           method: channel.code,
+          phone: phone,
         );
     if (!mounted) return;
     setState(() => _paying = false);
@@ -161,7 +194,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       channels: list,
                       total: total,
                       selected: _channel,
-                      onSelect: (c) => setState(() => _channel = c)),
+                      onSelect: _select),
                 AsyncData(value: final List<PaymentChannel> _) => Text(
                     'Metode pembayaran belum tersedia.',
                     style:
@@ -182,6 +215,19 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     ],
                   ),
               },
+              if (channel != null && channel.needsPhone) ...[
+                const SizedBox(height: 16),
+                _PhoneField(
+                  channelName: channel.name,
+                  controller: _phone,
+                  error: _phoneError,
+                  onChanged: (_) {
+                    if (_phoneError != null) {
+                      setState(() => _phoneError = null);
+                    }
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -466,5 +512,46 @@ class _Message extends StatelessWidget {
             ],
           ),
         ),
+      );
+}
+
+/// Nomor HP e-wallet yang menerima tagihan (OVO). Format apa pun yang biasa
+/// diketik diterima; aplikasi menormalkannya ke +62.
+class _PhoneField extends StatelessWidget {
+  const _PhoneField(
+      {required this.channelName,
+      required this.controller,
+      required this.error,
+      required this.onChanged});
+  final String channelName;
+  final TextEditingController controller;
+  final String? error;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AuthLabel('Nomor HP $channelName'),
+          TextField(
+            controller: controller,
+            onChanged: onChanged,
+            keyboardType: TextInputType.phone,
+            autofillHints: const [AutofillHints.telephoneNumber],
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s-]')),
+            ],
+            style: _text.copyWith(fontSize: 15),
+            decoration: authInputDecoration('Contoh: 081234567890').copyWith(
+              errorText: error,
+              helperText:
+                  'Tagihan dikirim ke aplikasi $channelName dengan nomor ini.',
+              helperStyle: const TextStyle(
+                  fontFamily: 'Poppins', fontSize: 12, color: AuthColors.body),
+              helperMaxLines: 2,
+              errorMaxLines: 2,
+            ),
+          ),
+        ],
       );
 }

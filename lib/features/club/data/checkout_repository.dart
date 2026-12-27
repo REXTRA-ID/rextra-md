@@ -133,13 +133,18 @@ class PaymentChannel {
   /// Batas nominal dari server; 0 = tanpa batas.
   final int minAmount;
   final int maxAmount;
+
+  /// Tagihan disetujui di aplikasi e-wallet milik nomor HP ini (OVO), jadi
+  /// nomornya wajib diisi dan tidak ada halaman bayar.
+  final bool needsPhone;
   const PaymentChannel(
       {required this.code,
       required this.name,
       required this.group,
       required this.adminFee,
       this.minAmount = 0,
-      this.maxAmount = 0});
+      this.maxAmount = 0,
+      this.needsPhone = false});
 
   factory PaymentChannel.fromJson(Map json) => PaymentChannel(
         code: _str(json['code']),
@@ -148,6 +153,7 @@ class PaymentChannel {
         adminFee: _int(json['admin_fee']),
         minAmount: _int(json['min_amount']),
         maxAmount: _int(json['max_amount']),
+        needsPhone: json['needs_phone'] == true,
       );
 
   bool allows(int amount) =>
@@ -276,6 +282,19 @@ class ClubPayment {
       );
 }
 
+/// Nomor HP Indonesia seperti yang biasa diketik (0812..., 62812...,
+/// +62 812-...) menjadi +62812...; null bila bukan nomor HP.
+String? normalizePhone(String input) {
+  var d = input.trim().replaceAll(RegExp(r'[\s.-]'), '');
+  if (d.startsWith('+')) d = d.substring(1);
+  if (d.startsWith('62')) {
+    d = d.substring(2);
+  } else if (d.startsWith('0')) {
+    d = d.substring(1);
+  }
+  return RegExp(r'^8\d{8,11}$').hasMatch(d) ? '+62$d' : null;
+}
+
 /// Label durasi di aplikasi: 1 bulan = Bulanan, 12 bulan = Tahunan.
 String periodLabel(int months) => switch (months) {
       1 => 'Bulanan',
@@ -324,11 +343,24 @@ class CheckoutRepository {
     }
   }
 
+  /// Nomor HP di profil (`/auth/me`), untuk mengisi awal nomor OVO.
+  Future<String?> profilePhone() async {
+    try {
+      final data = _data(await _dio.get('/auth/me'));
+      final info = data is Map ? data['personal_info'] : null;
+      final phone = info is Map ? _str(info['phone_number']).trim() : '';
+      return phone.isEmpty ? null : phone;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<CheckoutResult> initiate({
     required String planId,
     required String durationId,
     required String changeType,
     required String method,
+    String? phone,
   }) async {
     try {
       final res = await _dio.post('/checkout/initiate', data: {
@@ -336,6 +368,7 @@ class CheckoutRepository {
         'duration_id': durationId,
         'change_type': changeType,
         'payment_method': method,
+        if (phone != null) 'phone_number': phone,
       });
       final data = _data(res);
       if (res.statusCode == 409 && data is Map) {

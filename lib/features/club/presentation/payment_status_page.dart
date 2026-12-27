@@ -124,6 +124,17 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
                   ],
                   _Details(payment: p),
                   const SizedBox(height: 20),
+                  // OVO tidak punya halaman bayar: tagihan masuk ke aplikasi
+                  // OVO, dan status dicek ulang saat aplikasi ini dibuka lagi.
+                  if (p.state == PaymentState.pending &&
+                      p.method == 'OVO' &&
+                      p.paymentUrl.isEmpty) ...[
+                    Text(
+                        'Buka aplikasi OVO dan setujui tagihan REXTRA dari notifikasinya.',
+                        style: _text.copyWith(
+                            fontSize: 14, height: 1.5, color: AuthColors.body)),
+                    const SizedBox(height: 16),
+                  ],
                   ..._actions(p),
                 ],
               ),
