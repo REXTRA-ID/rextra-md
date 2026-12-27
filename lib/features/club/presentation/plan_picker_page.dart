@@ -61,8 +61,12 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
                 Text(
-                    'Semua paket membuka fitur utama REXTRA. Bedanya ada di '
-                    'jumlah token AI yang kamu terima setiap bulan.',
+                    _months == 12
+                        ? 'Semua paket membuka fitur utama REXTRA. Pada paket '
+                            'tahunan, token AI untuk 12 bulan diberikan '
+                            'sekaligus saat pembayaran berhasil.'
+                        : 'Semua paket membuka fitur utama REXTRA. Bedanya ada '
+                            'di jumlah token AI yang kamu terima setiap bulan.',
                     style: _text.copyWith(
                         fontSize: 13, height: 1.5, color: AuthColors.body)),
                 if (c.currentMessage.isNotEmpty) ...[
@@ -78,6 +82,7 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
                   _PlanCard(
                     plan: p,
                     months: _months,
+                    current: _currentName(c),
                     onPick: (price) => context.push(Uri(
                         path: '/club/checkout',
                         queryParameters: {
@@ -174,11 +179,24 @@ class _PeriodToggle extends StatelessWidget {
   }
 }
 
+String? _currentName(PlanCatalog c) {
+  for (final p in c.plans) {
+    if (p.isCurrent) return p.name;
+  }
+  return null;
+}
+
 class _PlanCard extends StatelessWidget {
   const _PlanCard(
-      {required this.plan, required this.months, required this.onPick});
+      {required this.plan,
+      required this.months,
+      required this.current,
+      required this.onPick});
   final ClubPlan plan;
   final int months;
+
+  /// Nama paket aktif pengguna, kalau ada.
+  final String? current;
   final ValueChanged<PlanPrice> onPick;
 
   @override
@@ -322,7 +340,9 @@ class _PlanCard extends StatelessWidget {
                     ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: price == null ? null : () => onPick(price),
+                    onPressed: price == null || plan.isSwitch
+                        ? null
+                        : () => onPick(price),
                     style: FilledButton.styleFrom(
                       backgroundColor: style.bar.last,
                       foregroundColor: Colors.white,
@@ -336,9 +356,13 @@ class _PlanCard extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w600),
                     ),
-                    child: Text(plan.ctaLabel.isEmpty
-                        ? 'Pilih ${plan.name} Plan'
-                        : plan.ctaLabel),
+                    child: Text(
+                        plan.isSwitch
+                            ? 'Bisa dipilih setelah paket ${current ?? 'kamu'} berakhir'
+                            : plan.ctaLabel.isEmpty
+                                ? 'Pilih ${plan.name} Plan'
+                                : plan.ctaLabel,
+                        textAlign: TextAlign.center),
                   ),
                 ],
               ),

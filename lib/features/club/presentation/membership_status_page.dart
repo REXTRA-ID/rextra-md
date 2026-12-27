@@ -9,8 +9,10 @@ import '../../jejakstudi/domain/education_models.dart';
 import '../data/club_repository.dart';
 import 'membership_widgets.dart';
 
-final _overviewProvider = FutureProvider.autoDispose<MembershipOverview?>(
-    (ref) => ref.watch(clubRepositoryProvider).overview());
+/// Dimuat ulang setelah pembayaran berhasil.
+final membershipOverviewProvider =
+    FutureProvider.autoDispose<MembershipOverview?>(
+        (ref) => ref.watch(clubRepositoryProvider).overview());
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -21,7 +23,7 @@ class MembershipStatusPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(_overviewProvider);
+    final async = ref.watch(membershipOverviewProvider);
     void back() => popOrGo(context, '/home');
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -30,7 +32,7 @@ class MembershipStatusPage extends ConsumerWidget {
         body: SafeArea(
           child: switch (async) {
             AsyncData(value: final MembershipOverview o) => RefreshIndicator(
-                onRefresh: () => ref.refresh(_overviewProvider.future),
+                onRefresh: () => ref.refresh(membershipOverviewProvider.future),
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   children: [
@@ -56,7 +58,8 @@ class MembershipStatusPage extends ConsumerWidget {
               ),
             AsyncLoading() => const Center(child: CircularProgressIndicator()),
             _ => _Failed(
-                onBack: back, onRetry: () => ref.invalidate(_overviewProvider)),
+                onBack: back,
+                onRetry: () => ref.invalidate(membershipOverviewProvider)),
           },
         ),
       ),

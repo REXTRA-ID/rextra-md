@@ -80,6 +80,10 @@ class ClubPlan {
     );
   }
 
+  /// Pindah paket di tengah masa aktif. Aturan sisa masa aktifnya belum
+  /// ditetapkan, jadi untuk sementara tidak bisa dibeli dari aplikasi.
+  bool get isSwitch => changeType == 'UPGRADE' || changeType == 'DOWNGRADE';
+
   PlanPrice? price(int months) {
     for (final p in prices) {
       if (p.months == months) return p;

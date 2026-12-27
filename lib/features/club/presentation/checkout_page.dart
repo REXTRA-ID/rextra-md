@@ -88,6 +88,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     action: 'Pilih paket',
                     onAction: () => context.go('/club/plans'));
               }
+              if (plan.isSwitch) {
+                return _Message(
+                    text: 'Pindah paket belum tersedia selama paketmu '
+                        'masih aktif.',
+                    action: 'Lihat paket',
+                    onAction: () => context.go('/club/plans'));
+              }
               return _body(plan, price);
             }(),
           AsyncLoading() => const Center(child: CircularProgressIndicator()),
@@ -166,9 +173,6 @@ class _Summary extends StatelessWidget {
 
   String get _note => switch (plan.changeType) {
         'RENEWAL' => 'Masa aktif ditambahkan ke sisa paketmu sekarang.',
-        'UPGRADE' ||
-        'DOWNGRADE' =>
-          'Paket baru berlaku sejak pembayaran berhasil.',
         _ => 'Paket aktif segera setelah pembayaran berhasil.',
       };
 

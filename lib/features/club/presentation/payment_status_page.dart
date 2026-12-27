@@ -10,6 +10,7 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../jejakstudi/domain/education_models.dart';
 import '../data/checkout_repository.dart';
 import '../data/club_repository.dart';
+import 'membership_status_page.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -86,9 +87,7 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
     ref.listen(clubPaymentProvider(widget.transactionId), (_, next) {
       // Paket baru aktif: status di Beranda, Profil, dan kartu membership
       // perlu dimuat ulang.
-      if (next.valueOrNull?.state == PaymentState.paid) {
-        ref.invalidate(membershipStatusProvider);
-      }
+      if (next.valueOrNull?.state == PaymentState.paid) _refreshMembership();
     });
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -96,7 +95,11 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
         backgroundColor: const Color(0xFFF5F7FB),
         appBar: AuthAppBar(
             title: 'Pembayaran',
-            onBack: () => popOrGo(context, '/club/status')),
+            // Setelah lunas, halaman paket dan checkout di belakang sudah
+            // usang: kembali langsung ke status membership.
+            onBack: () => async.valueOrNull?.state == PaymentState.paid
+                ? context.go('/club/status')
+                : popOrGo(context, '/club/status')),
         body: switch (async) {
           AsyncData(value: final ClubPayment p) => RefreshIndicator(
               onRefresh: () =>
@@ -129,6 +132,12 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
     );
   }
 
+  void _refreshMembership() {
+    ref.invalidate(membershipStatusProvider);
+    ref.invalidate(membershipOverviewProvider);
+    ref.invalidate(planCatalogProvider);
+  }
+
   List<Widget> _actions(ClubPayment p) {
     switch (p.state) {
       case PaymentState.pending:
@@ -156,7 +165,7 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
       case PaymentState.paid:
         return [
           _primary('Lihat status membership', () {
-            ref.invalidate(membershipStatusProvider);
+            _refreshMembership();
             context.go('/club/status');
           }),
         ];
