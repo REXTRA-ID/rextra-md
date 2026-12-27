@@ -3,16 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/home_repository.dart';
+import '../../persona/domain/persona_models.dart';
+import '../../persona/presentation/providers/persona_provider.dart';
 import 'profile_tab_view.dart';
 
 const _blue = Color(0xFF0057FF);
 const _ink = Color(0xFF1B1B1F);
-const _muted = Color(0xFF8A8A92);
+const _muted = Color(0xFF6B6B74);
+const _line = Color(0xFFE4E7EE);
+const _art = 'assets/images/design2025';
 
-/// Beranda sesuai desain REXTRA NEW 2025, hanya bagian yang sudah punya
-/// data dan fitur nyata: kartu profil (nama + poin), menu Kenali Diri, dan
-/// navigasi bawah. Pencarian kegiatan, level, menu Eksplorasi/Kalender/
-/// Hadiah, banner promo dan Kegiatan Terkini menunggu fiturnya.
+/// Bayangan lembut yang dipakai bersama kartu-kartu Beranda.
+const _softShadow = [
+  BoxShadow(color: Color(0x14102A5C), blurRadius: 18, offset: Offset(0, 6)),
+];
+
+/// Beranda sesuai desain REXTRA NEW 2025. Nama, persona dan poin berasal
+/// dari server; pencarian, Eksplorasi, Kalender, Hadiah, banner dan
+/// Kegiatan Terkini sudah tampil tetapi fiturnya belum ada, jadi semuanya
+/// memberi tahu "segera hadir" dan tidak menampilkan data contoh.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key, this.initialTab = 0});
 
@@ -31,6 +40,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   void initState() {
     super.initState();
     _load();
+    if (ref.read(personaProvider).finalPersona == null) {
+      ref.read(personaProvider.notifier).fetchExistingPersona();
+    }
   }
 
   Future<void> _load() async {
@@ -42,8 +54,18 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
   }
 
+  void _comingSoon(String feature) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('$feature segera hadir. Nantikan, ya!'),
+      ));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final persona = ref.watch(personaProvider).finalPersona;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -85,22 +107,77 @@ class _HomePageState extends ConsumerState<HomePage> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(14, 20, 14, 24),
+                padding: const EdgeInsets.only(top: 20, bottom: 28),
                 children: [
-                  _ProfileCard(
-                    summary: _summary,
-                    loading: _loading,
-                    onTap: () => setState(() => navIndex = 4),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _SearchBar(
+                        onTap: () => _comingSoon('Pencarian kegiatan')),
                   ),
                   const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: _MenuItem(
-                      label: 'Kenali Diri',
-                      image: 'assets/images/design2025/menu_kenali_diri.png',
-                      onTap: () => context.go('/kenali'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _ProfileCard(
+                      summary: _summary,
+                      persona: persona,
+                      loading: _loading,
+                      onTap: () => setState(() => navIndex = 4),
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(
+                      children: [
+                        _MenuItem(
+                          label: 'Kenali Diri',
+                          image: '$_art/menu_kenali_diri.png',
+                          onTap: () => context.go('/kenali'),
+                        ),
+                        _MenuItem(
+                          label: 'Eksplorasi',
+                          image: '$_art/menu_eksplorasi.png',
+                          onTap: () => _comingSoon('Eksplorasi'),
+                        ),
+                        _MenuItem(
+                          label: 'Kalender',
+                          image: '$_art/menu_kalender.png',
+                          onTap: () => _comingSoon('Kalender'),
+                        ),
+                        _MenuItem(
+                          label: 'Hadiah',
+                          image: '$_art/menu_hadiah.png',
+                          onTap: () => _comingSoon('Hadiah'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _ExplorasiBanner(
+                        onTap: () => _comingSoon('REXTRA Eksplorasi')),
+                  ),
+                  const SizedBox(height: 28),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text('Kegiatan Terkini',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: _ink)),
+                  ),
+                  const SizedBox(height: 4),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                        'Magang, lomba, dan pelatihan dari mitra REXTRA '
+                        'akan muncul di sini.',
+                        style: TextStyle(
+                            fontSize: 13, height: 1.4, color: _muted)),
+                  ),
+                  const SizedBox(height: 12),
+                  const _UpcomingActivities(),
                 ],
               ),
             ),
@@ -145,71 +222,177 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Cari kegiatan',
+      excludeSemantics: true,
+      child: Material(
+        key: const Key('home-search'),
+        color: const Color(0xFFF6F8FB),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: _line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: const SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                SizedBox(width: 14),
+                Icon(Icons.search_rounded, color: _ink, size: 22),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('Ketikkan nama kegiatan disini',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: _muted)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Label dan ikon tiap persona di kartu profil.
+({String label, IconData icon, Color color}) _personaBadge(PersonaType t) =>
+    switch (t) {
+      PersonaType.pathfinder => (
+          label: 'Pathfinder',
+          icon: Icons.explore_rounded,
+          color: const Color(0xFF0B8F6A),
+        ),
+      PersonaType.builder => (
+          label: 'Builder',
+          icon: Icons.construction_rounded,
+          color: const Color(0xFFE0730B),
+        ),
+      PersonaType.achiever => (
+          label: 'Achiever',
+          icon: Icons.emoji_events_rounded,
+          color: const Color(0xFFC9A100),
+        ),
+    };
+
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard(
-      {required this.summary, required this.loading, required this.onTap});
+  const _ProfileCard({
+    required this.summary,
+    required this.persona,
+    required this.loading,
+    required this.onTap,
+  });
   final HomeSummary summary;
+  final PersonaType? persona;
   final bool loading;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final name = summary.name ?? (loading ? '' : 'Sobat Rextra');
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFCFCFD4)),
+    final badge = persona == null ? null : _personaBadge(persona!);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: _softShadow,
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-          child: Row(
-            children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE9EEF8),
-                  borderRadius: BorderRadius.circular(6),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: _line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFE3EEFF), Color(0xFFD3F5F8)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.person_rounded,
+                      color: Color(0xFF4F74B8), size: 30),
                 ),
-                child: const Icon(Icons.person_rounded,
-                    color: Color(0xFF8A9BB8), size: 30),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: _ink)),
-                    if (summary.poin != null) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Image.asset('assets/images/rextra_koin.png',
-                              width: 16,
-                              height: 16,
-                              excludeFromSemantics: true),
-                          const SizedBox(width: 6),
-                          Text('${summary.poin} poin',
-                              style: const TextStyle(
-                                  fontSize: 13, color: Color(0xFF3A3A40))),
-                        ],
-                      ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: _ink)),
+                      if (badge != null || summary.poin != null) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            if (badge != null)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(badge.icon,
+                                      size: 16, color: badge.color),
+                                  const SizedBox(width: 4),
+                                  Text(badge.label,
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF3A3A40))),
+                                ],
+                              ),
+                            if (badge != null && summary.poin != null)
+                              Container(
+                                  width: 1, height: 14, color: _line),
+                            if (summary.poin != null)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset('assets/images/rextra_koin.png',
+                                      width: 16,
+                                      height: 16,
+                                      excludeFromSemantics: true),
+                                  const SizedBox(width: 4),
+                                  Text('${summary.poin} poin',
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF3A3A40))),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: _ink, size: 26),
-            ],
+                const Icon(Icons.chevron_right_rounded, color: _ink, size: 26),
+              ],
+            ),
           ),
         ),
       ),
@@ -226,24 +409,239 @@ class _MenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: 86,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              Image.asset(image,
-                  width: 60, height: 60, excludeFromSemantics: true),
-              const SizedBox(height: 8),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: _ink)),
-            ],
+    return Expanded(
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              children: [
+                DecoratedBox(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: _softShadow,
+                  ),
+                  child: Image.asset(image,
+                      width: 62, height: 62, excludeFromSemantics: true),
+                ),
+                const SizedBox(height: 8),
+                Text(label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: _ink)),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ExplorasiBanner extends StatelessWidget {
+  const _ExplorasiBanner({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'REXTRA Eksplorasi, rekomendasi karier bidang digital. '
+          'Segera hadir',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x33004A9F), blurRadius: 20, offset: Offset(0, 8)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Material(
+            child: Ink(
+              height: 140,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0B6FC6), Color(0xFF004A8F)],
+                ),
+              ),
+              child: InkWell(
+                onTap: onTap,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Image.asset('$_art/banner_explorer.png',
+                          fit: BoxFit.fitHeight, excludeFromSemantics: true),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 18, 0, 18),
+                      child: FractionallySizedBox(
+                        widthFactor: 0.66,
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text('REXTRA EKSPLORASI',
+                                maxLines: 1,
+                                style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.3,
+                                    color: Colors.white)),
+                            const SizedBox(height: 6),
+                            const Text(
+                                'Rekomendasi karier bidang digital yang '
+                                'cocok untukmu.',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    height: 1.35,
+                                    color: Color(0xFFE3F0FF))),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFF8A1F),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text('SEGERA HADIR',
+                                  style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.4,
+                                      color: Colors.white)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kerangka kartu kegiatan: menunjukkan bentuk Kegiatan Terkini tanpa
+/// mengarang acara. Diganti data nyata saat fitur kegiatan siap.
+class _UpcomingActivities extends StatelessWidget {
+  const _UpcomingActivities();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 196,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: 2,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (_, i) => _ActivityPlaceholder(first: i == 0),
+      ),
+    );
+  }
+}
+
+class _ActivityPlaceholder extends StatelessWidget {
+  const _ActivityPlaceholder({required this.first});
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w, double h) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDF0F5),
+            borderRadius: BorderRadius.circular(6),
+          ),
+        );
+    return Container(
+      width: 260,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _line),
+        boxShadow: _softShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 108,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFE6F0FF), Color(0xFFDDF7F9)],
+              ),
+            ),
+            child: Stack(
+              children: [
+                const Center(
+                  child: Icon(Icons.event_available_rounded,
+                      size: 40, color: Color(0xFF8DB3E8)),
+                ),
+                if (first)
+                  Positioned(
+                    left: 10,
+                    top: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _blue,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text('Segera hadir',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                bar(96, 10),
+                const SizedBox(height: 10),
+                bar(196, 14),
+                const SizedBox(height: 8),
+                bar(140, 14),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

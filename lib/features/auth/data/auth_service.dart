@@ -6,13 +6,15 @@ import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
 
 class AuthService {
-  AuthService() {
+  /// [dio] hanya untuk tes; aplikasi memakai klien bersama [ApiClient.dio].
+  AuthService({Dio? dio}) : _dio = dio ?? ApiClient.dio {
+    if (dio != null) return;
     // Pasang interceptor sekali (idempotent di ApiClient)
     ApiClient.dio.interceptors.removeWhere((i) => i is _AuthAttachInterceptor);
     ApiClient.dio.interceptors.add(_AuthAttachInterceptor());
   }
 
-  final Dio _dio = ApiClient.dio;
+  final Dio _dio;
 
   // ---------------- AUTH BASIC ----------------
 
@@ -21,6 +23,8 @@ class AuthService {
     required String email,
     required String password,
     required String phone,
+    String? institution,
+    int? semester,
   }) async {
     try {
       final res = await _dio.post(
@@ -30,6 +34,9 @@ class AuthService {
           'email': email,
           'password': password,
           'phone_number': phone,
+          if (institution != null && institution.isNotEmpty)
+            'institution': institution,
+          if (semester != null) 'semester': semester,
         },
         options: Options(validateStatus: (s) => s != null && s < 600),
       );

@@ -4,11 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/home/data/home_repository.dart';
 import 'package:rextra_app/features/home/presentation/home_page.dart';
+import 'package:rextra_app/features/persona/domain/persona_models.dart';
+import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
 
 Future<FakeAdapter> _pump(
-    WidgetTester tester, Map<String, FakeReply> replies) async {
+    WidgetTester tester, Map<String, FakeReply> replies,
+    {PersonaType? persona}) async {
+  tester.view.physicalSize = const Size(393, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   final adapter = FakeAdapter(replies);
   final router = GoRouter(initialLocation: '/home', routes: [
     GoRoute(path: '/home', builder: (_, __) => const HomePage()),
@@ -20,6 +27,7 @@ Future<FakeAdapter> _pump(
     overrides: [
       homeRepositoryProvider
           .overrideWithValue(HomeRepository(dio: fakeDio(adapter))),
+      personaProvider.overrideWith((_) => FixedPersona(personaState(persona))),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -35,9 +43,9 @@ const _me = FakeReply(200, {
 });
 
 void main() {
-  testWidgets('nama dan poin dari server, tanpa bagian yang belum ada datanya',
+  testWidgets('nama, persona dan poin dari server; tanpa data palsu',
       (tester) async {
-    await _pump(tester, {
+    await _pump(tester, persona: PersonaType.builder, {
       'GET /auth/me': _me,
       'GET /my/membership': const FakeReply(200, {
         'success': true,
@@ -48,16 +56,14 @@ void main() {
     expect(find.text('100 poin'), findsOneWidget);
     expect(find.text('1000'), findsNothing);
     expect(find.text('FREE'), findsNothing);
-    for (final t in [
-      'Enthusiast',
-      'Eksplorasi',
-      'Kalender',
-      'Hadiah',
-      'Kegiatan Terkini'
-    ]) {
-      expect(find.textContaining(t), findsNothing, reason: t);
+    expect(find.text('Builder'), findsOneWidget);
+    expect(find.text('Enthusiast'), findsNothing);
+    expect(find.textContaining('Digistar'), findsNothing);
+    expect(find.textContaining('GRATIS'), findsNothing);
+    for (final t in ['Kenali Diri', 'Eksplorasi', 'Kalender', 'Hadiah']) {
+      expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text('Kenali Diri'), findsOneWidget);
+    expect(find.text('Kegiatan Terkini'), findsOneWidget);
   });
 
   testWidgets('tanpa membership: chip poin disembunyikan, nama tetap tampil',
@@ -78,5 +84,35 @@ void main() {
     await tester.tap(find.text('Kenali Diri'));
     await tester.pumpAndSettle();
     expect(find.text('KENALI'), findsOneWidget);
+  });
+
+  testWidgets('belum punya persona: label persona tidak ditampilkan',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    for (final t in ['Pathfinder', 'Builder', 'Achiever']) {
+      expect(find.text(t), findsNothing, reason: t);
+    }
+  });
+
+  testWidgets('menu yang belum ada fiturnya memberi tahu segera hadir',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    for (final t in ['Eksplorasi', 'Kalender', 'Hadiah']) {
+      await tester.tap(find.text(t));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('segera hadir'), findsWidgets, reason: t);
+      ScaffoldMessenger.of(tester.element(find.byType(HomePage)))
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(const Key('home-search')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('segera hadir'), findsWidgets);
   });
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warna awal gradasi SplashPage, agar tidak ada kilatan putih. -->
+    <color name="rextra_launch">#015DFC</color>
+</resources>
