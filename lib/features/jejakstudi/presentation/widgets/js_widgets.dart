@@ -551,17 +551,22 @@ class _JsSuggestFieldState extends State<JsSuggestField> {
           ),
         ),
         if (showList)
-          _popupCard(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                children: [
-                  for (final s in matches)
-                    _optionRow(s, s == widget.controller.text, () {
-                      widget.controller.text = s;
-                      _focus.unfocus();
-                    }),
-                ],
+          // Di web/desktop TextField melepas fokus saat mouse ditekan di luar
+          // dirinya; tanpa region ini daftar tertutup sebelum klik selesai,
+          // sehingga pilihan tidak pernah terisi.
+          TextFieldTapRegion(
+            child: _popupCard(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  children: [
+                    for (final s in matches)
+                      _optionRow(s, s == widget.controller.text, () {
+                        widget.controller.text = s;
+                        _focus.unfocus();
+                      }),
+                  ],
+                ),
               ),
             ),
           ),
