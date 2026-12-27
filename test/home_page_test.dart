@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:ui' show Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -11,8 +12,7 @@ import 'package:rextra_app/features/persona/presentation/providers/persona_provi
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
 
-Future<FakeAdapter> _pump(
-    WidgetTester tester, Map<String, FakeReply> replies,
+Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     {PersonaType? persona}) async {
   tester.view.physicalSize = const Size(393, 1400);
   tester.view.devicePixelRatio = 1;
@@ -144,5 +144,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Semester 3'), findsOneWidget);
     expect(find.text('Hasil CV ATS Profesional'), findsOneWidget);
+  });
+
+  testWidgets('navbar: tab aktif ditandai dan bisa diganti', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    final nav = find.byKey(const Key('home-navbar'));
+    expect(nav, findsOneWidget);
+    bool selected(String label) =>
+        tester
+            .getSemantics(find.descendant(of: nav, matching: find.text(label)))
+            .flagsCollection
+            .isSelected ==
+        Tristate.isTrue;
+    expect(selected('Beranda'), isTrue);
+    expect(selected('Portofolio'), isFalse);
+    await tester
+        .tap(find.descendant(of: nav, matching: find.text('Portofolio')));
+    await tester.pumpAndSettle();
+    expect(selected('Portofolio'), isTrue);
+    expect(selected('Beranda'), isFalse);
   });
 }
