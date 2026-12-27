@@ -1,0 +1,12 @@
+{
+ "success": true,
+ "message": "success check profession fit",
+ "data": {
+  "profession_slug": "backend-engineer",
+  "profession_name": "Backend Engineer",
+  "has_riasec_code": false,
+  "user_code": null,
+  "profession_code": "RI",
+  "result": null
+ }
+}

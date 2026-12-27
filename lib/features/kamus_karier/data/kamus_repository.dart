@@ -202,6 +202,98 @@ class ProfessionDetail {
   }
 }
 
+enum FitLevel { high, medium, low }
+
+/// Aturan RFS yang menentukan [FitLevel] (lihat backend `riasec_fit.go`).
+enum FitCondition {
+  identical,
+  sameComposition,
+  sameDominant,
+  adjacentDominant,
+  dominantFar,
+  compositionDiffers,
+}
+
+class FitResult {
+  const FitResult({
+    required this.level,
+    required this.condition,
+    required this.userDominant,
+    required this.professionDominant,
+    required this.dominantDistance,
+    this.userOnly = const [],
+    this.professionOnly = const [],
+  });
+
+  final FitLevel level;
+  final FitCondition condition;
+  final String userDominant;
+  final String professionDominant;
+  final int dominantDistance;
+  final List<String> userOnly;
+  final List<String> professionOnly;
+
+  static FitResult? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final level = switch (j['level']) {
+      'high' => FitLevel.high,
+      'medium' => FitLevel.medium,
+      'low' => FitLevel.low,
+      _ => null,
+    };
+    final cond = switch (j['condition']) {
+      'identical' => FitCondition.identical,
+      'same_composition' => FitCondition.sameComposition,
+      'same_dominant' => FitCondition.sameDominant,
+      'adjacent_dominant' => FitCondition.adjacentDominant,
+      'dominant_far' => FitCondition.dominantFar,
+      'composition_differs' => FitCondition.compositionDiffers,
+      _ => null,
+    };
+    if (level == null || cond == null) return null;
+    List<String> letters(Object? v) =>
+        v is List ? v.whereType<String>().toList() : const [];
+    return FitResult(
+      level: level,
+      condition: cond,
+      userDominant: '${j['user_dominant'] ?? ''}',
+      professionDominant: '${j['profession_dominant'] ?? ''}',
+      dominantDistance: _int(j['dominant_distance']),
+      userOnly: letters(j['user_only']),
+      professionOnly: letters(j['profession_only']),
+    );
+  }
+}
+
+/// Hasil Cek Kecocokan Profesi. [result] kosong selama kode RIASEC
+/// pengguna atau profesi belum ada.
+class ProfessionFit {
+  const ProfessionFit({
+    required this.slug,
+    required this.name,
+    required this.hasRiasecCode,
+    this.userCode,
+    this.professionCode,
+    this.result,
+  });
+
+  final String slug;
+  final String name;
+  final bool hasRiasecCode;
+  final String? userCode;
+  final String? professionCode;
+  final FitResult? result;
+
+  factory ProfessionFit.fromJson(Map j) => ProfessionFit(
+        slug: '${j['profession_slug'] ?? ''}',
+        name: '${j['profession_name'] ?? ''}',
+        hasRiasecCode: j['has_riasec_code'] == true,
+        userCode: _str(j['user_code']),
+        professionCode: _str(j['profession_code']),
+        result: FitResult.fromJson(j['result']),
+      );
+}
+
 List<String> _texts(Iterable<Map> items, String key) =>
     [for (final m in items) _str(m[key])].whereType<String>().toList();
 
@@ -265,6 +357,26 @@ class KamusRepository {
       throw const KamusException('Detail profesi belum bisa dimuat.');
     }
     return ProfessionDetail.fromJson(d);
+  }
+
+  /// Kode RIASEC terbaru pengguna dari Tes Profil Karier, atau null kalau
+  /// belum pernah tes.
+  Future<String?> riasecProfile() async {
+    final d = _data(await _dio.get('$_base/riasec-profile'),
+        'Profil karier belum bisa dimuat.');
+    return d is Map && d['has_riasec_code'] == true
+        ? _str(d['riasec_code'])
+        : null;
+  }
+
+  Future<ProfessionFit> fit(String slug) async {
+    final d = _data(await _dio.get('$_base/professions/$slug/fit'),
+        'Kecocokan profesi belum bisa dicek.',
+        notFound: 'Profesi tidak ditemukan.');
+    if (d is! Map) {
+      throw const KamusException('Kecocokan profesi belum bisa dicek.');
+    }
+    return ProfessionFit.fromJson(d);
   }
 
   /// Menyukai atau batal menyukai profesi. Menyukai profesi yang sudah

@@ -1,0 +1,20 @@
+{
+ "success": true,
+ "message": "success check profession fit",
+ "data": {
+  "profession_slug": "backend-engineer",
+  "profession_name": "Backend Engineer",
+  "has_riasec_code": true,
+  "user_code": "IR",
+  "profession_code": "RI",
+  "result": {
+   "level": "medium",
+   "condition": "adjacent_dominant",
+   "user_dominant": "I",
+   "profession_dominant": "R",
+   "dominant_distance": 1,
+   "user_only": [],
+   "profession_only": []
+  }
+ }
+}

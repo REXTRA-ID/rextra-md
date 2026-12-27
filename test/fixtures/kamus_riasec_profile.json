@@ -1,0 +1,8 @@
+{
+ "success": true,
+ "message": "success get riasec profile",
+ "data": {
+  "has_riasec_code": true,
+  "riasec_code": "IR"
+ }
+}
