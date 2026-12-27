@@ -16,6 +16,7 @@ void main() {
       '/portofolio/kegiatan/:id',
       '/hadiah',
       '/hadiah/peringkat',
+      '/kamus-karier/:slug',
     ]) {
       expect(paths, contains(p));
     }

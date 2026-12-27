@@ -1,0 +1,68 @@
+{
+ "success": true,
+ "message": "success get main categories",
+ "data": {
+  "data": [
+   {
+    "id": 6,
+    "code": "BUSINESS",
+    "name": "Business",
+    "description": "Kategori profesi komersial yang berfokus pada strategi pertumbuhan dan kemitraan."
+   },
+   {
+    "id": 2,
+    "code": "DATA",
+    "name": "Data",
+    "description": "Kategori profesi analitis yang berfokus pada pengumpulan, pengolahan, dan analisis data untuk menghasilkan wawasan strategis."
+   },
+   {
+    "id": 4,
+    "code": "DESIGN",
+    "name": "Design",
+    "description": "Kategori profesi kreatif yang berfokus pada perancangan antarmuka dan pengalaman pengguna."
+   },
+   {
+    "id": 1,
+    "code": "ENGINEERING",
+    "name": "Engineering",
+    "description": "Kategori profesi teknis yang bertanggung jawab atas perancangan, pengembangan, pengujian, dan pemeliharaan sistem digital."
+   },
+   {
+    "id": 7,
+    "code": "FINANCE",
+    "name": "Finance",
+    "description": "Kategori profesi manajerial yang mengelola kesehatan finansial dan strategi pendanaan perusahaan."
+   },
+   {
+    "id": 10,
+    "code": "LEGAL",
+    "name": "Legal",
+    "description": "Kategori profesi hukum yang menangani kepatuhan regulasi dan mitigasi risiko hukum."
+   },
+   {
+    "id": 5,
+    "code": "MARKETING",
+    "name": "Marketing",
+    "description": "Kategori profesi komunikasi yang berfokus pada promosi, branding, dan akuisisi pengguna."
+   },
+   {
+    "id": 9,
+    "code": "OPERATIONS",
+    "name": "Operations",
+    "description": "Kategori profesi eksekusi yang memastikan efisiensi proses bisnis dan operasional."
+   },
+   {
+    "id": 8,
+    "code": "PEOPLE",
+    "name": "People",
+    "description": "Kategori profesi organisasi yang mengelola siklus hidup talenta dan budaya kerja."
+   },
+   {
+    "id": 3,
+    "code": "PRODUCT",
+    "name": "Product",
+    "description": "Kategori profesi strategis yang menjembatani aspek teknis, bisnis, dan desain dalam pengelolaan produk digital."
+   }
+  ]
+ }
+}

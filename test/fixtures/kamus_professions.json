@@ -1,0 +1,69 @@
+{
+ "success": true,
+ "message": "success get profession list",
+ "data": {
+  "data": [
+   {
+    "id": 4,
+    "slug": "backend-engineer",
+    "name": "Backend Engineer",
+    "image_url": null,
+    "sub_category_name": "Backend",
+    "main_category_name": "Engineering",
+    "is_favorited": false,
+    "plan_count": 0,
+    "favorite_count": 0
+   },
+   {
+    "id": 7,
+    "slug": "backend-systems-architect",
+    "name": "Backend Systems Architect",
+    "image_url": null,
+    "sub_category_name": "Backend",
+    "main_category_name": "Engineering",
+    "is_favorited": false,
+    "plan_count": 0,
+    "favorite_count": 0
+   },
+   {
+    "id": 35,
+    "slug": "business-development-manager-tech",
+    "name": "Business Development Manager (Tech)",
+    "image_url": null,
+    "sub_category_name": "Backend",
+    "main_category_name": "Business",
+    "is_favorited": false,
+    "plan_count": 0,
+    "favorite_count": 0
+   },
+   {
+    "id": 5,
+    "slug": "cloud-infrastructure-engineer",
+    "name": "Cloud Infrastructure Engineer",
+    "image_url": null,
+    "sub_category_name": "Cloud",
+    "main_category_name": "Engineering",
+    "is_favorited": false,
+    "plan_count": 0,
+    "favorite_count": 0
+   },
+   {
+    "id": 6,
+    "slug": "devops-platform-engineer",
+    "name": "DevOps Platform Engineer",
+    "image_url": null,
+    "sub_category_name": "DevOps",
+    "main_category_name": "Engineering",
+    "is_favorited": false,
+    "plan_count": 0,
+    "favorite_count": 0
+   }
+  ],
+  "pagination": {
+   "current_page": 1,
+   "total_pages": 6,
+   "total_records": 30,
+   "per_page": 5
+  }
+ }
+}

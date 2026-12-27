@@ -1,0 +1,141 @@
+{
+ "success": true,
+ "message": "success get profession detail",
+ "data": {
+  "id": 4,
+  "slug": "backend-engineer",
+  "name": "Backend Engineer",
+  "image_url": null,
+  "about_description": "Backend Engineer membangun dan memelihara sistem sisi server — API, logika bisnis, database, dan integrasi layanan. Mereka adalah fondasi teknis yang memungkinkan produk digital berjalan cepat, aman, dan scalable untuk jutaan pengguna.",
+  "riasec_description": "Profesi ini cocok untuk tipe RI (Realistic-Investigative) karena menggabungkan pekerjaan hands-on teknis dengan analisis mendalam terhadap arsitektur dan performa sistem.",
+  "is_favorited": false,
+  "plan_count": 0,
+  "favorite_count": 0,
+  "main_category": {
+   "id": 1,
+   "code": "ENGINEERING",
+   "name": "Engineering"
+  },
+  "sub_category": {
+   "id": 1,
+   "code": "BACKEND",
+   "name": "Backend"
+  },
+  "riasec_code": {
+   "id": 10,
+   "riasec_code": "RI",
+   "riasec_title": "Realistic Investigative (RI)"
+  },
+  "aliases": [],
+  "activities": [
+   {
+    "id": 19,
+    "description": "Merancang dan membangun REST API atau gRPC service yang performant dan maintainable",
+    "sort_order": 1
+   },
+   {
+    "id": 20,
+    "description": "Mendesain skema database dan mengoptimalkan query untuk performa tinggi",
+    "sort_order": 2
+   },
+   {
+    "id": 21,
+    "description": "Mengimplementasikan logika bisnis yang kompleks dengan test coverage yang memadai",
+    "sort_order": 3
+   },
+   {
+    "id": 22,
+    "description": "Mereview kode rekan tim dan memastikan standar arsitektur diterapkan konsisten",
+    "sort_order": 4
+   },
+   {
+    "id": 23,
+    "description": "Mendiagnosis dan memperbaiki bug produksi termasuk memory leak dan race condition",
+    "sort_order": 5
+   },
+   {
+    "id": 24,
+    "description": "Berkolaborasi dengan frontend engineer untuk mendefinisikan kontrak API",
+    "sort_order": 6
+   }
+  ],
+  "skills": [
+   {
+    "skill_id": 334,
+    "skill_name": "Python",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 335,
+    "skill_name": "Golang",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 338,
+    "skill_name": "PostgreSQL",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 340,
+    "skill_name": "Redis",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 341,
+    "skill_name": "REST API Design",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 343,
+    "skill_name": "Microservices",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 344,
+    "skill_name": "System Design",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 354,
+    "skill_name": "Message Queue (Kafka/RabbitMQ)",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 355,
+    "skill_name": "Database Optimization",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 356,
+    "skill_name": "Git & Version Control",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 357,
+    "skill_name": "Agile / Scrum",
+    "skill_type": "hard",
+    "priority": "wajib"
+   },
+   {
+    "skill_id": 358,
+    "skill_name": "Code Review",
+    "skill_type": "hard",
+    "priority": "wajib"
+   }
+  ],
+  "tools": [],
+  "career_paths": [],
+  "market_insights": [],
+  "study_programs": []
+ }
+}
