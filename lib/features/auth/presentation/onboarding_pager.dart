@@ -76,11 +76,14 @@ class _OnboardingPagerState extends State<OnboardingPager> {
 
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
+          // Area atas sudah terang tepat di lengkungan, supaya panel biru
+          // tua di bawahnya terlihat jelas (seperti desain).
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF015DFC), Color(0xFF129AF0)],
+            colors: const [Color(0xFF015DFC), Color(0xFF129AF0)],
+            stops: [0, ((panelTop + arcDepth) / size.height).clamp(0.0, 1.0)],
           ),
         ),
         child: Stack(

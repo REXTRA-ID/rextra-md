@@ -95,12 +95,12 @@ void main() {
     expect(nextEnabled(), isTrue);
     await next();
 
-    // Soal 1 "Tidak" tetap lanjut ke profesi impian.
+    // Soal 1 "Tidak" tetap lanjut ke profesi impian; boleh dikosongkan
+    // ("maksimal 3"), tapi yang diisi ikut terkirim.
     expect(find.text('Apa Impian Karir Digitalmu?'), findsOneWidget);
-    expect(nextEnabled(), isFalse);
+    expect(nextEnabled(), isTrue);
     await tester.enterText(find.byType(TextField).at(0), 'UI/UX Designer');
     await tester.pump();
-    expect(nextEnabled(), isTrue);
     await next();
 
     expect(find.textContaining('membangun portofolio'), findsOneWidget);
@@ -118,5 +118,50 @@ void main() {
     expect(persona.submitted!.buildingPortfolio, isTrue);
     expect(persona.submitted!.inRecruitmentProcess, isFalse);
     expect(find.text('HASIL'), findsOneWidget);
+  });
+
+  testWidgets('tombol kembali memperbaiki jawaban sebelumnya', (tester) async {
+    final persona = _RecordingPersona();
+    final router = GoRouter(initialLocation: '/q', routes: [
+      GoRoute(path: '/q', builder: (_, __) => const PersonaQuestionnairePage()),
+      GoRoute(
+          path: '/persona/reveal',
+          builder: (_, __) => const Scaffold(body: Text('HASIL'))),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [personaProvider.overrideWith((ref) => persona)],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+    Future<void> next() async {
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Selanjutnya'));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Tidak'));
+    await tester.pump();
+    await next(); // soal 2, dikosongkan
+    await next(); // soal 3
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bagaimana Rencana Karirmu?'), findsOneWidget);
+    await tester.tap(find.text('Ya'));
+    await tester.pump();
+    await next();
+    await next();
+    await tester.tap(find.text('Ya'));
+    await tester.pump();
+    await next();
+    await tester.tap(find.text('Ya'));
+    await tester.pump();
+    await next();
+
+    expect(persona.submitted!.hasCareerGoal, isTrue);
+    expect(persona.submitted!.aspirations, isEmpty);
+    expect(find.text('HASIL'), findsOneWidget);
+    // Hasil menggantikan kuesioner: tidak bisa kembali lalu kirim ulang.
+    expect(router.canPop(), isFalse);
   });
 }

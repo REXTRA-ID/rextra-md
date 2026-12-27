@@ -50,7 +50,7 @@ class _PersonaQuestionnairePageState
 
   bool get _canContinue => switch (_step) {
         0 => _hasCareerGoal != null,
-        1 => _aspirations.any((c) => c.text.trim().isNotEmpty),
+        1 => true, // "maksimal 3": boleh dikosongkan
         2 => _buildingPortfolio != null,
         _ => _inRecruitment != null,
       };
@@ -74,7 +74,19 @@ class _PersonaQuestionnairePageState
         ));
     if (!mounted) return;
     setState(() => _submitting = false);
-    context.push('/persona/reveal');
+    // go, bukan push: hasil menggantikan kuesioner supaya jawaban tidak
+    // dikirim ulang (backend hanya menyimpan persona sekali).
+    context.go('/persona/reveal');
+  }
+
+  void _back() {
+    if (_step > 0) {
+      setState(() => _step--);
+    } else if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/persona/info');
+    }
   }
 
   @override
@@ -92,8 +104,24 @@ class _PersonaQuestionnairePageState
             padding: const EdgeInsets.symmetric(horizontal: 30),
             child: Column(
               children: [
-                const SizedBox(height: 22),
-                _ProgressBar(value: (_step + 1) / _stepCount),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    // Tambahan di luar desain: tanpa ini jawaban yang salah
+                    // tidak bisa diperbaiki di iOS.
+                    IconButton(
+                      tooltip: 'Kembali',
+                      onPressed: _back,
+                      padding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.arrow_back_ios_new,
+                          size: 18, color: _ink),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                        child: _ProgressBar(value: (_step + 1) / _stepCount)),
+                  ],
+                ),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.only(top: 40, bottom: 24),
@@ -254,7 +282,7 @@ class _Heading extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   height: 1.6,
                   color: _ink)),
         ],

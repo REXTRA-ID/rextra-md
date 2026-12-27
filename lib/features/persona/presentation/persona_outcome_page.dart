@@ -30,7 +30,9 @@ class PersonaOutcomePage extends ConsumerWidget {
                     child: Column(
                       children: [
                         Image.asset(o.image,
-                            height: o.imageHeight,
+                            // Layar pendek: gambar mengecil, teks tetap muat.
+                            height: o.imageHeight.clamp(
+                                0, MediaQuery.sizeOf(context).height * 0.2),
                             fit: BoxFit.contain,
                             excludeFromSemantics: true),
                         const SizedBox(height: 28),
