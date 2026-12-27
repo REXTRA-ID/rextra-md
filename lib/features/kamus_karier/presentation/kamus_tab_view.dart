@@ -588,7 +588,13 @@ class _ProfessionCard extends StatelessWidget {
                                 child: FilledButton(
                                   onPressed: onTap,
                                   style: FilledButton.styleFrom(
+                                    // Tema aplikasi memberi FilledButton
+                                    // lebar minimum tak terbatas.
+                                    minimumSize: const Size(0, 32),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
                                     backgroundColor: AuthColors.blue,
+                                    foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 14),
                                     shape: RoundedRectangleBorder(

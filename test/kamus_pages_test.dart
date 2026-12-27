@@ -14,7 +14,8 @@ const _detail = 'GET /jelajah-profesi/professions/backend-engineer';
 Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     {String location = '/tab',
     double height = 1400,
-    double width = 393}) async {
+    double width = 393,
+    ThemeData? theme}) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -39,7 +40,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
       kamusRepositoryProvider
           .overrideWithValue(KamusRepository(dio: fakeDio(adapter))),
     ],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(theme: theme, routerConfig: router),
   ));
   await tester.pumpAndSettle();
   return adapter;
@@ -273,5 +274,19 @@ void main() {
     await tester.tap(find.text('Lihat Profesi').first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('kartu tetap tampil dengan tema tombol aplikasi (lebar penuh)',
+      (tester) async {
+    // main.dart memberi FilledButton minimumSize lebar tak terbatas.
+    final theme = ThemeData(
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+            minimumSize: const Size(double.infinity, 52)),
+      ),
+    );
+    await _pump(tester, {}, theme: theme);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Lihat Profesi'), findsWidgets);
   });
 }

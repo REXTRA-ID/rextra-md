@@ -187,21 +187,28 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
                 children: [
                   Row(
                     children: [
-                      if (category.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: AuthColors.blue,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(category,
-                              style: kamusPoppins.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600)),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: category.isEmpty
+                              ? const SizedBox.shrink()
+                              : Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: AuthColors.blue,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(category,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: kamusPoppins.copyWith(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600)),
+                                ),
                         ),
-                      const Spacer(),
+                      ),
                       PlanCount(count: d.planCount, size: 15),
                       const SizedBox(width: 6),
                       _LikeButton(
