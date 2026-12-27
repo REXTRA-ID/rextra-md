@@ -17,7 +17,7 @@ const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
 bool _isVirtualAccount(String method) => method.endsWith('_VIRTUAL_ACCOUNT');
 
-const _eWallets = {'DANA', 'SHOPEEPAY', 'OVO'};
+const _eWallets = {'DANA', 'SHOPEEPAY', 'OVO', 'GOPAY'};
 
 /// Status satu tagihan Rextra Club. Status dicek ulang saat aplikasi
 /// kembali dibuka (mis. setelah membayar di aplikasi bank) dan lewat tombol.

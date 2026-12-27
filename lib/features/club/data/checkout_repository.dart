@@ -163,7 +163,11 @@ class PaymentChannel {
 
 /// Nama metode untuk kode Xendit, mis. `BRI_VIRTUAL_ACCOUNT`.
 String methodName(String code) {
-  const names = {'SHOPEEPAY': 'ShopeePay', 'LINKAJA': 'LinkAja'};
+  const names = {
+    'SHOPEEPAY': 'ShopeePay',
+    'LINKAJA': 'LinkAja',
+    'GOPAY': 'GoPay',
+  };
   final known = names[code];
   if (known != null) return known;
   const va = '_VIRTUAL_ACCOUNT';

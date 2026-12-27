@@ -407,6 +407,22 @@ void main() {
   });
 
   group('Halaman pembayaran', () {
+    testWidgets('GoPay: lanjut bayar di aplikasi GoPay', (tester) async {
+      final body = _pendingWith({
+        'payment_method': 'GOPAY',
+        'qr_string': null,
+        'payment_url': 'https://example.test/gopay/redirect',
+      });
+      final id = body['data']['transaction_id'] as String;
+      await _pump(
+          tester, {'GET /checkout/transaction/$id': FakeReply(200, body)},
+          at: '/club/payment/$id', width: 320);
+      expect(find.text('GoPay'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Bayar dengan GoPay'),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('QRIS: kode QR untuk dipindai', (tester) async {
       final body = fixture('club_transaction_pending.json') as Map;
       final id = body['data']['transaction_id'] as String;
