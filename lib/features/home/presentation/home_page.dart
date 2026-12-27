@@ -372,20 +372,28 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = summary.name ?? (loading ? '' : 'Sobat Rextra');
     final badge = persona == null ? null : _personaBadge(persona!);
-    return DecoratedBox(
+    // Bingkai kartu memakai warna paket membership; netral bila belum ada.
+    final frame = membership == null
+        ? const [_line, _line]
+        : planStyle(membership!.planName).bar;
+    return Container(
+      key: const Key('profile-card-frame'),
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         boxShadow: _softShadow,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: frame,
+        ),
       ),
       child: Material(
         color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: _line),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
             child: Row(
@@ -409,7 +417,7 @@ class _ProfileCard extends StatelessWidget {
                         const SizedBox(height: 6),
                         Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 10,
+                          spacing: 14,
                           runSpacing: 4,
                           children: [
                             if (badge != null)
@@ -426,13 +434,8 @@ class _ProfileCard extends StatelessWidget {
                                           color: Color(0xFF3A3A40))),
                                 ],
                               ),
-                            if (badge != null && membership != null)
-                              Container(width: 1, height: 14, color: _line),
                             if (membership != null)
                               MembershipPlanTag(status: membership!),
-                            if ((badge != null || membership != null) &&
-                                summary.poin != null)
-                              Container(width: 1, height: 14, color: _line),
                             if (summary.poin != null)
                               Row(
                                 mainAxisSize: MainAxisSize.min,

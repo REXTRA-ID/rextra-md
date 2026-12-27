@@ -55,9 +55,9 @@ const _me = FakeReply(200, {
   },
 });
 
-List<Color>? _frameColors(WidgetTester tester) {
-  final box =
-      tester.widget<Container>(find.byKey(const Key('membership-frame')));
+List<Color>? _frameColors(WidgetTester tester,
+    [Key key = const Key('membership-frame')]) {
+  final box = tester.widget<Container>(find.byKey(key));
   final g = (box.decoration as BoxDecoration).gradient as LinearGradient;
   return g.colors;
 }
@@ -74,6 +74,8 @@ void main() {
     expect(find.bySemanticsLabel('Status membership: Starter - FREE TRIAL'),
         findsOneWidget);
     expect(_frameColors(tester), planStyle('Starter').bar);
+    expect(_frameColors(tester, const Key('profile-card-frame')),
+        planStyle('Starter').bar);
   });
 
   testWidgets('kartu profil paket Max memakai bingkai emas', (tester) async {
@@ -86,6 +88,8 @@ void main() {
     });
     expect(find.text('Max'), findsOneWidget);
     expect(_frameColors(tester), planStyle('Max').bar);
+    expect(_frameColors(tester, const Key('profile-card-frame')),
+        planStyle('Max').bar);
   });
 
   testWidgets('membership gagal dimuat: bingkai netral tanpa label paket',
@@ -98,6 +102,8 @@ void main() {
       expect(find.text(p), findsNothing, reason: p);
     }
     expect(_frameColors(tester), isNot(planStyle('Standard').bar));
+    expect(_frameColors(tester, const Key('profile-card-frame')),
+        isNot(planStyle('Standard').bar));
   });
 
   testWidgets('nama, persona dan poin dari server; tanpa data palsu',
