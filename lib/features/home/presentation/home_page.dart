@@ -166,7 +166,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                                     _MenuItem(
                                       label: 'Kenali Diri',
                                       image: '$_art/menu_kenali_diri.png',
-                                      onTap: () => context.go('/kenali'),
+                                      onTap: () => context.push('/kenali'),
                                     ),
                                     _MenuItem(
                                       label: 'Eksplorasi',

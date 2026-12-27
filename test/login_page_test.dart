@@ -4,8 +4,52 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/auth/data/auth_service.dart';
 import 'package:rextra_app/features/auth/presentation/login_page.dart';
+import 'package:rextra_app/features/persona/data/persona_repository.dart';
+import 'package:rextra_app/features/persona/domain/persona_models.dart';
+import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 
 import 'support/fake_adapter.dart';
+
+/// Login yang selalu berhasil tanpa menyentuh server atau penyimpanan.
+class _OkAuth extends AuthService {
+  _OkAuth() : super(dio: fakeDio(FakeAdapter({})));
+  @override
+  Future<void> login({required String email, required String password}) async {}
+}
+
+/// Persona yang sudah tersimpan di server (atau belum, kalau null).
+class _ExistingPersona extends PersonaNotifier {
+  _ExistingPersona(this.type);
+  final PersonaType? type;
+  @override
+  Future<PersonaStatus?> fetchExistingPersona() async => type == null
+      ? null
+      : PersonaStatus(type: type!, completedMissions: 2, totalMissions: 5);
+}
+
+Future<void> _login(WidgetTester tester, PersonaType? existing) async {
+  tester.view.physicalSize = const Size(393, 852);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  Widget page(String t) => Scaffold(body: Text(t));
+  final router = GoRouter(initialLocation: '/login', routes: [
+    GoRoute(path: '/login', builder: (_, __) => LoginPage(auth: _OkAuth())),
+    GoRoute(path: '/home', builder: (_, __) => page('HOME')),
+    GoRoute(path: '/persona/result', builder: (_, __) => page('PERSONA')),
+    GoRoute(path: '/persona/welcome', builder: (_, __) => page('WELCOME')),
+  ]);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      personaProvider.overrideWith((_) => _ExistingPersona(existing)),
+    ],
+    child: MaterialApp.router(routerConfig: router),
+  ));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextFormField).at(0), 'a@b.co');
+  await tester.enterText(find.byType(TextFormField).at(1), 'rahasia123');
+  await tester.tap(find.widgetWithText(ElevatedButton, 'Masuk'));
+  await tester.pumpAndSettle();
+}
 
 Future<FakeAdapter> _pump(WidgetTester tester) async {
   tester.view.physicalSize = const Size(393, 852);
@@ -15,9 +59,11 @@ Future<FakeAdapter> _pump(WidgetTester tester) async {
   final router = GoRouter(initialLocation: '/login', routes: [
     GoRoute(
         path: '/login',
-        builder: (_, __) => LoginPage(auth: AuthService(dio: fakeDio(adapter)))),
+        builder: (_, __) =>
+            LoginPage(auth: AuthService(dio: fakeDio(adapter)))),
     GoRoute(
-        path: '/forgot', builder: (_, __) => const Scaffold(body: Text('FORGOT'))),
+        path: '/forgot',
+        builder: (_, __) => const Scaffold(body: Text('FORGOT'))),
     GoRoute(
         path: '/register',
         builder: (_, __) => const Scaffold(body: Text('REGISTER'))),
@@ -51,5 +97,18 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Daftar Disini'));
     await tester.pumpAndSettle();
     expect(find.text('REGISTER'), findsOneWidget);
+  });
+
+  testWidgets('sudah punya persona: setelah login langsung ke dashboard',
+      (tester) async {
+    await _login(tester, PersonaType.builder);
+    expect(find.text('HOME'), findsOneWidget);
+    expect(find.text('PERSONA'), findsNothing);
+  });
+
+  testWidgets('belum punya persona: setelah login mulai tes persona',
+      (tester) async {
+    await _login(tester, null);
+    expect(find.text('WELCOME'), findsOneWidget);
   });
 }
