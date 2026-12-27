@@ -486,8 +486,18 @@ class _ExplorasiBanner extends StatelessWidget {
                       right: 0,
                       top: 0,
                       bottom: 0,
-                      child: Image.asset('$_art/banner_explorer.png',
-                          fit: BoxFit.fitHeight, excludeFromSemantics: true),
+                      // Tepi kiri ilustrasi dipudarkan agar menyatu
+                      // dengan gradasi banner.
+                      child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (r) => const LinearGradient(
+                          colors: [Colors.transparent, Colors.white],
+                          stops: [0, 0.35],
+                        ).createShader(r),
+                        child: Image.asset('$_art/banner_explorer.png',
+                            fit: BoxFit.fitHeight,
+                            excludeFromSemantics: true),
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(18, 18, 0, 18),

@@ -162,7 +162,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 label: 'Institusi Pendidikan',
                 keyName: 'institution',
                 controller: institutionC,
-                hint: 'Masukkan nama institusi pendidikan anda',
+                hint: 'Masukkan nama kampus atau sekolah',
                 maxLength: 150,
                 validator: (v) =>
                     _required(v, 'Institusi pendidikan wajib diisi'),
