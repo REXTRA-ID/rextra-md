@@ -216,6 +216,71 @@ void main() {
     expect(find.text('Portofolio Masih Kosong'), findsOneWidget);
   });
 
+  // Data lama: ditandai selesai tapi tanggal selesainya masih di depan.
+  Map futureFinished() =>
+      {..._activity(), 'is_finished': true, 'end_date': '2999-02-27'};
+
+  testWidgets('detail: tanggal selesai belum lewat tampil Sedang berjalan',
+      (tester) async {
+    await _pump(
+        tester,
+        {
+          'GET /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': futureFinished()}),
+        },
+        location: '/portofolio/kegiatan/$_actId');
+    expect(find.text('Sedang berjalan'), findsOneWidget);
+    expect(find.text('Sudah selesai'), findsNothing);
+  });
+
+  testWidgets('edit: tanggal selesai belum lewat terpilih Belum; Sudah ditolak',
+      (tester) async {
+    final adapter = await _pump(
+        tester,
+        {
+          'GET /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': futureFinished()}),
+          'PUT /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': _activity()}),
+        },
+        location: '/portofolio/kegiatan/$_actId/edit');
+
+    await tester.tap(find.byKey(const Key('activity-finished-yes')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Simpan'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum lewat, pilih "Belum"'), findsOneWidget);
+    expect(adapter.requests.where((r) => r.method == 'PUT'), isEmpty);
+
+    await tester.tap(find.byKey(const Key('activity-finished-no')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Simpan'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    final i = adapter.requests.indexWhere((r) => r.method == 'PUT');
+    expect((adapter.bodies[i] as Map)['is_finished'], false);
+    expect((adapter.bodies[i] as Map)['end_date'], '2999-02-27');
+  });
+
+  testWidgets('edit: data lama selesai-di-masa-depan dibuka sebagai Belum',
+      (tester) async {
+    final adapter = await _pump(
+        tester,
+        {
+          'GET /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': futureFinished()}),
+          'PUT /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': _activity()}),
+        },
+        location: '/portofolio/kegiatan/$_actId/edit');
+    await tester.ensureVisible(find.text('Simpan'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    final i = adapter.requests.indexWhere((r) => r.method == 'PUT');
+    expect((adapter.bodies[i] as Map)['is_finished'], false);
+  });
+
   testWidgets('edit kegiatan: isian terisi, PUT ke server', (tester) async {
     final adapter = await _pump(
         tester,

@@ -134,7 +134,7 @@ class _DetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = activity;
-    final done = a.isFinished;
+    final done = a.isDone;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(
