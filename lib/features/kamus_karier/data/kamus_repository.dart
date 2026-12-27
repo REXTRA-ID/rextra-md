@@ -60,20 +60,6 @@ class ProfessionSummary {
         planCount: _int(j['plan_count']),
         favoriteCount: _int(j['favorite_count']),
       );
-
-  ProfessionSummary withFavorite(bool favorited) => ProfessionSummary(
-        id: id,
-        slug: slug,
-        name: name,
-        imageUrl: imageUrl,
-        mainCategoryName: mainCategoryName,
-        subCategoryName: subCategoryName,
-        isFavorited: favorited,
-        planCount: planCount,
-        favoriteCount: (favoriteCount +
-                (favorited == isFavorited ? 0 : (favorited ? 1 : -1)))
-            .clamp(0, 1 << 31),
-      );
 }
 
 class ProfessionPage {

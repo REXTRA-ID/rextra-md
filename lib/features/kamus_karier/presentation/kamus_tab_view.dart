@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -36,7 +35,6 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
   bool _loadingMore = false;
   String? _error;
   int _request = 0;
-  final Set<int> _liking = {};
 
   /// Hasil `riasec-profile`: null selama dimuat atau saat gagal (banner
   /// disembunyikan); `(code: null)` berarti belum ikut Tes Profil Karier.
@@ -149,37 +147,6 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
     if (id == _categoryId) return;
     setState(() => _categoryId = id);
     _reload();
-  }
-
-  void _replace(ProfessionSummary item) => setState(() {
-        _items = [
-          for (final i in _items) i.id == item.id ? item : i,
-        ];
-      });
-
-  /// Suka langsung tampil, lalu dikirim ke server; kalau gagal dikembalikan.
-  /// Daftar tidak dimuat ulang supaya posisi gulir tetap.
-  Future<void> _toggleLike(ProfessionSummary before) async {
-    if (_liking.contains(before.id)) return;
-    final next = !before.isFavorited;
-    HapticFeedback.selectionClick();
-    _liking.add(before.id);
-    _replace(before.withFavorite(next));
-    try {
-      await _repo.setFavorite(before.id, next);
-    } on Object catch (e) {
-      if (!mounted) return;
-      _replace(before);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-              e is KamusException ? e.message : 'Gagal menyimpan. Coba lagi.'),
-        ));
-    } finally {
-      _liking.remove(before.id);
-    }
   }
 
   @override
@@ -371,7 +338,6 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
           itemBuilder: (_, i) => _ProfessionCard(
             item: _items[i],
             onTap: () => context.push('/kamus-karier/${_items[i].slug}'),
-            onLike: () => _toggleLike(_items[i]),
           ),
         ),
       ),
@@ -496,180 +462,90 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-/// Komponen "Card Profesi": foto, nama, label kategori, tombol Lihat
-/// Profesi, dan suka. Angka rencana/suka tetap tampil (RFS Kamus Karier).
 class _ProfessionCard extends StatelessWidget {
-  const _ProfessionCard(
-      {required this.item, required this.onTap, required this.onLike});
+  const _ProfessionCard({required this.item, required this.onTap});
 
   final ProfessionSummary item;
   final VoidCallback onTap;
-  final VoidCallback onLike;
 
   @override
   Widget build(BuildContext context) {
     final category = item.mainCategoryName.isNotEmpty
         ? item.mainCategoryName
         : item.subCategoryName;
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
+    // Seperti desain, angka ada di kanan; di layar sempit pindah ke bawah
+    // kategori supaya nama profesi tetap punya ruang.
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final counts = Row(mainAxisSize: MainAxisSize.min, children: [
+      PlanCount(count: item.planCount),
+      const SizedBox(width: 10),
+      LikeCount(count: item.favoriteCount, liked: item.isFavorited),
+    ]);
+    return Semantics(
+      button: true,
+      label: '${item.name}, $category, ${planCountLabel(item.planCount)}, '
+          '${likeCountLabel(item.favoriteCount)}',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE9EDF5)),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x14102A5C),
-                  blurRadius: 16,
-                  offset: Offset(0, 4)),
-            ],
-            color: Colors.white,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  width: 92,
-                  height: 92,
-                  child: ProfessionImage(
-                      imageUrl: item.imageUrl, category: category),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Ink(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: const [
+                BoxShadow(
+                    color: Color(0x14102A5C),
+                    blurRadius: 16,
+                    offset: Offset(0, 4)),
+              ],
+              color: Colors.white,
+            ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 84,
+                    height: 76,
+                    child: ProfessionImage(
+                        imageUrl: item.imageUrl, category: category),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(
-                      container: true,
-                      label: '${item.name}, $category, '
-                          '${planCountLabel(item.planCount)}, '
-                          '${likeCountLabel(item.favoriteCount)}',
-                      excludeSemantics: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(item.name,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: kamusPoppins.copyWith(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.3)),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              if (category.isNotEmpty)
-                                Flexible(child: _CategoryTag(category)),
-                              const SizedBox(width: 8),
-                              PlanCount(count: item.planCount, size: 13),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: SizedBox(
-                                height: 32,
-                                child: FilledButton(
-                                  onPressed: onTap,
-                                  style: FilledButton.styleFrom(
-                                    // Tema aplikasi memberi FilledButton
-                                    // lebar minimum tak terbatas.
-                                    minimumSize: const Size(0, 32),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    backgroundColor: AuthColors.blue,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 14),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8)),
-                                    textStyle: kamusPoppins.copyWith(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600),
-                                  ),
-                                  child: const Text('Lihat Profesi'),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Semantics(
-                          container: true,
-                          button: true,
-                          toggled: item.isFavorited,
-                          label:
-                              '${item.isFavorited ? 'Batal menyukai' : 'Sukai'}'
-                              ' ${item.name}, '
-                              '${likeCountLabel(item.favoriteCount)}',
-                          excludeSemantics: true,
-                          child: InkWell(
-                            onTap: onLike,
-                            borderRadius: BorderRadius.circular(20),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                  minHeight: 44, minWidth: 44),
-                              child: Center(
-                                widthFactor: 1,
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 6),
-                                  child: LikeCount(
-                                      count: item.favoriteCount,
-                                      liked: item.isFavorited,
-                                      size: 13),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: kamusPoppins.copyWith(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              height: 1.3)),
+                      const SizedBox(height: 4),
+                      Text(category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: kamusPoppins.copyWith(
+                              fontSize: 13, color: AuthColors.body)),
+                      if (narrow) ...[
+                        const SizedBox(height: 6),
+                        counts,
                       ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                if (!narrow) ...[const SizedBox(width: 8), counts],
+              ],
+            ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CategoryTag extends StatelessWidget {
-  const _CategoryTag(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AuthColors.blue,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: kamusPoppins.copyWith(
-              color: Colors.white,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600)),
     );
   }
 }

@@ -220,41 +220,6 @@ void main() {
     expect(find.text('Ketikkan nama profesi digital'), findsOneWidget);
   });
 
-  testWidgets('tombol Lihat Profesi membuka detail', (tester) async {
-    await _pump(tester, {});
-    await tester.tap(find.text('Lihat Profesi').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Tentang Profesi'), findsOneWidget);
-  });
-
-  testWidgets('suka dari daftar: angka naik dan permintaan terkirim',
-      (tester) async {
-    final a = await _pump(tester, {
-      'POST /jelajah-profesi/favorites':
-          const FakeReply(200, {'success': true}),
-    });
-    await tester
-        .tap(find.bySemanticsLabel('Sukai Backend Engineer, 0 orang menyukai'));
-    await tester.pumpAndSettle();
-    expect(a.bodies.last, {'profession_id': 4});
-    expect(
-        find.bySemanticsLabel(
-            'Batal menyukai Backend Engineer, 1 orang menyukai'),
-        findsOneWidget);
-  });
-
-  testWidgets('suka dari daftar gagal: kembali dan ada pesan', (tester) async {
-    await _pump(tester, {
-      'POST /jelajah-profesi/favorites': const FakeReply(500, {}),
-    });
-    await tester
-        .tap(find.bySemanticsLabel('Sukai Backend Engineer, 0 orang menyukai'));
-    await tester.pumpAndSettle();
-    expect(find.text('Gagal menyukai profesi. Coba lagi.'), findsOneWidget);
-    expect(find.bySemanticsLabel('Sukai Backend Engineer, 0 orang menyukai'),
-        findsOneWidget);
-  });
-
   testWidgets('Tentang Profesi panjang bisa dibuka dan ditutup',
       (tester) async {
     await _pump(
@@ -271,22 +236,8 @@ void main() {
   testWidgets('daftar dan detail muat di layar 320', (tester) async {
     await _pump(tester, {}, width: 320, height: 640);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Lihat Profesi').first);
+    await tester.tap(find.text('Backend Engineer'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('kartu tetap tampil dengan tema tombol aplikasi (lebar penuh)',
-      (tester) async {
-    // main.dart memberi FilledButton minimumSize lebar tak terbatas.
-    final theme = ThemeData(
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-            minimumSize: const Size(double.infinity, 52)),
-      ),
-    );
-    await _pump(tester, {}, theme: theme);
-    expect(tester.takeException(), isNull);
-    expect(find.text('Lihat Profesi'), findsWidgets);
   });
 }
