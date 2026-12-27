@@ -1,0 +1,28 @@
+import 'package:go_router/go_router.dart';
+
+import 'activity_detail_page.dart';
+import 'activity_form_page.dart';
+import 'add_semester_page.dart';
+import 'semester_detail_page.dart';
+
+/// Rute fitur Portofolio. Daftar semesternya ada di tab Portofolio Beranda.
+final portfolioRoutes = <RouteBase>[
+  GoRoute(
+      path: '/portofolio/tambah', builder: (_, __) => const AddSemesterPage()),
+  GoRoute(
+    path: '/portofolio/semester/:id',
+    builder: (_, s) => SemesterDetailPage(semesterId: s.pathParameters['id']!),
+  ),
+  GoRoute(
+    path: '/portofolio/semester/:id/kegiatan/baru',
+    builder: (_, s) => ActivityFormPage(semesterId: s.pathParameters['id']),
+  ),
+  GoRoute(
+    path: '/portofolio/kegiatan/:id',
+    builder: (_, s) => ActivityDetailPage(activityId: s.pathParameters['id']!),
+  ),
+  GoRoute(
+    path: '/portofolio/kegiatan/:id/edit',
+    builder: (_, s) => ActivityFormPage(activityId: s.pathParameters['id']),
+  ),
+];

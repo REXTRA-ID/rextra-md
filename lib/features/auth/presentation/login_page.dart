@@ -1,13 +1,16 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/data/auth_service.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
+import 'widgets/auth_kit.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.auth});
+
+  /// Untuk tes; tanpa ini memakai [AuthService] biasa.
+  final AuthService? auth;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -21,7 +24,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool showPass = false;
   bool loading = false;
 
-  final _auth = AuthService();
+  late final AuthService _auth = widget.auth ?? AuthService();
 
   @override
   void dispose() {
@@ -54,261 +57,163 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (!mounted) return;
       await _goAfterLogin();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal masuk: $e')),
-      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', ''))));
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
-  InputDecoration _inputDecoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      filled: true,
-      fillColor: const Color(0xFFF1F3F6),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide.none,
-      ),
-    );
+  Future<void> _google() async {
+    setState(() => loading = true);
+    try {
+      await _auth.loginWithGoogle();
+      if (!mounted) return;
+      await _goAfterLogin();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Masuk dengan Google gagal: $e')));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    const linkStyle = TextStyle(
+        fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w700);
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () => popOrGo(context, '/onboarding'),
-        ),
-        title: Image.asset(
-          'assets/images/rextra.png',
-          height: 26,
-        ),
+      appBar: AuthAppBar(
+        title: 'Masuk Akun',
+        onBack: () => popOrGo(context, '/onboarding'),
       ),
       body: SafeArea(
+        top: false,
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             children: [
-              const SizedBox(height: 6),
-
-              /// Mascot
               Center(
-                child: Image.asset(
-                  'assets/images/login.png', // welcome mascot
-                  height: 180,
-                ),
+                child: Image.asset('assets/images/logo_icon.png',
+                    height: 88, excludeFromSemantics: true),
               ),
-
-              const SizedBox(height: 24),
-
-              /// Title
-              const Text(
-                'Masuk Akun',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              const Text(
-                'Hi Sobat Rexi, Senang bertemu lagi!\n'
-                'Yuk, jelajahi REXTRA dengan masuk ke akunmu!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  height: 1.5,
-                ),
-              ),
-
-              const SizedBox(height: 32),
-
-              /// Email
-              const Text(
-                'Alamat Email',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 8),
-
+              const SizedBox(height: 20),
+              const Text('Senang bertemu lagi, Sobat REXTRA!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AuthColors.ink)),
+              const SizedBox(height: 6),
+              const Text('Masuk untuk melanjutkan persiapan karier digitalmu.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      height: 1.5,
+                      color: AuthColors.body)),
+              const SizedBox(height: 28),
+              const AuthLabel('Alamat Email'),
               TextFormField(
                 controller: emailC,
+                enabled: !loading,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                validator: (v) =>
-                    (v == null || v.isEmpty) ? 'Email wajib diisi' : null,
-                decoration: _inputDecoration('Masukkan alamat email anda'),
+                style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Email wajib diisi'
+                    : null,
+                decoration: authInputDecoration('Masukkan alamat email anda'),
               ),
-
-              const SizedBox(height: 20),
-
-              /// Password
-              const Text(
-                'Kata Sandi',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 8),
-
+              const SizedBox(height: 18),
+              const AuthLabel('Kata Sandi'),
               TextFormField(
                 controller: passC,
+                enabled: !loading,
                 obscureText: !showPass,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => loading ? null : _submit(),
+                style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
                 validator: (v) =>
                     (v == null || v.isEmpty) ? 'Kata sandi wajib diisi' : null,
-                decoration:
-                    _inputDecoration('Masukkan kata sandi anda').copyWith(
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      showPass ? Icons.visibility_off : Icons.visibility,
-                    ),
-                    onPressed: () => setState(() => showPass = !showPass),
-                  ),
+                decoration: authInputDecoration(
+                  'Masukkan kata sandi anda',
+                  suffixIcon: passwordToggle(
+                      visible: showPass,
+                      onPressed: () => setState(() => showPass = !showPass)),
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              /// Forgot password
               Align(
-                alignment: Alignment.centerLeft,
-                child: Text.rich(
-                  TextSpan(
-                    text: 'Lupa kata sandi? klik ',
-                    style: const TextStyle(fontSize: 14),
-                    children: [
-                      TextSpan(
-                        text: 'Lupa Kata Sandi',
-                        style: const TextStyle(
-                          color: Color(0xFF1E4ED8),
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.underline,
-                        ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () => context.go('/forgot'),
-                      ),
-                    ],
-                  ),
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: loading ? null : () => context.go('/forgot'),
+                  style: TextButton.styleFrom(
+                      foregroundColor: AuthColors.blue,
+                      textStyle: linkStyle.copyWith(fontSize: 13),
+                      padding: const EdgeInsets.symmetric(horizontal: 4)),
+                  child: const Text('Lupa Kata Sandi?'),
                 ),
               ),
-
-              const SizedBox(height: 24),
-
-              /// Login button
-              SizedBox(
-                height: 54,
-                child: ElevatedButton(
-                  onPressed: loading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E4ED8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                  child: loading
-                      ? const CircularProgressIndicator(
-                          color: Colors.white,
-                        )
-                      : const Text(
-                          'Masuk',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              /// Divider
-              Row(
-                children: const [
-                  Expanded(child: Divider()),
+              const SizedBox(height: 8),
+              AuthPrimaryButton(
+                  label: 'Masuk', loading: loading, onPressed: _submit),
+              const SizedBox(height: 22),
+              const Row(
+                children: [
+                  Expanded(child: Divider(color: AuthColors.line)),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: Text('Atau masuk dengan'),
+                    child: Text('atau',
+                        style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            color: AuthColors.hint)),
                   ),
-                  Expanded(child: Divider()),
+                  Expanded(child: Divider(color: AuthColors.line)),
                 ],
               ),
-
-              const SizedBox(height: 20),
-
-              /// Google button
+              const SizedBox(height: 18),
               SizedBox(
-                height: 54,
-                child: FilledButton(
-                  onPressed: () async {
-                    setState(() => loading = true);
-                    try {
-                      await _auth.loginWithGoogle();
-                      if (!mounted) return;
-                      await _goAfterLogin();
-                    } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Login Google gagal: $e')),
-                      );
-                    } finally {
-                      if (mounted) setState(() => loading = false);
-                    }
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFDDE7FF),
-                    foregroundColor: const Color(0xFF1E4ED8),
+                height: 48,
+                child: OutlinedButton(
+                  onPressed: loading ? null : _google,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AuthColors.ink,
+                    side: const BorderSide(color: AuthColors.line),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                        borderRadius: BorderRadius.circular(10)),
+                    textStyle: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600),
                   ),
-                  child: const Text(
-                    'Google',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
+                  child: const Text('Masuk dengan Google'),
                 ),
               ),
-
-              const SizedBox(height: 28),
-
-              /// Register link
-              Center(
-                child: Text.rich(
-                  TextSpan(
-                    text: 'Belum punya akun? klik ',
-                    style: const TextStyle(fontSize: 14),
-                    children: [
-                      TextSpan(
-                        text: 'Daftar Akun',
-                        style: const TextStyle(
-                          color: Color(0xFF1E4ED8),
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.underline,
-                        ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () => context.push('/register'),
-                      ),
-                    ],
+              const SizedBox(height: 20),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text('Belum punya akun?',
+                      style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 14,
+                          color: AuthColors.ink)),
+                  TextButton(
+                    onPressed: loading ? null : () => context.push('/register'),
+                    style: TextButton.styleFrom(
+                        foregroundColor: AuthColors.blue,
+                        textStyle: linkStyle,
+                        padding: const EdgeInsets.symmetric(horizontal: 4)),
+                    child: const Text('Daftar Disini'),
                   ),
-                ),
+                ],
               ),
             ],
           ),

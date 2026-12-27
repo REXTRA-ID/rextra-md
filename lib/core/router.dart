@@ -3,7 +3,10 @@ import 'package:rextra_app/features/persona/presentation/persona_info_page.dart'
 import 'package:rextra_app/features/persona/presentation/persona_intro_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_quistionarre_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_result_page.dart';
-import 'package:rextra_app/features/persona/presentation/persona_reveal_page.dart';
+import 'package:rextra_app/features/persona/presentation/persona_outcome_page.dart';
+import 'package:rextra_app/features/rencana_karier/presentation/rencana_karier_routes.dart';
+import 'package:rextra_app/features/portfolio/presentation/portfolio_routes.dart';
+import 'package:rextra_app/features/rewards/presentation/rewards_routes.dart';
 import 'package:rextra_app/features/persona/presentation/persona_welcome_page.dart';
 
 // AUTH
@@ -22,9 +25,21 @@ import 'package:rextra_app/features/home/presentation/home_page.dart';
 // PERSONA (Flow 2)
 
 // KENALI DIRI
+import '../features/kenalidiri/presentation/kenalidiri_home_page.dart';
 import '../features/kenalidiri/presentation/kenalidiri_pages.dart';
-import '../features/kenalidiri/presentation/hasil_kenalidiri_page.dart';
 import '../features/kenalidiri/presentation/kenalidiri_history_page.dart';
+import '../features/kenalidiri/presentation/fit_check_result_page.dart';
+import '../features/kenalidiri/presentation/ikigai_test_page.dart';
+import '../features/kenalidiri/presentation/personality_result_page.dart';
+import '../features/kenalidiri/presentation/profession_picker_page.dart';
+import '../features/kenalidiri/presentation/recommendation_result_page.dart';
+import '../features/kenalidiri/presentation/riasec_test_page.dart';
+
+// JEJAK STUDI
+import '../features/jejakstudi/presentation/education_detail_page.dart';
+import '../features/jejakstudi/presentation/education_form_pages.dart';
+import '../features/jejakstudi/presentation/jejak_studi_home_page.dart';
+import '../features/jejakstudi/presentation/jejak_studi_success_page.dart';
 
 // Halaman yang tidak boleh diakses lagi kalau sesi login masih aktif —
 // mencegah user "kembali" ke sini lewat tombol back browser setelah login.
@@ -176,8 +191,11 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/persona/reveal',
-      builder: (_, __) => const PersonaRevealPage(),
+      builder: (_, __) => const PersonaOutcomePage(),
     ),
+    ...rencanaKarierRoutes,
+    ...portfolioRoutes,
+    ...rewardsRoutes,
     GoRoute(
       path: '/persona/result',
       builder: (_, __) => const PersonaResultPage(),
@@ -192,7 +210,9 @@ final router = GoRouter(
     ),
 
     // --- Kenali Diri
-    GoRoute(path: '/kenali', builder: (_, __) => const KenaliDiriInfoPage()),
+    GoRoute(path: '/kenali', builder: (_, __) => const KenaliDiriHomePage()),
+    GoRoute(
+        path: '/kenali/info', builder: (_, __) => const KenaliDiriInfoPage()),
     GoRoute(
         path: '/kenali/riasec-intro',
         builder: (_, __) => const RiasecIntroPage()),
@@ -200,16 +220,56 @@ final router = GoRouter(
         path: '/kenali/ikigai-intro',
         builder: (_, __) => const IkigaiIntroPage()),
     GoRoute(
-        path: '/kenali/riasec-test',
-        builder: (_, __) => const RiasecTestPage()),
-    GoRoute(
-        path: '/kenali/ikigai-test',
-        builder: (_, __) => const IkigaiTestPage()),
-    GoRoute(
-        path: '/kenali/result',
-        builder: (_, __) => const HasilKenaliDiriPage()),
-    GoRoute(
         path: '/kenali/history',
         builder: (_, __) => const KenaliDiriHistoryPage()),
+    GoRoute(
+        path: '/kenali/fit-check/pick',
+        builder: (_, __) => const ProfessionPickerPage()),
+    GoRoute(
+        path: '/kenali/riasec/:token',
+        builder: (_, s) => RiasecTestPage(token: s.pathParameters['token']!)),
+    GoRoute(
+        path: '/kenali/result/personality/:token',
+        builder: (_, s) =>
+            PersonalityResultPage(token: s.pathParameters['token']!)),
+    GoRoute(
+        path: '/kenali/result/fit-check/:token',
+        builder: (_, s) =>
+            FitCheckResultPage(token: s.pathParameters['token']!)),
+    GoRoute(
+        path: '/kenali/ikigai/:token',
+        builder: (_, s) => IkigaiTestPage(token: s.pathParameters['token']!)),
+    GoRoute(
+        path: '/kenali/result/recommendation/:token',
+        builder: (_, s) =>
+            RecommendationResultPage(token: s.pathParameters['token']!)),
+
+    // --- Jejak Studi (Figma TF4)
+    GoRoute(
+        path: '/jejak-studi', builder: (_, __) => const JejakStudiHomePage()),
+    GoRoute(
+      path: '/jejak-studi/ditempuh',
+      builder: (_, s) =>
+          OngoingEducationFormPage(editId: s.uri.queryParameters['id']),
+    ),
+    GoRoute(
+      path: '/jejak-studi/selesai',
+      builder: (_, s) => CompletedEducationFormPage(
+        editId: s.uri.queryParameters['id'],
+        fromOngoingId: s.uri.queryParameters['dari'],
+      ),
+    ),
+    GoRoute(
+      path: '/jejak-studi/detail/:id',
+      builder: (_, s) => EducationDetailPage(id: s.pathParameters['id']!),
+    ),
+    GoRoute(
+        path: '/jejak-studi/riwayat',
+        builder: (_, __) => const EducationHistoryPage()),
+    GoRoute(
+      path: '/jejak-studi/berhasil',
+      builder: (_, s) => JejakStudiSuccessPage(
+          deleted: s.uri.queryParameters['aksi'] == 'hapus'),
+    ),
   ],
 );

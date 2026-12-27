@@ -1,252 +1,516 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../auth/data/auth_service.dart';
+
+import '../data/home_repository.dart';
+import '../../portfolio/presentation/portfolio_tab_view.dart';
+import '../../persona/domain/persona_models.dart';
+import '../../persona/presentation/providers/persona_provider.dart';
 import 'profile_tab_view.dart';
 
-class HomePage extends StatefulWidget {
+const _blue = Color(0xFF0057FF);
+const _ink = Color(0xFF1B1B1F);
+const _muted = Color(0xFF6B6B74);
+const _line = Color(0xFFE4E7EE);
+const _art = 'assets/images/design2025';
+
+/// Bayangan lembut yang dipakai bersama kartu-kartu Beranda.
+const _softShadow = [
+  BoxShadow(color: Color(0x14102A5C), blurRadius: 18, offset: Offset(0, 6)),
+];
+
+/// Beranda sesuai desain REXTRA NEW 2025. Nama, persona dan poin berasal
+/// dari server; pencarian, Eksplorasi, Kalender, Hadiah, banner dan
+/// Kegiatan Terkini sudah tampil tetapi fiturnya belum ada, jadi semuanya
+/// memberi tahu "segera hadir" dan tidak menampilkan data contoh.
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key, this.initialTab = 0});
 
   final int initialTab;
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> {
   late int navIndex = widget.initialTab;
-  String _userName = '';
+  HomeSummary _summary = const HomeSummary();
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadMe();
+    _load();
+    if (ref.read(personaProvider).finalPersona == null) {
+      ref.read(personaProvider.notifier).fetchExistingPersona();
+    }
   }
 
-  Future<void> _loadMe() async {
-    try {
-      final res = await AuthService().me();
-      final data = res['data'];
-      if (data is Map<String, dynamic>) {
-        final personalInfo = data['personal_info'] as Map<String, dynamic>?;
-        final name = personalInfo?['username'] as String?;
-        if (name != null && name.isNotEmpty && mounted) {
-          setState(() => _userName = name);
-        }
-      }
-    } catch (_) {
-      // biarkan kosong, banner akan pakai fallback
-    }
+  Future<void> _load() async {
+    final summary = await ref.read(homeRepositoryProvider).load();
+    if (!mounted) return;
+    setState(() {
+      _summary = summary;
+      _loading = false;
+    });
+  }
+
+  void _comingSoon(String feature) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('$feature segera hadir. Nantikan, ya!'),
+      ));
   }
 
   @override
   Widget build(BuildContext context) {
+    final persona = ref.watch(personaProvider).finalPersona;
     return Scaffold(
       backgroundColor: Colors.white,
-
       appBar: AppBar(
-        leadingWidth: 0, // tanpa leading
         automaticallyImplyLeading: false,
-        title: Image.asset('assets/images/rextra.png', height: 24),
-        centerTitle: true,
-        elevation: 0,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        actions: [
-          // ikon notifikasi kecil dummy
+        elevation: 0,
+        titleSpacing: 16,
+        title: Semantics(
+          label: 'REXTRA',
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset('assets/images/logo_icon.png',
+                  height: 24, excludeFromSemantics: true),
+              const SizedBox(width: 6),
+              Image.asset('assets/images/rextra.png',
+                  height: 18, excludeFromSemantics: true),
+            ],
+          ),
+        ),
+        actions: const [
+          // Notifikasi belum ada fiturnya: ikon saja, tidak bisa diketuk.
           Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: IconButton(
-              onPressed: () {},
-              icon: const Icon(Icons.notifications_none_rounded,
-                  color: Color(0xFF102542)),
+            padding: EdgeInsets.only(right: 18),
+            child: ExcludeSemantics(
+              child: Icon(Icons.notifications_rounded,
+                  color: Color(0xFFC4C4CC), size: 26),
             ),
           ),
         ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: Color(0xFFE6E8EC)),
+        ),
       ),
-
       body: navIndex == 4
           ? const ProfileTabView()
-          : ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                // ===== TOP PROFILE BANNER =====
-                _ProfileBanner(
-                  name: _userName,
-                  onTapCta: () => context.go('/kenali'),
-                ),
-
-                const SizedBox(height: 16),
-
-                // ===== HORIZ SCROLLER CARD (placeholder) =====
-                SizedBox(
-                  height: 140,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: 5,
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (context, i) => Container(
-                      width: 180,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F4F9),
-                        borderRadius: BorderRadius.circular(14),
+          : navIndex == 1
+              ? const PortfolioTabView()
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.only(top: 20, bottom: 28),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _SearchBar(
+                            onTap: () => _comingSoon('Pencarian kegiatan')),
                       ),
-                    ),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _ProfileCard(
+                          summary: _summary,
+                          persona: persona,
+                          loading: _loading,
+                          onTap: () => setState(() => navIndex = 4),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          children: [
+                            _MenuItem(
+                              label: 'Kenali Diri',
+                              image: '$_art/menu_kenali_diri.png',
+                              onTap: () => context.go('/kenali'),
+                            ),
+                            _MenuItem(
+                              label: 'Eksplorasi',
+                              image: '$_art/menu_eksplorasi.png',
+                              onTap: () => _comingSoon('Eksplorasi'),
+                            ),
+                            _MenuItem(
+                              label: 'Kalender',
+                              image: '$_art/menu_kalender.png',
+                              onTap: () => _comingSoon('Kalender'),
+                            ),
+                            _MenuItem(
+                              label: 'Hadiah',
+                              image: '$_art/menu_hadiah.png',
+                              onTap: () => context.push('/hadiah'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _ExplorasiBanner(
+                            onTap: () => _comingSoon('REXTRA Eksplorasi')),
+                      ),
+                      const SizedBox(height: 28),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Text('Kegiatan Terkini',
+                            style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: _ink)),
+                      ),
+                      const SizedBox(height: 4),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                            'Magang, lomba, dan pelatihan dari mitra REXTRA '
+                            'akan muncul di sini.',
+                            style: TextStyle(
+                                fontSize: 13, height: 1.4, color: _muted)),
+                      ),
+                      const SizedBox(height: 12),
+                      const _UpcomingActivities(),
+                    ],
                   ),
                 ),
+      bottomNavigationBar: HomeNavBar(
+        key: const Key('home-navbar'),
+        selectedIndex: navIndex,
+        onSelected: (i) => setState(() => navIndex = i),
+      ),
+    );
+  }
+}
 
-                const SizedBox(height: 24),
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.onTap});
+  final VoidCallback onTap;
 
-                // CTA besar – Mulai Kenali Diri
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                  child: ElevatedButton(
-                    onPressed: () => context.go('/kenali'),
-                    child: const Text('Mulai Kenali Diri'),
-                  ),
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Cari kegiatan',
+      excludeSemantics: true,
+      child: Material(
+        key: const Key('home-search'),
+        color: const Color(0xFFF6F8FB),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: _line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: const SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                SizedBox(width: 14),
+                Icon(Icons.search_rounded, color: _ink, size: 22),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('Ketikkan nama kegiatan disini',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: _muted)),
                 ),
               ],
             ),
-
-      // ===== BOTTOM NAV (dummy) =====
-      bottomNavigationBar: SafeArea(
-        child: NavigationBar(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
-          selectedIndex: navIndex,
-          onDestinationSelected: (i) {
-            setState(() => navIndex = i);
-            // untuk saat ini belum ada tab lain → stay di satu halaman
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Beranda',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.work_outline_rounded),
-              selectedIcon: Icon(Icons.work_rounded),
-              label: 'Portofolio',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.search_rounded),
-              selectedIcon: Icon(Icons.search_rounded),
-              label: 'Cari',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.event_note_outlined),
-              selectedIcon: Icon(Icons.event_note_rounded),
-              label: 'Kegiatan',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profil',
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// ======= WIDGET: Banner profil paling atas =======
-class _ProfileBanner extends StatelessWidget {
-  const _ProfileBanner({required this.name, required this.onTapCta});
+/// Label dan ikon tiap persona di kartu profil.
+({String label, IconData icon, Color color}) _personaBadge(PersonaType t) =>
+    switch (t) {
+      PersonaType.pathfinder => (
+          label: 'Pathfinder',
+          icon: Icons.explore_rounded,
+          color: const Color(0xFF0B8F6A),
+        ),
+      PersonaType.builder => (
+          label: 'Builder',
+          icon: Icons.construction_rounded,
+          color: const Color(0xFFE0730B),
+        ),
+      PersonaType.achiever => (
+          label: 'Achiever',
+          icon: Icons.emoji_events_rounded,
+          color: const Color(0xFFC9A100),
+        ),
+    };
 
-  final String name;
-  final VoidCallback onTapCta;
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({
+    required this.summary,
+    required this.persona,
+    required this.loading,
+    required this.onTap,
+  });
+  final HomeSummary summary;
+  final PersonaType? persona;
+  final bool loading;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 393 / 129, // ukuran header yang kamu kirim
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // background gambar
-          Image.asset(
-            'assets/images/bgprofil.png',
-            fit: BoxFit.cover,
-          ),
-
-          // konten profil di atas background
-          Positioned.fill(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: Row(
-                  children: [
-                    // avatar dummy
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: Colors.white,
-                      ),
-                      child: const Icon(Icons.person, color: Color(0xFF102542)),
+    final name = summary.name ?? (loading ? '' : 'Sobat Rextra');
+    final badge = persona == null ? null : _personaBadge(persona!);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: _softShadow,
+      ),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: _line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFE3EEFF), Color(0xFFD3F5F8)],
                     ),
-                    const SizedBox(width: 10),
-                    // nama + poin
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name.isNotEmpty ? name : 'Sobat Rextra',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.person_rounded,
+                      color: Color(0xFF4F74B8), size: 30),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
                               fontSize: 16,
-                              height: 1.1,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(.2),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: const [
-                                Icon(Icons.stars_rounded,
-                                    size: 16, color: Colors.yellow),
-                                SizedBox(width: 4),
-                                Text(
-                                  '1000',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                              fontWeight: FontWeight.w700,
+                              color: _ink)),
+                      if (badge != null || summary.poin != null) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            if (badge != null)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(badge.icon,
+                                      size: 16, color: badge.color),
+                                  const SizedBox(width: 4),
+                                  Text(badge.label,
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF3A3A40))),
+                                ],
+                              ),
+                            if (badge != null && summary.poin != null)
+                              Container(width: 1, height: 14, color: _line),
+                            if (summary.poin != null)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset('assets/images/rextra_koin.png',
+                                      width: 16,
+                                      height: 16,
+                                      excludeFromSemantics: true),
+                                  const SizedBox(width: 4),
+                                  Text('${summary.poin} poin',
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF3A3A40))),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: _ink, size: 26),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuItem extends StatelessWidget {
+  const _MenuItem(
+      {required this.label, required this.image, required this.onTap});
+  final String label;
+  final String image;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              children: [
+                DecoratedBox(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: _softShadow,
+                  ),
+                  child: Image.asset(image,
+                      width: 62, height: 62, excludeFromSemantics: true),
+                ),
+                const SizedBox(height: 8),
+                Text(label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: _ink)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExplorasiBanner extends StatelessWidget {
+  const _ExplorasiBanner({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'REXTRA Eksplorasi, rekomendasi karier bidang digital. '
+          'Segera hadir',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x33004A9F), blurRadius: 20, offset: Offset(0, 8)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Material(
+            child: Ink(
+              height: 140,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0B6FC6), Color(0xFF004A8F)],
+                ),
+              ),
+              child: InkWell(
+                onTap: onTap,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      // Tepi kiri ilustrasi dipudarkan agar menyatu
+                      // dengan gradasi banner.
+                      child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (r) => const LinearGradient(
+                          colors: [Colors.transparent, Colors.white],
+                          stops: [0, 0.35],
+                        ).createShader(r),
+                        child: Image.asset('$_art/banner_explorer.png',
+                            fit: BoxFit.fitHeight, excludeFromSemantics: true),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    // badge FREE kecil
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'FREE',
-                        style: TextStyle(
-                          color: Color(0xFF2E6BFF),
-                          fontWeight: FontWeight.w800,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 18, 0, 18),
+                      child: FractionallySizedBox(
+                        widthFactor: 0.66,
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text('REXTRA EKSPLORASI',
+                                maxLines: 1,
+                                style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.3,
+                                    color: Colors.white)),
+                            const SizedBox(height: 6),
+                            const Text(
+                                'Rekomendasi karier bidang digital yang '
+                                'cocok untukmu.',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    height: 1.35,
+                                    color: Color(0xFFE3F0FF))),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFF8A1F),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text('SEGERA HADIR',
+                                  style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.4,
+                                      color: Colors.white)),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -255,29 +519,246 @@ class _ProfileBanner extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
 
-          // tombol kecil (opsional) di bawah banner menuju Kenali Diri
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 8,
-            child: SizedBox(
-              height: 36,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(36),
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                ),
-                onPressed: onTapCta,
-                child: const Text(
-                  'Yuk, mulai Kenali Diri',
-                  style: TextStyle(fontSize: 14),
-                ),
+/// Kerangka kartu kegiatan: menunjukkan bentuk Kegiatan Terkini tanpa
+/// mengarang acara. Diganti data nyata saat fitur kegiatan siap.
+class _UpcomingActivities extends StatelessWidget {
+  const _UpcomingActivities();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 196,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: 2,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (_, i) => _ActivityPlaceholder(first: i == 0),
+      ),
+    );
+  }
+}
+
+class _ActivityPlaceholder extends StatelessWidget {
+  const _ActivityPlaceholder({required this.first});
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w, double h) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDF0F5),
+            borderRadius: BorderRadius.circular(6),
+          ),
+        );
+    return Container(
+      width: 260,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _line),
+        boxShadow: _softShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 108,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFE6F0FF), Color(0xFFDDF7F9)],
               ),
+            ),
+            child: Stack(
+              children: [
+                const Center(
+                  child: Icon(Icons.event_available_rounded,
+                      size: 40, color: Color(0xFF8DB3E8)),
+                ),
+                if (first)
+                  Positioned(
+                    left: 10,
+                    top: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _blue,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text('Segera hadir',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                bar(96, 10),
+                const SizedBox(height: 10),
+                bar(196, 14),
+                const SizedBox(height: 8),
+                bar(140, 14),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+typedef _NavItem = ({IconData icon, IconData activeIcon, String label});
+
+const List<_NavItem> _navItems = [
+  (icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Beranda'),
+  (
+    icon: Icons.folder_outlined,
+    activeIcon: Icons.folder_rounded,
+    label: 'Portofolio'
+  ),
+  (icon: Icons.search_rounded, activeIcon: Icons.search_rounded, label: 'Cari'),
+  (
+    icon: Icons.insights_outlined,
+    activeIcon: Icons.insights_rounded,
+    label: 'Kegiatan'
+  ),
+  (
+    icon: Icons.person_outline_rounded,
+    activeIcon: Icons.person_rounded,
+    label: 'Profil'
+  ),
+];
+
+/// Navigasi bawah Beranda: bar putih bersudut bulat dengan bayangan lembut.
+/// Tab aktif memakai ikon terisi di dalam pil biru muda yang bergeser halus
+/// antar tab.
+class HomeNavBar extends StatelessWidget {
+  const HomeNavBar(
+      {super.key, required this.selectedIndex, required this.onSelected});
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        boxShadow: [
+          BoxShadow(
+              color: Color(0x14102A5C), blurRadius: 24, offset: Offset(0, -6)),
+          BoxShadow(
+              color: Color(0x0A102A5C), blurRadius: 4, offset: Offset(0, -1)),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          child: Row(
+            children: [
+              for (final (i, item) in _navItems.indexed)
+                Expanded(
+                  child: _NavButton(
+                    item: item,
+                    selected: i == selectedIndex,
+                    onTap: () {
+                      if (i == selectedIndex) return;
+                      HapticFeedback.selectionClick();
+                      onSelected(i);
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  const _NavButton(
+      {required this.item, required this.selected, required this.onTap});
+  final _NavItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  static const _duration = Duration(milliseconds: 260);
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? _blue : const Color(0xFF6B7280);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        splashColor: _blue.withValues(alpha: 0.08),
+        highlightColor: Colors.transparent,
+        child: SizedBox(
+          height: 58,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: _duration,
+                curve: Curves.easeOutCubic,
+                width: selected ? 56 : 40,
+                height: 30,
+                decoration: BoxDecoration(
+                  color:
+                      selected ? const Color(0xFFE8F0FF) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: AnimatedScale(
+                  duration: _duration,
+                  curve: Curves.easeOutBack,
+                  scale: selected ? 1.08 : 1,
+                  child: Icon(selected ? item.activeIcon : item.icon,
+                      size: 23, color: color),
+                ),
+              ),
+              const SizedBox(height: 4),
+              AnimatedDefaultTextStyle(
+                duration: _duration,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 11.5,
+                  height: 1.2,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: color,
+                ),
+                child: Text(item.label,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

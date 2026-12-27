@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'dart:ui' show Tristate;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rextra_app/features/home/data/home_repository.dart';
+import 'package:rextra_app/features/home/presentation/home_page.dart';
+import 'package:rextra_app/features/persona/domain/persona_models.dart';
+import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
+import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
+
+import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
+
+Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
+    {PersonaType? persona}) async {
+  tester.view.physicalSize = const Size(393, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final adapter = FakeAdapter(replies);
+  final router = GoRouter(initialLocation: '/home', routes: [
+    GoRoute(path: '/home', builder: (_, __) => const HomePage()),
+    GoRoute(
+        path: '/kenali',
+        builder: (_, __) => const Scaffold(body: Text('KENALI'))),
+    GoRoute(
+        path: '/hadiah',
+        builder: (_, __) => const Scaffold(body: Text('HADIAH'))),
+  ]);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      homeRepositoryProvider
+          .overrideWithValue(HomeRepository(dio: fakeDio(adapter))),
+      personaProvider.overrideWith((_) => FixedPersona(personaState(persona))),
+      portfolioRepositoryProvider
+          .overrideWithValue(PortfolioRepository(dio: fakeDio(adapter))),
+    ],
+    child: MaterialApp.router(routerConfig: router),
+  ));
+  await tester.pumpAndSettle();
+  return adapter;
+}
+
+const _me = FakeReply(200, {
+  'success': true,
+  'data': {
+    'personal_info': {'username': 'Adhitya Pratama'}
+  },
+});
+
+void main() {
+  testWidgets('nama, persona dan poin dari server; tanpa data palsu',
+      (tester) async {
+    await _pump(tester, persona: PersonaType.builder, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(200, {
+        'success': true,
+        'data': {'current_poin_balance': 100},
+      }),
+    });
+    expect(find.text('Adhitya Pratama'), findsOneWidget);
+    expect(find.text('100 poin'), findsOneWidget);
+    expect(find.text('1000'), findsNothing);
+    expect(find.text('FREE'), findsNothing);
+    expect(find.text('Builder'), findsOneWidget);
+    expect(find.text('Enthusiast'), findsNothing);
+    expect(find.textContaining('Digistar'), findsNothing);
+    expect(find.textContaining('GRATIS'), findsNothing);
+    for (final t in ['Kenali Diri', 'Eksplorasi', 'Kalender', 'Hadiah']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.text('Kegiatan Terkini'), findsOneWidget);
+  });
+
+  testWidgets('tanpa membership: chip poin disembunyikan, nama tetap tampil',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {'success': false}),
+    });
+    expect(find.text('Adhitya Pratama'), findsOneWidget);
+    expect(find.textContaining('poin'), findsNothing);
+  });
+
+  testWidgets('menu Kenali Diri membuka Kenali Diri', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    await tester.tap(find.text('Kenali Diri'));
+    await tester.pumpAndSettle();
+    expect(find.text('KENALI'), findsOneWidget);
+  });
+
+  testWidgets('belum punya persona: label persona tidak ditampilkan',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    for (final t in ['Pathfinder', 'Builder', 'Achiever']) {
+      expect(find.text(t), findsNothing, reason: t);
+    }
+  });
+
+  testWidgets('menu yang belum ada fiturnya memberi tahu segera hadir',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    for (final t in ['Eksplorasi', 'Kalender']) {
+      await tester.tap(find.text(t));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('segera hadir'), findsWidgets, reason: t);
+      ScaffoldMessenger.of(tester.element(find.byType(HomePage)))
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(const Key('home-search')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('segera hadir'), findsWidgets);
+  });
+
+  testWidgets('menu Hadiah membuka halaman Hadiah', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    await tester.tap(find.text('Hadiah'));
+    await tester.pumpAndSettle();
+    expect(find.text('HADIAH'), findsOneWidget);
+  });
+
+  testWidgets('tab Portofolio menampilkan portofolio dari server',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+      'GET /portfolio/semesters':
+          FakeReply(200, fixture('portfolio_semesters.json')),
+    });
+    await tester.tap(find.text('Portofolio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Semester 3'), findsOneWidget);
+    expect(find.text('Hasil CV ATS Profesional'), findsOneWidget);
+  });
+
+  testWidgets('navbar: tab aktif ditandai dan bisa diganti', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    final nav = find.byKey(const Key('home-navbar'));
+    expect(nav, findsOneWidget);
+    bool selected(String label) =>
+        tester
+            .getSemantics(find.descendant(of: nav, matching: find.text(label)))
+            .flagsCollection
+            .isSelected ==
+        Tristate.isTrue;
+    expect(selected('Beranda'), isTrue);
+    expect(selected('Portofolio'), isFalse);
+    await tester
+        .tap(find.descendant(of: nav, matching: find.text('Portofolio')));
+    await tester.pumpAndSettle();
+    expect(selected('Portofolio'), isTrue);
+    expect(selected('Beranda'), isFalse);
+  });
+}

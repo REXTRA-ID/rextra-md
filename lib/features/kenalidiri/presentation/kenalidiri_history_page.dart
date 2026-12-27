@@ -1,92 +1,90 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../data/models/career_profile_models.dart';
 import '../kenalidiri_controller.dart';
+import 'kenali_widgets.dart';
+
+const _months = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+  'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+
+String _date(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+/// Only one test category exists so far (Figma "Filter Kategori").
+const _categoryCareer = 'Tes Profil Karier';
 
 class KenaliDiriHistoryPage extends ConsumerStatefulWidget {
   const KenaliDiriHistoryPage({super.key});
 
   @override
-  ConsumerState<KenaliDiriHistoryPage> createState() => _KenaliDiriHistoryPageState();
+  ConsumerState<KenaliDiriHistoryPage> createState() =>
+      _KenaliDiriHistoryPageState();
 }
 
 class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
     with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-  AssessmentCategory? selectedCategory;
+  late final TabController _tabs = TabController(length: 3, vsync: this)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
+  String? _category;
+
+  static const _tabTypes = [
+    HistoryTabType.selesai,
+    HistoryTabType.berlangsung,
+    HistoryTabType.dibatalkan,
+  ];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    _tabController.addListener(() {
-      if (mounted) setState(() {});
-    });
+    Future.microtask(() => ref.read(kenaliDiriProvider.notifier).load());
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
-  HistoryTabType get currentTab {
-    switch (_tabController.index) {
-      case 0:
-        return HistoryTabType.selesai;
-      case 1:
-        return HistoryTabType.berlangsung;
-      case 2:
-        return HistoryTabType.dibatalkan;
-      default:
-        return HistoryTabType.selesai;
-    }
+  void _open(HistoryEntry e) {
+    final token = e.sessionToken;
+    final status = e.sessionStatus;
+    if (token == null || status == null) return;
+    final route = routeForSession(status, e.testGoal ?? '', token);
+    if (route != null) context.push(route);
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(kenaliDiriProvider);
-
-    final filtered = state.history.where((item) {
-      final tabMatch = item.tab == currentTab;
-      final categoryMatch =
-          selectedCategory == null || item.category == selectedCategory;
-      return tabMatch && categoryMatch;
-    }).toList();
+    final tab = _tabTypes[_tabs.index];
+    final items = state.history
+        .where((e) => historyTabOf(e) == tab)
+        .where((e) => _category == null || _category == _categoryCareer)
+        .toList()
+      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'KENALI DIRI',
-          style: TextStyle(
-            color: Color(0xFF1E63F6),
-            fontSize: 24,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ),
+      appBar: kdAppBar(context, 'KENALI DIRI'),
       body: Column(
         children: [
           Image.asset(
             'assets/images/kenali_diri/BannerKenaliDiri(1).png',
             width: double.infinity,
-            height: 180,
+            height: 150,
             fit: BoxFit.cover,
+            excludeFromSemantics: true,
           ),
           TabBar(
-            controller: _tabController,
-            labelColor: const Color(0xFF1450E3),
-            unselectedLabelColor: const Color(0xFFB6B6B6),
-            indicatorColor: const Color(0xFF1450E3),
+            controller: _tabs,
+            labelColor: kdBlue,
+            unselectedLabelColor: kdMuted,
+            indicatorColor: kdBlue,
             indicatorWeight: 3,
             labelStyle: const TextStyle(fontWeight: FontWeight.w800),
             tabs: const [
@@ -96,137 +94,103 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
             ],
           ),
           Expanded(
-            child: filtered.isEmpty
-                ? _EmptyHistoryState(tab: currentTab)
-                : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: _CategoryFilterButton(
-                    selected: selectedCategory,
-                    onChanged: (value) {
-                      setState(() => selectedCategory = value);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ...filtered.map((e) => Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: _HistoryCard(item: e),
-                )),
-              ],
+            child: RefreshIndicator(
+              onRefresh: () => ref.read(kenaliDiriProvider.notifier).load(),
+              child: _list(state, items, tab),
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _CategoryFilterButton extends StatelessWidget {
-  final AssessmentCategory? selected;
-  final ValueChanged<AssessmentCategory?> onChanged;
-
-  const _CategoryFilterButton({
-    required this.selected,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<AssessmentCategory?>(
-      onSelected: onChanged,
-      itemBuilder: (_) => [
-        const PopupMenuItem<AssessmentCategory?>(
-          value: null,
-          child: Text('Semua'),
-        ),
-        const PopupMenuItem(
-          value: AssessmentCategory.profilKarier,
-          child: Text('Profil Karier'),
-        ),
-        const PopupMenuItem(
-          value: AssessmentCategory.gayaKerja,
-          child: Text('Gaya Kerja'),
-        ),
-        const PopupMenuItem(
-          value: AssessmentCategory.kecerdasanMajemuk,
-          child: Text('Kecerdasan Majemuk'),
-        ),
-        const PopupMenuItem(
-          value: AssessmentCategory.kepribadian,
-          child: Text('Kepribadian'),
-        ),
-        const PopupMenuItem(
-          value: AssessmentCategory.gayaBelajar,
-          child: Text('Gaya Belajar'),
-        ),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFF1450E3), width: 1.5),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Text(
-              'Filter Kategori',
-              style: TextStyle(
-                color: Color(0xFF1450E3),
-                fontWeight: FontWeight.w900,
-                fontSize: 15,
+  Widget _list(KenaliDiriState state, List<HistoryEntry> items, HistoryTabType tab) {
+    if (state.loading && state.history.isEmpty) return const KdLoading();
+    if (state.error != null && state.history.isEmpty) {
+      return KdErrorView(
+        message: 'Riwayat belum bisa dimuat.',
+        onRetry: () => ref.read(kenaliDiriProvider.notifier).load(),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: PopupMenuButton<String?>(
+            tooltip: 'Filter kategori',
+            onSelected: (v) => setState(() => _category = v),
+            itemBuilder: (_) => const [
+              PopupMenuItem<String?>(value: null, child: Text('Semua')),
+              PopupMenuItem<String?>(
+                  value: _categoryCareer, child: Text(_categoryCareer)),
+            ],
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                border: Border.all(color: kdBlue, width: 1.5),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _category ?? 'Filter Kategori',
+                    style: const TextStyle(
+                        color: kdBlue, fontWeight: FontWeight.w800, fontSize: 14),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.keyboard_arrow_down, color: kdBlue),
+                ],
               ),
             ),
-            SizedBox(width: 8),
-            Icon(Icons.keyboard_arrow_down, color: Color(0xFF1450E3)),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+        if (items.isEmpty)
+          _Empty(tab: tab)
+        else
+          for (final e in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _HistoryCard(item: e, onTap: () => _open(e)),
+            ),
+      ],
     );
   }
 }
 
-class _EmptyHistoryState extends StatelessWidget {
+class _Empty extends StatelessWidget {
   final HistoryTabType tab;
-
-  const _EmptyHistoryState({required this.tab});
+  const _Empty({required this.tab});
 
   @override
   Widget build(BuildContext context) {
-    String title;
-    switch (tab) {
-      case HistoryTabType.selesai:
-        title = 'Asesmen Selesai Tidak\nDitemukan';
-        break;
-      case HistoryTabType.berlangsung:
-        title = 'Asesmen Berlangsung Tidak\nDitemukan';
-        break;
-      case HistoryTabType.dibatalkan:
-        title = 'Asesmen Dibatalkan Tidak\nDitemukan';
-        break;
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
+    final title = switch (tab) {
+      HistoryTabType.selesai => 'Asesmen Selesai Tidak Ditemukan',
+      HistoryTabType.berlangsung => 'Asesmen Berlangsung Tidak Ditemukan',
+      HistoryTabType.dibatalkan => 'Asesmen Dibatalkan Tidak Ditemukan',
+    };
+    return Column(
       children: [
-        Image.asset(
-          'assets/images/kenali_diri/Group48098852.png',
-          height: 260,
-        ),
-        const SizedBox(height: 22),
-        Text(
-          title,
+        Image.asset('assets/images/kenali_diri/Group48098852.png',
+            height: 200, excludeFromSemantics: true),
+        const SizedBox(height: 16),
+        Text(title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontSize: 22, fontWeight: FontWeight.w900, color: kdInk)),
+        const SizedBox(height: 10),
+        const Text(
+          'Belum ada riwayat tes. Mulai Tes Profil Karier untuk melihat hasilmu di sini.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+          style: TextStyle(fontSize: 15, height: 1.5, color: kdBody),
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Lorem ipsum dolor sit amet consectetur adipiscing elit lorem ipsum dolor',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, height: 1.5),
+        KdButton(
+          label: 'Mulai Tes Profil Karier',
+          onPressed: () => context.push('/kenali/info'),
         ),
       ],
     );
@@ -234,144 +198,113 @@ class _EmptyHistoryState extends StatelessWidget {
 }
 
 class _HistoryCard extends StatelessWidget {
-  final HistoryItem item;
-
-  const _HistoryCard({required this.item});
+  final HistoryEntry item;
+  final VoidCallback onTap;
+  const _HistoryCard({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+    final chip = historyChip(item);
+    final cancelled = historyTabOf(item) == HistoryTabType.dibatalkan;
+    final done = historyTabOf(item) == HistoryTabType.selesai;
+    final chipColor = cancelled
+        ? kdMuted
+        : done
+            ? kdBlue
+            : const Color(0xFF0E6178);
+    final code = item.riasecCode ?? '';
+    final card = Container(
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFD1D5DB)),
+        border: Border.all(color: kdLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
-                child: Text(
-                  'Tes Profil Karier',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Tes Profil Karier',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: kdInk)),
+                    Text(
+                      item.testGoal == 'FIT_CHECK'
+                          ? 'Kecocokan Profesi'
+                          : 'Rekomendasi Profesi',
+                      style: const TextStyle(fontSize: 14, color: kdBody),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1450E3),
+                  color: chipColor,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
-                  'Selesai',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
+                child: Text(chip,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12)),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          const Text(
-            'Hasil Asesmen',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            item.summary,
-            style: const TextStyle(fontSize: 16, height: 1.4),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: item.riasecAssets
-                .map(
-                  (e) => Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Image.asset(e, width: 42, height: 42),
-              ),
-            )
-                .toList(),
-          ),
-          const SizedBox(height: 14),
+          if (code.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Text('Kode RIASEC ',
+                    style: TextStyle(fontSize: 14, color: kdBody)),
+                Text(code,
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: kdBlue,
+                        letterSpacing: 2)),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.calendar_month, color: Color(0xFF1450E3), size: 22),
+              const Icon(Icons.calendar_month, color: kdBlue, size: 20),
               const SizedBox(width: 6),
-              const Text(
-                '10 Desember 2025',
-                style: TextStyle(fontSize: 16),
-              ),
+              Text(_date(item.startedAt),
+                  style: const TextStyle(fontSize: 14, color: kdBody)),
               const Spacer(),
-              Image.asset(
-                'assets/images/kenali_diri/Group48098863.png',
-                width: 22,
-                height: 22,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '${item.points} Poin',
-                style: const TextStyle(fontSize: 16),
-              ),
-              const SizedBox(width: 18),
-              const Icon(Icons.schedule, color: Color(0xFF1450E3), size: 22),
-              const SizedBox(width: 6),
-              Text(
-                '${item.minutes} Menit',
-                style: const TextStyle(fontSize: 16),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1450E3),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Detail Hasil',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4C84F6),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Bagikan Hasil',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              if (!cancelled)
+                const Icon(Icons.chevron_right, color: kdMuted),
             ],
           ),
         ],
+      ),
+    );
+    if (cancelled) {
+      return Semantics(
+        label: 'Tes dibatalkan, tidak bisa dibuka',
+        child: card,
+      );
+    }
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: card,
+        ),
       ),
     );
   }

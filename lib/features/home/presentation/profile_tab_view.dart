@@ -7,15 +7,20 @@ import '../../persona/domain/persona_models.dart';
 /// Konten tab "Profil" di halaman Home — menampilkan info akun
 /// dan satu-satunya jalan resmi untuk keluar dari sesi login.
 class ProfileTabView extends StatefulWidget {
-  const ProfileTabView({super.key});
+  const ProfileTabView({super.key, this.auth, this.personaRepo});
+
+  /// Untuk tes; tanpa ini memakai layanan biasa.
+  final AuthService? auth;
+  final PersonaRepository? personaRepo;
 
   @override
   State<ProfileTabView> createState() => _ProfileTabViewState();
 }
 
 class _ProfileTabViewState extends State<ProfileTabView> {
-  final _auth = AuthService();
-  final _personaRepo = PersonaRepository();
+  late final AuthService _auth = widget.auth ?? AuthService();
+  late final PersonaRepository _personaRepo =
+      widget.personaRepo ?? PersonaRepository();
   Map<String, dynamic>? _personalInfo;
   PersonaStatus? _personaStatus;
   bool _loading = true;
@@ -69,50 +74,57 @@ class _ProfileTabViewState extends State<ProfileTabView> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final fullname = _personalInfo?['username'] as String? ?? '-';
-    final email = _personalInfo?['email'] as String? ?? '-';
-    final phone = _personalInfo?['phone_number'] as String? ?? '-';
-    final role = _personalInfo?['role'] as String? ?? '-';
+    String? text(String key) {
+      final v = _personalInfo?[key];
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
+    }
+
+    final semester = _personalInfo?['semester'];
+    final persona = _personaStatus?.type;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
       children: [
-        const CircleAvatar(
-          radius: 40,
-          backgroundColor: Color(0xFFEAF1FF),
-          child: Icon(Icons.person, size: 44, color: Color(0xFF1E4ED8)),
+        _ProfileHeader(
+          name: text('username') ?? 'Sobat REXTRA',
+          email: text('email'),
+          persona: persona,
         ),
         const SizedBox(height: 16),
-        Text(
-          fullname,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          email,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFF6B7280)),
-        ),
-        const SizedBox(height: 24),
-        _InfoTile(label: 'Nomor HP', value: phone),
-        _InfoTile(label: 'Peran', value: role),
+        _InfoCard(rows: [
+          if (text('phone_number') != null)
+            (Icons.phone_rounded, 'Nomor HP', text('phone_number')!),
+          if (text('institution') != null)
+            (Icons.school_rounded, 'Institusi', text('institution')!),
+          if (semester is num)
+            (Icons.calendar_month_rounded, 'Studi', 'Semester ${semester.toInt()}'),
+        ]),
         if (_personaStatus != null && !_personaStatus!.isComplete) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           _MissionReminderCard(status: _personaStatus!),
         ],
-        const SizedBox(height: 32),
+        const SizedBox(height: 16),
+        _ShortcutCard(
+          icon: Icons.flag_rounded,
+          title: 'Rencana Karier',
+          subtitle: 'Susun tujuan dan langkah kariermu',
+          onTap: () => context.push('/rencana-karier'),
+        ),
+        const SizedBox(height: 24),
         SizedBox(
           width: double.infinity,
-          height: 52,
+          height: 48,
           child: OutlinedButton.icon(
             onPressed: _loggingOut ? null : _logout,
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.red,
-              side: const BorderSide(color: Colors.red),
+              foregroundColor: const Color(0xFFD92D20),
+              side: const BorderSide(color: Color(0xFFF4C7C3)),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+                  borderRadius: BorderRadius.circular(12)),
+              textStyle: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600),
             ),
             icon: _loggingOut
                 ? const SizedBox(
@@ -120,14 +132,213 @@ class _ProfileTabViewState extends State<ProfileTabView> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.logout),
-            label: const Text(
-              'Keluar',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
+                : const Icon(Icons.logout_rounded, size: 20),
+            label: const Text('Keluar'),
           ),
         ),
       ],
+    );
+  }
+}
+
+String personaLabel(PersonaType t) => switch (t) {
+      PersonaType.pathfinder => 'Pathfinder',
+      PersonaType.builder => 'Builder',
+      PersonaType.achiever => 'Achiever',
+    };
+
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.name, this.email, this.persona});
+  final String name;
+  final String? email;
+  final PersonaType? persona;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF015DFC), Color(0xFF20D4E2)],
+        ),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x330057FF), blurRadius: 22, offset: Offset(0, 10)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.6), width: 2),
+            ),
+            child: const Icon(Icons.person_rounded,
+                size: 38, color: Colors.white),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white)),
+                if (email != null) ...[
+                  const SizedBox(height: 2),
+                  Text(email!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13,
+                          color: Color(0xFFE6F4FF))),
+                ],
+                if (persona != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.auto_awesome_rounded,
+                            size: 14, color: Color(0xFF0057FF)),
+                        const SizedBox(width: 4),
+                        Text(personaLabel(persona!),
+                            style: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF0057FF))),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pintasan ke fitur lain, bergaya sama dengan kartu info.
+class _ShortcutCard extends StatelessWidget {
+  const _ShortcutCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFE4E7EE)),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
+        leading: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEAF1FF),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: const Color(0xFF0057FF)),
+        ),
+        title: Text(title,
+            style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1B1B1F))),
+        subtitle: Text(subtitle,
+            style: const TextStyle(
+                fontFamily: 'Poppins', fontSize: 12, color: Color(0xFF6B6B74))),
+        trailing:
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF9AA0A9)),
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.rows});
+  final List<(IconData, String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE4E7EE)),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x12102A5C), blurRadius: 16, offset: Offset(0, 6)),
+        ],
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                  height: 1, indent: 58, color: Color(0xFFEEF0F3)),
+            ListTile(
+              leading: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF1FF),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child:
+                    Icon(rows[i].$1, size: 18, color: const Color(0xFF0057FF)),
+              ),
+              title: Text(rows[i].$2,
+                  style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 12,
+                      color: Color(0xFF6B6B74))),
+              subtitle: Text(rows[i].$3,
+                  style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1B1B1F))),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -138,16 +349,7 @@ class _MissionReminderCard extends StatelessWidget {
   final PersonaStatus status;
   const _MissionReminderCard({required this.status});
 
-  String get _personaLabel {
-    switch (status.type) {
-      case PersonaType.pathfinder:
-        return 'Pathfinder';
-      case PersonaType.builder:
-        return 'Builder';
-      case PersonaType.achiever:
-        return 'Achiever';
-    }
-  }
+  String get _personaLabel => personaLabel(status.type);
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +369,7 @@ class _MissionReminderCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.flag_rounded, color: Color(0xFF1E4ED8)),
+              const Icon(Icons.flag_rounded, color: Color(0xFF0057FF)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -188,9 +390,9 @@ class _MissionReminderCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: const Color(0xFFCEF3FB),
+              backgroundColor: const Color(0xFFCFE0FF),
               valueColor:
-                  const AlwaysStoppedAnimation<Color>(Color(0xFF1E4ED8)),
+                  const AlwaysStoppedAnimation<Color>(Color(0xFF0057FF)),
             ),
           ),
           const SizedBox(height: 12),
@@ -199,7 +401,15 @@ class _MissionReminderCard extends StatelessWidget {
             child: ElevatedButton(
               onPressed: () => context.go('/persona/result'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E4ED8),
+                backgroundColor: const Color(0xFF0057FF),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                side: BorderSide.none,
+                minimumSize: const Size.fromHeight(44),
+                textStyle: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -210,30 +420,6 @@ class _MissionReminderCard extends StatelessWidget {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoTile extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoTile({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(color: Color(0xFF6B7280)),
-            ),
-          ),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     );

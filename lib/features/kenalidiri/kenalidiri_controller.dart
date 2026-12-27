@@ -1,183 +1,193 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum PersonaType { pathfinder, builder, achiever }
-enum MembershipTier { basic, pro }
-enum KenaliLockState { none, personaLocked, membershipLocked }
+import '../jejakstudi/presentation/providers/jejak_studi_provider.dart'
+    show educationMissionKey;
+import '../persona/domain/persona_models.dart';
+import '../persona/presentation/providers/persona_provider.dart';
+import 'data/career_profile_api.dart';
+
+/// What the Kenali Diri home shows before the tests.
+enum KenaliGate { needsPersona, needsEducation, open }
 
 enum AssessmentBadgeType { wajib, disarankan, penguat }
-enum AssessmentCategory {
-  profilKarier,
-  gayaKerja,
-  kecerdasanMajemuk,
-  kepribadian,
-  gayaBelajar,
-}
 
 enum HistoryTabType { selesai, berlangsung, dibatalkan }
 
-class AssessmentItem {
-  final String title;
-  final String description;
-  final int tokenCost;
-  final AssessmentBadgeType badge;
-  final AssessmentCategory category;
-  final String bannerAsset;
-
-  const AssessmentItem({
-    required this.title,
-    required this.description,
-    required this.tokenCost,
-    required this.badge,
-    required this.category,
-    required this.bannerAsset,
-  });
-}
-
-class HistoryItem {
-  final String title;
-  final String summary;
-  final DateTime date;
-  final int points;
-  final int minutes;
-  final HistoryTabType tab;
-  final List<String> riasecAssets;
-  final AssessmentCategory category;
-
-  const HistoryItem({
-    required this.title,
-    required this.summary,
-    required this.date,
-    required this.points,
-    required this.minutes,
-    required this.tab,
-    required this.riasecAssets,
-    required this.category,
-  });
-}
-
 @immutable
 class KenaliDiriState {
-  final PersonaType personaType;
-  final MembershipTier membershipTier;
-  final int tokenOwned;
-  final KenaliLockState lockState;
-  final String personaName;
-  final List<AssessmentItem> assessments;
-  final List<HistoryItem> history;
+  final PersonaType? persona;
+  final bool educationDone;
+
+  /// Null until the wallet has been read once.
+  final int? balance;
+  final List<HistoryEntry> history;
+  final bool loading;
+  final String? error;
 
   const KenaliDiriState({
-    required this.personaType,
-    required this.membershipTier,
-    required this.tokenOwned,
-    required this.lockState,
-    required this.personaName,
-    required this.assessments,
-    required this.history,
+    this.persona,
+    this.educationDone = false,
+    this.balance,
+    this.history = const [],
+    this.loading = false,
+    this.error,
   });
 
+  KenaliGate get gate {
+    if (persona == null) return KenaliGate.needsPersona;
+    if (!educationDone) return KenaliGate.needsEducation;
+    return KenaliGate.open;
+  }
+
+  /// RFS: the career-profile test is required for Pathfinder and
+  /// recommended for Builder and Achiever.
+  AssessmentBadgeType get careerProfileBadge => persona == PersonaType.pathfinder
+      ? AssessmentBadgeType.wajib
+      : AssessmentBadgeType.disarankan;
+
   KenaliDiriState copyWith({
-    PersonaType? personaType,
-    MembershipTier? membershipTier,
-    int? tokenOwned,
-    KenaliLockState? lockState,
-    String? personaName,
-    List<AssessmentItem>? assessments,
-    List<HistoryItem>? history,
+    PersonaType? persona,
+    bool? educationDone,
+    int? balance,
+    List<HistoryEntry>? history,
+    bool? loading,
+    String? error,
+    bool clearError = false,
   }) {
     return KenaliDiriState(
-      personaType: personaType ?? this.personaType,
-      membershipTier: membershipTier ?? this.membershipTier,
-      tokenOwned: tokenOwned ?? this.tokenOwned,
-      lockState: lockState ?? this.lockState,
-      personaName: personaName ?? this.personaName,
-      assessments: assessments ?? this.assessments,
+      persona: persona ?? this.persona,
+      educationDone: educationDone ?? this.educationDone,
+      balance: balance ?? this.balance,
       history: history ?? this.history,
+      loading: loading ?? this.loading,
+      error: clearError ? null : (error ?? this.error),
     );
   }
 }
 
 final kenaliDiriProvider =
-StateNotifierProvider<KenaliDiriController, KenaliDiriState>((ref) {
-  return KenaliDiriController();
+    StateNotifierProvider<KenaliDiriController, KenaliDiriState>((ref) {
+  final controller = KenaliDiriController(
+    ref.watch(careerProfileApiProvider),
+    ref.read(personaProvider),
+  );
+  ref.listen<PersonaState>(personaProvider, (_, next) {
+    controller.syncPersona(next);
+  });
+  return controller;
 });
 
-class KenaliDiriController extends StateNotifier<KenaliDiriState> {
-  KenaliDiriController()
-      : super(
-    KenaliDiriState(
-      personaType: PersonaType.pathfinder,
-      membershipTier: MembershipTier.pro,
-      tokenOwned: 600,
-      lockState: KenaliLockState.none,
-      personaName: 'Pathfinder',
-      assessments: const [
-        AssessmentItem(
-          title: 'Tes Profil Karier',
-          description:
-          'Lorem ipsum dulur sit amet Lorem ipsum dulur sit amet Lorem ipsum dolor.',
-          tokenCost: 50,
-          badge: AssessmentBadgeType.disarankan,
-          category: AssessmentCategory.profilKarier,
-          bannerAsset: 'assets/images/kenali_diri/Rectangle34624559.png',
-        ),
-        AssessmentItem(
-          title: 'Tes Gaya Kerja',
-          description:
-          'Lorem ipsum dulur sit amet Lorem ipsum dulur sit amet Lorem ipsum dolor.',
-          tokenCost: 50,
-          badge: AssessmentBadgeType.penguat,
-          category: AssessmentCategory.gayaKerja,
-          bannerAsset: 'assets/images/kenali_diri/Frame1000004901.png',
-        ),
-      ],
-      history: [
-        HistoryItem(
-          title: 'Tes Profil Karier',
-          summary: 'Realistic | Conventional | Artistic',
-          date: DateTime(2025, 12, 10),
-          points: 500,
-          minutes: 10,
-          tab: HistoryTabType.selesai,
-          category: AssessmentCategory.profilKarier,
-          riasecAssets: [
-            'assets/images/kenali_diri/RIASECBLOCK.png',
-            'assets/images/kenali_diri/RIASECBLOCK(1).png',
-            'assets/images/kenali_diri/RIASECBLOCK(2).png',
-          ],
-        ),
-        HistoryItem(
-          title: 'Tes Profil Karier',
-          summary: 'Realistic | Conventional | Artistic',
-          date: DateTime(2025, 12, 10),
-          points: 500,
-          minutes: 10,
-          tab: HistoryTabType.selesai,
-          category: AssessmentCategory.gayaKerja,
-          riasecAssets: [
-            'assets/images/kenali_diri/RIASECBLOCK.png',
-            'assets/images/kenali_diri/RIASECBLOCK(1).png',
-            'assets/images/kenali_diri/RIASECBLOCK(2).png',
-          ],
-        ),
-      ],
-    ),
-  );
-
-  void setLockState(KenaliLockState value) {
-    state = state.copyWith(lockState: value);
-  }
-
-  void setPersona(PersonaType type) {
-    final personaName = switch (type) {
-      PersonaType.pathfinder => 'Pathfinder',
-      PersonaType.builder => 'Builder',
-      PersonaType.achiever => 'Achiever',
+/// The history tab an entry belongs to, from its session status when known
+/// (else its history status).
+HistoryTabType historyTabOf(HistoryEntry e) =>
+    switch (e.sessionStatus ?? e.historyStatus) {
+      'completed' => HistoryTabType.selesai,
+      'cancelled' || 'abandoned' => HistoryTabType.dibatalkan,
+      _ => HistoryTabType.berlangsung,
     };
-    state = state.copyWith(personaType: type, personaName: personaName);
+
+/// Chip text on a history card.
+String historyChip(HistoryEntry e) {
+  final recommendation = e.testGoal != 'FIT_CHECK';
+  switch (e.sessionStatus ?? e.historyStatus) {
+    case 'completed':
+      return 'Selesai';
+    case 'cancelled':
+    case 'abandoned':
+      return 'Dibatalkan';
+    case 'riasec_completed':
+      return recommendation ? 'Ikigai belum dibuka' : 'Selesai';
+    case 'ikigai_ongoing':
+      return 'Ikigai berlangsung';
+  }
+  return 'Berlangsung';
+}
+
+/// The page a career-profile session continues on, or null when it is over
+/// without a result (cancelled).
+String? routeForSession(String status, String testGoal, String token) {
+  final fitCheck = testGoal == 'FIT_CHECK';
+  switch (status) {
+    case 'riasec_ongoing':
+      return '/kenali/riasec/$token';
+    case 'riasec_completed':
+      return fitCheck
+          ? '/kenali/result/fit-check/$token'
+          : '/kenali/result/personality/$token';
+    case 'ikigai_ongoing':
+      return '/kenali/ikigai/$token';
+    case 'completed':
+      return fitCheck
+          ? '/kenali/result/fit-check/$token'
+          : '/kenali/result/recommendation/$token';
+  }
+  return null;
+}
+
+String redeemSuccessMessage(RedeemResult r) =>
+    '+${r.tokensAdded} token masuk. Saldo sekarang ${r.balance}.';
+
+class KenaliDiriController extends StateNotifier<KenaliDiriState> {
+  KenaliDiriController(this._api, PersonaState persona)
+      : super(_fromPersona(const KenaliDiriState(), persona));
+
+  final CareerProfileApi _api;
+
+  static KenaliDiriState _fromPersona(KenaliDiriState s, PersonaState p) =>
+      KenaliDiriState(
+        persona: p.finalPersona,
+        educationDone: p.missionStatus[educationMissionKey] == true,
+        balance: s.balance,
+        history: s.history,
+        loading: s.loading,
+        error: s.error,
+      );
+
+  void syncPersona(PersonaState next) {
+    state = _fromPersona(state, next);
   }
 
-  bool hasEnoughToken(int needed) => state.tokenOwned >= needed;
+  /// Reads the token balance and the test history.
+  Future<void> load() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final results = await Future.wait<Object>([
+        _api.getBalance(),
+        _api.getHistory(),
+      ]);
+      if (!mounted) return;
+      state = state.copyWith(
+        balance: results[0] as int,
+        history: results[1] as List<HistoryEntry>,
+        loading: false,
+      );
+    } on KenaliError catch (e) {
+      if (!mounted) return;
+      state = state.copyWith(loading: false, error: e.message);
+    }
+  }
+
+  /// Redeems an access code. Throws [KenaliError] with a message ready to
+  /// show under the field.
+  Future<RedeemResult> redeem(String code) async {
+    try {
+      final r = await _api.redeem(code);
+      if (mounted) state = state.copyWith(balance: r.balance);
+      return r;
+    } on ApiException catch (e) {
+      throw switch (e.status) {
+        404 => const ApiException(404, 'Kode akses tidak ditemukan.'),
+        409 => const ApiException(409, 'Kode akses sudah dipakai.'),
+        _ => e,
+      };
+    }
+  }
+
+  /// Sets the balance after a charge reported by the server (Ikigai unlock).
+  void setBalance(int balance) {
+    state = state.copyWith(balance: balance);
+  }
 }
 
 extension AssessmentBadgeTypeX on AssessmentBadgeType {
