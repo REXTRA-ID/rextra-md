@@ -9,9 +9,6 @@ import 'kenali_hero.dart';
 /// ---------------------------------------------------------------------------
 /// ASSETS CONSTANTS
 /// ---------------------------------------------------------------------------
-const _assetBannerRiasec = 'assets/images/riasec.png';
-const _assetBannerIkigai = 'assets/images/ikigai.png';
-const _assetIconLangkah = 'assets/images/icon_langkah.png';
 
 void _safeBack(BuildContext context, {String fallback = '/home'}) async {
   if (Navigator.of(context).canPop()) {
@@ -63,7 +60,12 @@ class _KenaliDiriInfoPageState extends ConsumerState<KenaliDiriInfoPage> {
               ),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
-                child: _StatsPanel(),
+                child: _StatsPanel(items: [
+                  ('2', 'Subtest'),
+                  ('76', 'Soal'),
+                  ('Gratis', 'RIASEC'),
+                  ('3', 'Token Ikigai'),
+                ]),
               ),
             ],
           ),
@@ -158,13 +160,22 @@ class _KenaliDiriInfoPageState extends ConsumerState<KenaliDiriInfoPage> {
       );
 }
 
-/// Ringkasan angka Kenali Diri, menumpang di tepi bawah kepala gradasi.
+/// Ringkasan angka, menumpang di tepi bawah kepala gradasi.
 class _StatsPanel extends StatelessWidget {
-  const _StatsPanel();
+  const _StatsPanel({required this.items});
+
+  /// (nilai, label) per kolom.
+  final List<(String, String)> items;
 
   @override
   Widget build(BuildContext context) {
-    Widget divider() => Container(width: 1, height: 32, color: kenaliCardLine);
+    final cells = <Widget>[];
+    for (final (i, (value, label)) in items.indexed) {
+      if (i > 0) {
+        cells.add(Container(width: 1, height: 32, color: kenaliCardLine));
+      }
+      cells.add(Expanded(child: _MetricItem(value: value, label: label)));
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       decoration: BoxDecoration(
@@ -173,17 +184,7 @@ class _StatsPanel extends StatelessWidget {
         border: Border.all(color: kenaliCardLine),
         boxShadow: kenaliShadow,
       ),
-      child: Row(
-        children: [
-          const Expanded(child: _MetricItem(value: '2', label: 'Subtest')),
-          divider(),
-          const Expanded(child: _MetricItem(value: '76', label: 'Soal')),
-          divider(),
-          const Expanded(child: _MetricItem(value: 'Gratis', label: 'RIASEC')),
-          divider(),
-          const Expanded(child: _MetricItem(value: '3', label: 'Token Ikigai')),
-        ],
-      ),
+      child: Row(children: cells),
     );
   }
 }
@@ -196,6 +197,7 @@ class _MetricItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       label: '$label: $value',
       excludeSemantics: true,
       child: Column(
@@ -285,7 +287,7 @@ class _SubtestTile extends StatelessWidget {
   }
 }
 
-/// Langkah bernomor di halaman info.
+/// Langkah bernomor (halaman info dan intro subtest).
 class _Step extends StatelessWidget {
   const _Step(this.number, this.text);
   final int number;
@@ -322,30 +324,6 @@ class _Step extends StatelessWidget {
   }
 }
 
-class _Bullet extends StatelessWidget {
-  final String text;
-  const _Bullet(this.text);
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Image.asset(_assetIconLangkah, width: 18, height: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// ============================================================================
 /// PERALIHAN – RIASEC INTRO
 /// ============================================================================
@@ -354,18 +332,28 @@ class RiasecIntroPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _IntroScaffold(
-      title: 'Subtest 1 Kenali Diri',
-      bannerAsset: _assetBannerRiasec,
-      description:
-          'Tes RIASEC membantu kamu mengenali tipe kepribadian karier berdasarkan minat dan kecenderungan aktivitas. '
-          'Tes ini dikembangkan oleh John Holland untuk memetakan kesesuaian antara kepribadian dan lingkungan kerja. '
-          'Terdiri dari 72 soal yang terbagi dalam 6 tahap penilaian sesuai kategori RIASEC.',
+    return const _IntroScaffold(
+      eyebrow: 'Subtest 1',
+      title: 'Tes RIASEC',
+      tagline: 'Kenali tipe kepribadian kariermu dari minat dan aktivitas '
+          'yang kamu sukai.',
+      metrics: [('72', 'Soal'), ('6', 'Tahap'), ('Gratis', 'Biaya')],
+      description: 'Tes RIASEC membantu kamu mengenali tipe kepribadian karier '
+          'berdasarkan minat dan kecenderungan aktivitas. Tes ini '
+          'dikembangkan oleh John Holland untuk memetakan kesesuaian antara '
+          'kepribadian dan lingkungan kerja. Terdiri dari 72 soal yang '
+          'terbagi dalam 6 tahap penilaian sesuai kategori RIASEC.',
+      steps: [
+        'Baca setiap pernyataan dengan cermat.',
+        'Pilih opsi yang paling menggambarkan dirimu (dilihat dari '
+            'minat/bakat).',
+        'Jawab secara jujur dan spontan agar hasilnya akurat.',
+        'Selesaikan semua pertanyaan tanpa keluar dari aplikasi.',
+      ],
       resultText:
-          'Setelah menyelesaikan tes, kamu akan mendapatkan hasil berupa kombinasi enam tipe kepribadian RIASEC serta '
-          'rekomendasi profesi digital yang paling sesuai dengan potensimu. Hasil ini menjadi dasar untuk langkah '
-          'selanjutnya dalam perencanaan kariermu.',
-      onNext: () => _safeBack(context, fallback: '/kenali/info'),
+          'Kombinasi enam tipe kepribadian RIASEC serta rekomendasi profesi '
+          'digital yang paling sesuai dengan potensimu. Hasil ini menjadi '
+          'dasar untuk langkah selanjutnya dalam perencanaan kariermu.',
     );
   }
 }
@@ -378,95 +366,143 @@ class IkigaiIntroPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _IntroScaffold(
-      title: 'Subtest 2 Ikigai',
-      bannerAsset: _assetBannerIkigai,
+    return const _IntroScaffold(
+      eyebrow: 'Subtest 2',
+      title: 'Ikigai',
+      tagline: 'Satukan minat, keahlian, kebutuhan dunia, dan nilai '
+          'profesionalmu.',
+      metrics: [('4', 'Dimensi'), ('Isian', 'Jawaban'), ('3 token', 'Biaya')],
       description:
-          'Tes IKIGAI membantu kamu menemukan keseimbangan antara apa yang kamu sukai, kuasai, dibutuhkan dunia, dan '
-          'bernilai secara profesional. Tes ini memetakan potensi dirimu agar bisa menentukan arah karier yang bermakna '
-          'dan sesuai passion di era digital.',
+          'Tes Ikigai membantu kamu menemukan keseimbangan antara apa yang '
+          'kamu sukai, kuasai, dibutuhkan dunia, dan bernilai secara '
+          'profesional. Tes ini memetakan potensi dirimu agar bisa '
+          'menentukan arah karier yang bermakna dan sesuai passion di era '
+          'digital.',
+      steps: [
+        'Baca pertanyaan di setiap dimensi dengan cermat.',
+        'Pilih aktivitas yang paling sesuai, lalu jelaskan alasannya dengan '
+            'kata-katamu sendiri.',
+        'Kalau tidak ada yang cocok, ceritakan aktivitas yang sebenarnya '
+            'kamu inginkan.',
+        'Selesaikan keempat dimensi tanpa keluar dari aplikasi.',
+      ],
       resultText:
-          'Setelah menyelesaikan tes, kamu akan mendapatkan hasil berupa peta potensi diri IKIGAI yang menunjukkan '
-          'hubungan antara minat, bakat, dan tujuan karier digitalmu. Hasil ini menjadi panduan awal untuk menentukan '
-          'arah dan strategi pengembangan karier berikutnya.',
-      onNext: () => _safeBack(context, fallback: '/kenali/info'),
+          'Peta potensi diri Ikigai yang menunjukkan hubungan antara minat, '
+          'bakat, dan tujuan karier digitalmu. Hasil ini menjadi panduan '
+          'awal untuk menentukan arah dan strategi pengembangan karier '
+          'berikutnya.',
     );
   }
 }
 
-/// Kerangka intro (riasec/ikigai)
+/// Kerangka intro subtest (RIASEC/Ikigai): kepala gradasi, kartu ringkasan,
+/// tentang, langkah bernomor, dan hasil akhir.
 class _IntroScaffold extends StatelessWidget {
+  final String eyebrow;
   final String title;
-  final String bannerAsset;
+  final String tagline;
+  final List<(String, String)> metrics;
   final String description;
+  final List<String> steps;
   final String resultText;
-  final VoidCallback onNext;
 
   const _IntroScaffold({
+    required this.eyebrow,
     required this.title,
-    required this.bannerAsset,
+    required this.tagline,
+    required this.metrics,
     required this.description,
+    required this.steps,
     required this.resultText,
-    required this.onNext,
   });
 
   @override
   Widget build(BuildContext context) {
+    void back() => _safeBack(context, fallback: '/kenali/info');
+    Widget heading(String t) => Semantics(
+          header: true,
+          child: Text(t,
+              style: kenaliText.copyWith(
+                  fontSize: 17, fontWeight: FontWeight.w700)),
+        );
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-            onPressed: () => _safeBack(context, fallback: '/kenali'),
-            icon: const Icon(Icons.arrow_back_ios_new)),
-        title: Image.asset('assets/images/rextra.png', height: 22),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-      ),
+      backgroundColor: kenaliCanvas,
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Text(title,
-              textAlign: TextAlign.center,
-              style:
-                  const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
-          const SizedBox(height: 10),
-          AspectRatio(
-            aspectRatio: 392 / 169,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.asset(bannerAsset, fit: BoxFit.cover),
+          KenaliHero(
+            onBack: back,
+            gradientHeight: 200,
+            children: [
+              KenaliTagline(eyebrow: eyebrow, title: title, subtitle: tagline),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _StatsPanel(items: metrics),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                heading('Tentang'),
+                const SizedBox(height: 6),
+                Text(description,
+                    style: kenaliText.copyWith(
+                        fontSize: 14, height: 1.6, color: AuthColors.body)),
+                const SizedBox(height: 24),
+                heading('Langkah Pengerjaan'),
+                const SizedBox(height: 12),
+                for (final (i, s) in steps.indexed) _Step(i + 1, s),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF1FF),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.insights_rounded,
+                          color: AuthColors.blue),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            heading('Hasil Akhir'),
+                            const SizedBox(height: 4),
+                            Text(resultText,
+                                style: kenaliText.copyWith(
+                                    fontSize: 13.5,
+                                    height: 1.55,
+                                    color: AuthColors.ink)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
-          _title('Tentang'),
-          const SizedBox(height: 8),
-          Text(description, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 14),
-          _title('Langkah Pengerjaan'),
-          const _Bullet('Baca setiap pernyataan dengan cermat.'),
-          const _Bullet(
-              'Pilih opsi yang paling menggambarkan dirimu (dilihat dari minat/bakat).'),
-          const _Bullet('Jawab secara jujur dan spontan agar hasilnya akurat.'),
-          const _Bullet(
-              'Selesaikan semua pertanyaan tanpa keluar dari aplikasi.'),
-          const SizedBox(height: 14),
-          _title('Hasil Akhir'),
-          const SizedBox(height: 6),
-          Text(resultText, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 100),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child:
-              ElevatedButton(onPressed: onNext, child: const Text('Kembali')),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: kenaliCardLine)),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: AuthPrimaryButton(
+                label: 'Kembali ke Kenali Diri', onPressed: back),
+          ),
         ),
       ),
     );
   }
-
-  Widget _title(String t) => Text(t,
-      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20));
 }

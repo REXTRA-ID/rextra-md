@@ -138,8 +138,12 @@ class _Glow extends StatelessWidget {
 /// Judul tagline di kepala: putih, dua baris, kontras cukup di atas gradasi
 /// bagian kiri yang lebih gelap.
 class KenaliTagline extends StatelessWidget {
-  const KenaliTagline({super.key, required this.title, this.subtitle});
+  const KenaliTagline(
+      {super.key, required this.title, this.subtitle, this.eyebrow});
   final String title;
+
+  /// Label kecil di atas judul, misalnya "Subtest 1".
+  final String? eyebrow;
   final String? subtitle;
 
   @override
@@ -149,6 +153,22 @@ class KenaliTagline extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (eyebrow != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+              ),
+              child: Text(eyebrow!,
+                  style: kenaliText.copyWith(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(height: 8),
+          ],
           Text(title,
               style: kenaliText.copyWith(
                   color: Colors.white,
