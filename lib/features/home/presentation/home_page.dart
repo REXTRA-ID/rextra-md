@@ -16,6 +16,14 @@ const _muted = Color(0xFF6B6B74);
 const _line = Color(0xFFE4E7EE);
 const _art = 'assets/images/design2025';
 
+/// Gradasi biru → cyan versi muda dari warna merek (#015DFC → #20D4E2), dipakai
+/// di app bar dan kepala Beranda supaya keduanya menyambung tanpa garis.
+const _homeTint = LinearGradient(
+  begin: Alignment.centerLeft,
+  end: Alignment.centerRight,
+  colors: [Color(0xFFC2D8FF), Color(0xFFBDF0F5)],
+);
+
 /// Bayangan lembut yang dipakai bersama kartu-kartu Beranda.
 const _softShadow = [
   BoxShadow(color: Color(0x14102A5C), blurRadius: 18, offset: Offset(0, 6)),
@@ -76,8 +84,14 @@ class _HomePageState extends ConsumerState<HomePage> {
           ? null
           : AppBar(
               automaticallyImplyLeading: false,
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.white,
+              backgroundColor:
+                  navIndex == 0 ? Colors.transparent : Colors.white,
+              surfaceTintColor: Colors.transparent,
+              flexibleSpace: navIndex == 0
+                  ? const SizedBox.expand(
+                      child: DecoratedBox(
+                          decoration: BoxDecoration(gradient: _homeTint)))
+                  : null,
               elevation: 0,
               titleSpacing: 16,
               title: Semantics(
@@ -103,11 +117,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                 ),
               ],
-              bottom: const PreferredSize(
-                preferredSize: Size.fromHeight(1),
-                child:
-                    Divider(height: 1, thickness: 1, color: Color(0xFFE6E8EC)),
-              ),
+              // Di Beranda app bar menyatu dengan kepala bergradasi.
+              bottom: navIndex == 0
+                  ? null
+                  : const PreferredSize(
+                      preferredSize: Size.fromHeight(1),
+                      child: Divider(
+                          height: 1, thickness: 1, color: Color(0xFFE6E8EC)),
+                    ),
             ),
       body: navIndex == 4
           ? const ProfileTabView()
@@ -118,50 +135,58 @@ class _HomePageState extends ConsumerState<HomePage> {
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView(
-                        padding: const EdgeInsets.only(top: 20, bottom: 28),
+                        padding: const EdgeInsets.only(bottom: 28),
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _SearchBar(
-                                onTap: () => _comingSoon('Pencarian kegiatan')),
-                          ),
-                          const SizedBox(height: 16),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _ProfileCard(
-                              summary: _summary,
-                              persona: persona,
-                              loading: _loading,
-                              onTap: () => setState(() => navIndex = 4),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(
-                              children: [
-                                _MenuItem(
-                                  label: 'Kenali Diri',
-                                  image: '$_art/menu_kenali_diri.png',
-                                  onTap: () => context.go('/kenali'),
+                          _HomeHeader(
+                            children: [
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                child: _SearchBar(
+                                    onTap: () =>
+                                        _comingSoon('Pencarian kegiatan')),
+                              ),
+                              const SizedBox(height: 16),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                child: _ProfileCard(
+                                  summary: _summary,
+                                  persona: persona,
+                                  loading: _loading,
+                                  onTap: () => setState(() => navIndex = 4),
                                 ),
-                                _MenuItem(
-                                  label: 'Eksplorasi',
-                                  image: '$_art/menu_eksplorasi.png',
-                                  onTap: () => _comingSoon('Eksplorasi'),
+                              ),
+                              const SizedBox(height: 20),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(
+                                  children: [
+                                    _MenuItem(
+                                      label: 'Kenali Diri',
+                                      image: '$_art/menu_kenali_diri.png',
+                                      onTap: () => context.go('/kenali'),
+                                    ),
+                                    _MenuItem(
+                                      label: 'Eksplorasi',
+                                      image: '$_art/menu_eksplorasi.png',
+                                      onTap: () => _comingSoon('Eksplorasi'),
+                                    ),
+                                    _MenuItem(
+                                      label: 'Kalender',
+                                      image: '$_art/menu_kalender.png',
+                                      onTap: () => _comingSoon('Kalender'),
+                                    ),
+                                    _MenuItem(
+                                      label: 'Hadiah',
+                                      image: '$_art/menu_hadiah.png',
+                                      onTap: () => context.push('/hadiah'),
+                                    ),
+                                  ],
                                 ),
-                                _MenuItem(
-                                  label: 'Kalender',
-                                  image: '$_art/menu_kalender.png',
-                                  onTap: () => _comingSoon('Kalender'),
-                                ),
-                                _MenuItem(
-                                  label: 'Hadiah',
-                                  image: '$_art/menu_hadiah.png',
-                                  onTap: () => context.push('/hadiah'),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 24),
                           Padding(
@@ -201,6 +226,67 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
+/// Kepala Beranda: gradasi yang sama dengan app bar (jadi menyambung tanpa
+/// garis), dua lingkaran transparan sebagai aksen, lalu memudar ke putih
+/// tepat sebelum banner.
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const Key('home-header'),
+      decoration: const BoxDecoration(gradient: _homeTint),
+      child: Stack(
+        children: [
+          const Positioned(right: -60, top: -40, child: _Glow(size: 200)),
+          const Positioned(left: -50, top: 120, child: _Glow(size: 140)),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00FFFFFF), Color(0x00FFFFFF), Colors.white],
+                  stops: [0, 0.55, 1],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 20, bottom: 8),
+            child: Column(children: children),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lingkaran putih tembus pandang untuk aksen di kepala Beranda.
+class _Glow extends StatelessWidget {
+  const _Glow({required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [
+            Colors.white.withValues(alpha: 0.55),
+            Colors.white.withValues(alpha: 0),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class _SearchBar extends StatelessWidget {
   const _SearchBar({required this.onTap});
   final VoidCallback onTap;
@@ -213,7 +299,7 @@ class _SearchBar extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         key: const Key('home-search'),
-        color: const Color(0xFFF6F8FB),
+        color: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: _line),
