@@ -36,6 +36,10 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
   String? _error;
   int _request = 0;
 
+  /// Hasil `riasec-profile`: null selama dimuat atau saat gagal (banner
+  /// disembunyikan); `(code: null)` berarti belum ikut Tes Profil Karier.
+  ({String? code})? _profile;
+
   KamusRepository get _repo => ref.read(kamusRepositoryProvider);
 
   @override
@@ -43,6 +47,7 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
     super.initState();
     _scroll.addListener(_maybeLoadMore);
     _loadCategories();
+    _loadProfile();
     _reload();
   }
 
@@ -60,6 +65,15 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
       if (mounted) setState(() => _categories = cats);
     } on Object {
       // Tanpa kategori daftar profesi tetap bisa dipakai lewat pencarian.
+    }
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final code = await _repo.riasecProfile();
+      if (mounted) setState(() => _profile = (code: code));
+    } on Object {
+      // Banner Cek Kecocokan hanya pelengkap; daftar profesi tetap jalan.
     }
   }
 
@@ -223,6 +237,10 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
               ),
             ),
           ),
+          if (_profile != null) ...[
+            const SizedBox(height: 16),
+            _FitBanner(code: _profile!.code),
+          ],
           if (_categories.isNotEmpty) ...[
             const SizedBox(height: 24),
             _sectionTitle('Kategori'),
@@ -479,6 +497,76 @@ class _ProfessionCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Ajakan Cek Kecocokan di daftar Kamus (RFS Cek Kecocokan, trigger 1).
+class _FitBanner extends StatelessWidget {
+  const _FitBanner({required this.code});
+
+  /// Kode RIASEC terakhir pengguna; null kalau belum ikut tes.
+  final String? code;
+
+  @override
+  Widget build(BuildContext context) {
+    final white = kamusPoppins.copyWith(color: Colors.white);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0050E6), Color(0xFF0569B8)],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.fact_check_rounded,
+                  color: Colors.white, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Cek Kecocokan Profesi',
+                    style: white.copyWith(
+                        fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            code != null
+                ? 'Kode profil karier kamu $code. Buka profesi mana pun lalu '
+                    'ketuk Cek Kecocokan.'
+                : 'Ikuti Tes Profil Karier untuk melihat seberapa cocok '
+                    'profesi dengan minatmu.',
+            style: white.copyWith(fontSize: 13.5, height: 1.45),
+          ),
+          if (code == null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 44,
+              child: FilledButton(
+                onPressed: () => context.go('/kenali'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AuthColors.blue,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                child: Text('Mulai Tes Profil Karier',
+                    style: kamusPoppins.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AuthColors.blue)),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -216,6 +216,10 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
                             fontWeight: FontWeight.w700,
                             height: 1.25)),
                   ),
+                  const SizedBox(height: 16),
+                  _FitEntry(
+                      onTap: () =>
+                          context.push('/kamus-karier/${d.slug}/kecocokan')),
                   ..._sections(d),
                 ],
               ),
@@ -287,6 +291,60 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
         _Section('Program Studi yang Relevan', child: _Chips(d.studyPrograms)),
       const SizedBox(height: 8),
     ];
+  }
+}
+
+/// Pintu masuk Cek Kecocokan di bagian atas detail profesi (RFS §2.2,
+/// trigger 2).
+class _FitEntry extends StatelessWidget {
+  const _FitEntry({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Cek Kecocokan, berdasarkan profil karier',
+      excludeSemantics: true,
+      child: Material(
+        color: const Color(0xFFEEF4FF),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                      color: AuthColors.blue, shape: BoxShape.circle),
+                  child: const Icon(Icons.fact_check_rounded,
+                      color: Colors.white, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Cek Kecocokan',
+                          style: kamusPoppins.copyWith(
+                              fontSize: 15, fontWeight: FontWeight.w700)),
+                      Text('berdasarkan profil karier',
+                          style: kamusPoppins.copyWith(
+                              fontSize: 13, color: AuthColors.body)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: AuthColors.blue),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

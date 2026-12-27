@@ -1,0 +1,25 @@
+{
+ "success": true,
+ "message": "success check profession fit",
+ "data": {
+  "profession_slug": "business-development-manager-tech",
+  "profession_name": "Business Development Manager (Tech)",
+  "has_riasec_code": true,
+  "user_code": "IR",
+  "profession_code": "E",
+  "result": {
+   "level": "low",
+   "condition": "dominant_far",
+   "user_dominant": "I",
+   "profession_dominant": "E",
+   "dominant_distance": 3,
+   "user_only": [
+    "I",
+    "R"
+   ],
+   "profession_only": [
+    "E"
+   ]
+  }
+ }
+}

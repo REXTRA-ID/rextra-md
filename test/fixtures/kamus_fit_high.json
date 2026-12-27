@@ -1,0 +1,20 @@
+{
+ "success": true,
+ "message": "success check profession fit",
+ "data": {
+  "profession_slug": "backend-systems-architect",
+  "profession_name": "Backend Systems Architect",
+  "has_riasec_code": true,
+  "user_code": "IR",
+  "profession_code": "IR",
+  "result": {
+   "level": "high",
+   "condition": "identical",
+   "user_dominant": "I",
+   "profession_dominant": "I",
+   "dominant_distance": 0,
+   "user_only": [],
+   "profession_only": []
+  }
+ }
+}
