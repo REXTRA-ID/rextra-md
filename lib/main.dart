@@ -28,16 +28,16 @@ void main() {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
 
-    // Debug/dev run (flutter run) selalu mulai dari splash -> login, tidak
-    // ikut sesi login yang tersimpan di browser dari testing sebelumnya.
-    // Tidak berlaku di build release (production), supaya user beneran
-    // tetap login lintas sesi seperti seharusnya.
+    // Debug/dev run (flutter run) selalu mulai bersih: sesi login dan cache
+    // lokal (mis. persona terakhir) dari run sebelumnya dihapus. Tidak
+    // berlaku di build release (production), supaya user tetap login lintas
+    // sesi seperti seharusnya.
     if (kDebugMode) {
       try {
-        await AppSecureStorage.deleteToken();
+        await AppSecureStorage.clearAllLocal();
       } catch (e) {
-        // Mis. keyring Linux terkunci: jangan sampai app gagal tampil.
-        debugPrint('Gagal menghapus token lama: $e');
+        // Jangan sampai app gagal tampil karena penyimpanan lokal.
+        debugPrint('Gagal menghapus data lokal lama: $e');
       }
     }
 
@@ -48,7 +48,7 @@ void main() {
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
     ]);
-    
+
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
@@ -70,7 +70,7 @@ class RextraApp extends ConsumerWidget {
     ref.watch(authBootstrapProvider);
 
     return ScreenUtilInit(
-      designSize: const Size(393, 852), 
+      designSize: const Size(393, 852),
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (context, child) {
@@ -133,7 +133,9 @@ class RextraApp extends ConsumerWidget {
 class _NoGlowScrollBehavior extends MaterialScrollBehavior {
   const _NoGlowScrollBehavior();
   @override
-  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
+  Widget buildOverscrollIndicator(
+          BuildContext context, Widget child, ScrollableDetails details) =>
+      child;
 
   @override
   Set<PointerDeviceKind> get dragDevices => {
