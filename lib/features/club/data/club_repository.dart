@@ -35,13 +35,53 @@ class MembershipStatus {
   }
 }
 
-/// Teks status di kartu membership. Null = belum diketahui.
+/// Teks status di bar membership, format komponen "Status Membership".
+/// Null = belum diketahui.
 String membershipLabel(MembershipStatus? s) => switch (s?.planName) {
       null => '-',
-      'Standard' => 'Standard',
-      'Starter' => 'Starter · Free Trial',
-      final plan => '$plan · Rextra Club',
+      'Standard' => 'Standard - NON CLUB',
+      'Starter' => 'Starter - FREE TRIAL',
+      final plan => '$plan - REXTRA CLUB',
     };
+
+/// Satu hak akses dari `GET /my/membership/dashboard` (fitur atau subfitur).
+class Benefit {
+  final String name;
+  final String accessLabel;
+  final String accessType;
+  final String description;
+  final List<Benefit> subFeatures;
+
+  const Benefit({
+    required this.name,
+    required this.accessLabel,
+    required this.accessType,
+    this.description = '',
+    this.subFeatures = const [],
+  });
+
+  factory Benefit.fromJson(Map json) => Benefit(
+        name: (json['feature_name'] ?? json['name']) as String? ?? '',
+        accessLabel: json['access_label'] as String? ?? '',
+        accessType: json['access_type'] as String? ?? '',
+        description: json['description'] as String? ?? '',
+        subFeatures: [
+          for (final s in (json['sub_features'] as List?) ?? const [])
+            if (s is Map) Benefit.fromJson(s),
+        ],
+      );
+}
+
+/// Data halaman status membership.
+class MembershipOverview {
+  final MembershipStatus status;
+  final int tokenBalance;
+  final List<Benefit> benefits;
+  const MembershipOverview(
+      {required this.status,
+      required this.tokenBalance,
+      required this.benefits});
+}
 
 class ClubRepository {
   ClubRepository({Dio? dio}) : _dio = dio ?? ApiClient.dio;
@@ -54,6 +94,30 @@ class ClubRepository {
       final data = res.data is Map ? res.data['data'] : null;
       if (res.statusCode != 200 || data is! Map) return null;
       return MembershipStatus.fromJson(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Status, saldo token, dan hak akses. Null bila salah satu gagal dimuat.
+  Future<MembershipOverview?> overview() async {
+    try {
+      final results =
+          await Future.wait([fetch(), _dio.get('/my/membership/dashboard')]);
+      final status = results[0] as MembershipStatus?;
+      final res = results[1] as Response;
+      final data = res.data is Map ? res.data['data'] : null;
+      if (status == null || res.statusCode != 200 || data is! Map) return null;
+      final wallet = data['wallet'];
+      final balance = wallet is Map ? wallet['token_balance'] : null;
+      return MembershipOverview(
+        status: status,
+        tokenBalance: balance is num ? balance.toInt() : 0,
+        benefits: [
+          for (final b in (data['benefits'] as List?) ?? const [])
+            if (b is Map) Benefit.fromJson(b),
+        ],
+      );
     } catch (_) {
       return null;
     }

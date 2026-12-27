@@ -78,8 +78,8 @@ void main() {
             FakeReply(200, fixture('club_membership_starter.json')),
       },
     );
-    expect(find.text('Starter · Free Trial'), findsOneWidget);
-    expect(find.textContaining('Rextra Club'), findsNothing);
+    expect(find.text('Starter - FREE TRIAL'), findsOneWidget);
+    expect(find.textContaining('REXTRA CLUB'), findsNothing);
     expect(find.text('7'), findsOneWidget);
     expect(find.bySemanticsLabel('Token: 7'), findsOneWidget);
     expect(find.text('RIASEC gratis · Ikigai 3 token'), findsOneWidget);

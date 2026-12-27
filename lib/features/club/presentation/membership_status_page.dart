@@ -1,0 +1,256 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/utils/nav_utils.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../jejakstudi/domain/education_models.dart';
+import '../data/club_repository.dart';
+import 'membership_widgets.dart';
+
+final _overviewProvider = FutureProvider.autoDispose<MembershipOverview?>(
+    (ref) => ref.watch(clubRepositoryProvider).overview());
+
+const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
+
+/// Status membership: banner paket, masa berlaku, dan hak akses
+/// (`/my/membership` + `/my/membership/dashboard`).
+class MembershipStatusPage extends ConsumerWidget {
+  const MembershipStatusPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(_overviewProvider);
+    void back() => popOrGo(context, '/home');
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F7FB),
+        body: SafeArea(
+          child: switch (async) {
+            AsyncData(value: final MembershipOverview o) => RefreshIndicator(
+                onRefresh: () => ref.refresh(_overviewProvider.future),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                  children: [
+                    MembershipBanner(
+                        status: o.status, tokens: o.tokenBalance, onBack: back),
+                    const SizedBox(height: 14),
+                    _Validity(status: o.status),
+                    const SizedBox(height: 22),
+                    Text('Hak Akses Paket',
+                        style: _text.copyWith(
+                            fontSize: 16, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 10),
+                    if (o.benefits.isEmpty)
+                      Text('Hak akses paketmu belum tersedia.',
+                          style: _text.copyWith(
+                              fontSize: 14, color: AuthColors.body))
+                    else
+                      for (final b in o.benefits) _BenefitTile(benefit: b),
+                  ],
+                ),
+              ),
+            AsyncLoading() => const Center(child: CircularProgressIndicator()),
+            _ => _Failed(
+                onBack: back, onRetry: () => ref.invalidate(_overviewProvider)),
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Validity extends StatelessWidget {
+  const _Validity({required this.status});
+  final MembershipStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final until = status.expiredAt?.toLocal();
+    final text = until == null
+        ? 'Standard berlaku tanpa batas waktu.'
+        : 'Berlaku sampai ${until.day} ${MonthYear.monthNames[until.month - 1]} ${until.year}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE4E7EE)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.event_available_rounded,
+              color: AuthColors.blue, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text,
+                style: _text.copyWith(fontSize: 14, color: AuthColors.body)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Komponen "Sub Fitur": kartu hak akses, terbuka untuk deskripsi/subfitur.
+class _BenefitTile extends StatefulWidget {
+  const _BenefitTile({required this.benefit});
+  final Benefit benefit;
+
+  @override
+  State<_BenefitTile> createState() => _BenefitTileState();
+}
+
+class _BenefitTileState extends State<_BenefitTile> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.benefit;
+    final canOpen = b.description.isNotEmpty || b.subFeatures.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: canOpen ? () => setState(() => _open = !_open) : null,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE4E7EE)),
+            ),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF1FF),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.work_rounded,
+                          color: AuthColors.blue, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(b.name,
+                              style: _text.copyWith(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          Text(b.accessLabel,
+                              style: _text.copyWith(
+                                  fontSize: 12, color: AuthColors.body)),
+                        ],
+                      ),
+                    ),
+                    if (b.accessType == 'unlimited')
+                      const _AccessPill()
+                    else if (canOpen)
+                      Icon(
+                          _open
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          color: AuthColors.body),
+                  ],
+                ),
+                if (_open) ...[
+                  if (b.description.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(b.description,
+                          style: _text.copyWith(
+                              fontSize: 12.5,
+                              height: 1.5,
+                              color: AuthColors.body)),
+                    ),
+                  for (final s in b.subFeatures)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 46),
+                          Expanded(
+                            child: Text(s.name,
+                                style: _text.copyWith(fontSize: 13)),
+                          ),
+                          Text(s.accessLabel,
+                              style: _text.copyWith(
+                                  fontSize: 12, color: AuthColors.body)),
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccessPill extends StatelessWidget {
+  const _AccessPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F3F7),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.all_inclusive_rounded,
+              size: 14, color: AuthColors.ink),
+          const SizedBox(width: 4),
+          Text('Akses', style: _text.copyWith(fontSize: 11.5)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Failed extends StatelessWidget {
+  const _Failed({required this.onBack, required this.onRetry});
+  final VoidCallback onBack, onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: IconButton(
+            onPressed: onBack,
+            tooltip: 'Kembali',
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          ),
+        ),
+        Expanded(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Status membership gagal dimuat.',
+                    style: _text.copyWith(fontSize: 14)),
+                TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

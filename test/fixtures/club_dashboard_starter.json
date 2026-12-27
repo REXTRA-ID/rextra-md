@@ -1,0 +1,24 @@
+{
+ "success": true,
+ "message": "dashboard retrieved",
+ "data": {
+  "membership": {
+   "plan_name": "Starter",
+   "tier_label": "REXTRA NON CLUB",
+   "emblem_key": "",
+   "status_label": "REXTRA NON CLUB",
+   "active_until": "26 January 2027",
+   "remaining_days": 29
+  },
+  "wallet": {
+   "token_balance": 0
+  },
+  "ui_state": {
+   "is_near_expiry": false,
+   "is_expired": false,
+   "has_claimed_starter": true,
+   "theme_color": "#E3F2FD"
+  },
+  "benefits": null
+ }
+}

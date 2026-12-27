@@ -1,0 +1,14 @@
+{
+ "success": true,
+ "message": "dashboard retrieved",
+ "data": {
+  "membership": {"plan_name": "Pro", "tier_label": "REXTRA CLUB", "emblem_key": "", "status_label": "REXTRA CLUB", "active_until": "26 January 2027", "remaining_days": 29},
+  "wallet": {"token_balance": 600},
+  "ui_state": {"is_near_expiry": false, "is_expired": false, "has_claimed_starter": true, "theme_color": "#F3E5F5"},
+  "benefits": [
+   {"feature_name": "Jelajah Profesi", "description": "Kamu dapat mengakses informasi berbagai profesi digital di Kamus Karier.", "icon_key": "jelajah-profesi", "access_type": "unlimited", "access_label": "Tanpa Batas"},
+   {"feature_name": "Kenali Diri", "description": "Tes profil karier.", "icon_key": "kenali-diri", "access_type": "varied", "access_label": "Bervariasi",
+    "sub_features": [{"name": "Tes RIASEC", "access_type": "frequency_limited", "access_label": "2 Sisa Kuota", "quota_left": 2}]}
+  ]
+ }
+}

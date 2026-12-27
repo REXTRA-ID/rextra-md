@@ -62,6 +62,8 @@ flutter:
     - assets/images/kenali_diri/
     - assets/images/jejak_studi/
     - assets/images/design2025/
+    - assets/images/club/
+    - assets/images/kamus/
 
   fonts:
     - family: Poppins

@@ -17,6 +17,8 @@ void main() {
       '/hadiah',
       '/hadiah/peringkat',
       '/kamus-karier/:slug',
+      '/club/free-trial',
+      '/club/status',
     ]) {
       expect(paths, contains(p));
     }

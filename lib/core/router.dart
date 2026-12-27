@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/club/presentation/free_trial_offer_page.dart';
+import 'package:rextra_app/features/club/presentation/membership_status_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_info_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_intro_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_quistionarre_page.dart';
@@ -199,6 +200,10 @@ final router = GoRouter(
       path: '/club/free-trial',
       builder: (_, s) =>
           FreeTrialOfferPage(next: s.uri.queryParameters['next'] ?? '/home'),
+    ),
+    GoRoute(
+      path: '/club/status',
+      builder: (_, __) => const MembershipStatusPage(),
     ),
     ...rencanaKarierRoutes,
     ...portfolioRoutes,

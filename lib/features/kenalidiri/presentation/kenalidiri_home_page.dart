@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
 import '../../club/data/club_repository.dart';
+import '../../club/presentation/membership_widgets.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
 import '../kenalidiri_controller.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
@@ -111,8 +112,7 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: MembershipStatusCard(
-                    plan: membershipLabel(
-                        ref.watch(membershipStatusProvider).valueOrNull),
+                    status: ref.watch(membershipStatusProvider).valueOrNull,
                     tokenOwned: state.balance,
                     onAddToken: () => showAccessCodeSheet(context),
                   ),
@@ -225,27 +225,39 @@ PreferredSizeWidget _appBar(BuildContext context) {
   );
 }
 
-/// Status membership dan saldo token. [onAddToken] menampilkan tombol
-/// "Tambah token" di bawah kartu (Kenali Diri); tanpa itu kartunya ringkas
-/// (Jejak Studi).
+/// Status membership dan saldo token (komponen "Status Membership").
+/// [onAddToken] menampilkan baris "Tambah token" di bawah bar (Kenali Diri);
+/// tanpa itu kartunya ringkas (Jejak Studi). Bar membuka halaman status.
 class MembershipStatusCard extends StatelessWidget {
-  /// Teks status, dari [membershipLabel].
-  final String plan;
+  final MembershipStatus? status;
   final int? tokenOwned;
   final VoidCallback? onAddToken;
 
   const MembershipStatusCard({
     super.key,
-    required this.plan,
+    required this.status,
     required this.tokenOwned,
     this.onAddToken,
   });
 
   @override
   Widget build(BuildContext context) {
-    final caption =
-        kenaliText.copyWith(fontSize: 12, color: AuthColors.body, height: 1.3);
+    final bar = MembershipBar(
+      status: status,
+      tokens: tokenOwned,
+      onTap: () => context.push('/club/status'),
+    );
+    if (onAddToken == null) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16), boxShadow: kenaliShadow),
+        child: bar,
+      );
+    }
+    final caption = kenaliText.copyWith(
+        fontSize: 12.5, color: AuthColors.body, height: 1.3);
     return Container(
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -254,96 +266,25 @@ class MembershipStatusCard extends StatelessWidget {
       ),
       child: Column(
         children: [
+          bar,
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.fromLTRB(10, 2, 0, 2),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEAF1FF),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.workspace_premium_rounded,
-                      color: AuthColors.blue),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Status Membership', style: caption),
-                      const SizedBox(height: 2),
-                      Text(
-                        plan,
-                        style: kenaliText.copyWith(
-                            fontSize: 15, fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 36,
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
-                  color: kenaliCardLine,
-                ),
-                Semantics(
-                  container: true,
-                  label: tokenOwned == null
-                      ? 'Token: belum diketahui'
-                      : 'Token: $tokenOwned',
-                  excludeSemantics: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text('Token', style: caption),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.toll_rounded,
-                              color: AuthColors.blue, size: 20),
-                          const SizedBox(width: 4),
-                          Text(
-                            tokenOwned?.toString() ?? '-',
-                            style: kenaliText.copyWith(
-                                fontSize: 18, fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ],
+                Expanded(child: Text('Ikigai butuh 3 token.', style: caption)),
+                TextButton.icon(
+                  onPressed: onAddToken,
+                  icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                  label: const Text('Tambah token'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AuthColors.blue,
+                    textStyle: kenaliText.copyWith(
+                        fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
             ),
           ),
-          if (onAddToken != null) ...[
-            const Divider(height: 1, thickness: 1, color: kenaliCardLine),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 6, 2),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text('Ikigai butuh 3 token.',
-                        style: caption.copyWith(fontSize: 12.5)),
-                  ),
-                  TextButton.icon(
-                    onPressed: onAddToken,
-                    icon:
-                        const Icon(Icons.add_circle_outline_rounded, size: 18),
-                    label: const Text('Tambah token'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AuthColors.blue,
-                      textStyle: kenaliText.copyWith(
-                          fontSize: 13.5, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );

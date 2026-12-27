@@ -91,10 +91,10 @@ void main() {
       MembershipStatus s(String plan) => MembershipStatus(
           planName: plan, hasClaimedStarter: false, paidCycleCount: 0);
       expect(membershipLabel(null), '-');
-      expect(membershipLabel(s('Standard')), 'Standard');
-      expect(membershipLabel(s('Starter')), 'Starter · Free Trial');
-      expect(membershipLabel(s('Basic')), 'Basic · Rextra Club');
-      expect(membershipLabel(s('Max')), 'Max · Rextra Club');
+      expect(membershipLabel(s('Standard')), 'Standard - NON CLUB');
+      expect(membershipLabel(s('Starter')), 'Starter - FREE TRIAL');
+      expect(membershipLabel(s('Basic')), 'Basic - REXTRA CLUB');
+      expect(membershipLabel(s('Max')), 'Max - REXTRA CLUB');
     });
 
     test('Club yang pernah dibeli tidak bisa klaim Starter', () {
@@ -107,7 +107,8 @@ void main() {
   group('FreeTrialOfferPage', () {
     testWidgets('menawarkan Free Trial 30 hari tanpa token', (tester) async {
       await _pump(tester, _replies());
-      expect(find.text('Coba Starter Plan gratis 30\u00A0hari'), findsOneWidget);
+      expect(
+          find.text('Coba Starter Plan gratis 30\u00A0hari'), findsOneWidget);
       expect(find.textContaining('tidak termasuk token'), findsOneWidget);
       expect(find.text('Klaim Free Trial'), findsOneWidget);
       expect(find.text('Nanti saja'), findsOneWidget);
