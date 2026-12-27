@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Lama splash tampil sebelum lanjut ke onboarding: cukup untuk satu putaran
-/// animasi isi logo.
+/// Lama splash tampil sebelum lanjut ke onboarding: cukup untuk satu kali
+/// logogram tergambar.
 const splashDuration = Duration(milliseconds: 1800);
+
+const _icon = 'assets/images/design2025/logo_icon_white.png';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -17,29 +20,33 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   Timer? _splashTimer;
 
-  /// Isi logo naik dari bawah ke atas, menandakan loading.
-  late final AnimationController _fill = AnimationController(
+  /// Satu putaran: garis logogram tergambar, titik muncul, tahan, memudar.
+  late final AnimationController _draw = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 1800),
   );
 
-  /// Garis melingkar yang bergerak dari bawah ke atas di latar.
+  /// Garis melingkar di latar yang menempuh lintasannya dari bawah ke atas.
   late final AnimationController _loops = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 7),
+    duration: const Duration(seconds: 6),
   );
 
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  ui.Image? _logo;
   bool _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _resolveLogo();
     if (_started) return;
     _started = true;
     if (MediaQuery.of(context).disableAnimations) {
-      _fill.value = 1;
+      _draw.value = 0.8; // logogram utuh, diam
     } else {
-      _fill.repeat();
+      _draw.repeat();
       _loops.repeat();
     }
     // Navigasi setelah frame pertama ter-render.
@@ -50,17 +57,30 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     });
   }
 
+  /// Gambar logogram dibutuhkan sebagai bitmap supaya garis yang bergerak
+  /// bisa "membuka" bentuk logo yang asli.
+  void _resolveLogo() {
+    final stream =
+        const AssetImage(_icon).resolve(createLocalImageConfiguration(context));
+    if (stream.key == _stream?.key) return;
+    if (_listener != null) _stream?.removeListener(_listener!);
+    _listener = ImageStreamListener((info, _) {
+      if (mounted) setState(() => _logo = info.image);
+    });
+    _stream = stream..addListener(_listener!);
+  }
+
   @override
   void dispose() {
     _splashTimer?.cancel();
-    _fill.dispose();
+    if (_listener != null) _stream?.removeListener(_listener!);
+    _draw.dispose();
     _loops.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    const icon = 'assets/images/design2025/logo_icon_white.png';
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Scaffold(
       body: Container(
@@ -88,49 +108,22 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AnimatedBuilder(
-                    animation: _fill,
-                    builder: (context, _) {
-                      final t = _fill.value;
-                      // Isi naik pada 70% pertama, lalu logo "bernapas"
-                      // sebentar sebelum putaran berikutnya.
-                      final fill =
-                          Curves.easeInOut.transform((t / 0.7).clamp(0.0, 1.0));
-                      final pulse = t > 0.7
-                          ? 1 + 0.06 * math.sin((t - 0.7) / 0.3 * math.pi)
-                          : 1.0;
-                      return Transform.scale(
-                        scale: pulse,
-                        child: SizedBox(
-                          width: 76,
-                          height: 88,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Opacity(
-                                opacity: 0.35,
-                                child: Image.asset(icon, fit: BoxFit.contain),
-                              ),
-                              // Align luar melonggarkan ukuran, supaya
-                              // heightFactor benar-benar memotong gambar.
-                              Align(
-                                alignment: Alignment.bottomCenter,
-                                child: ClipRect(
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    heightFactor: fill,
-                                    child: Image.asset(icon,
-                                        width: 76,
-                                        height: 88,
-                                        fit: BoxFit.contain),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                  SizedBox(
+                    width: 76,
+                    height: 88,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Opacity(
+                          opacity: 0.3,
+                          child: Image.asset(_icon, fit: BoxFit.contain),
                         ),
-                      );
-                    },
+                        CustomPaint(
+                          key: const Key('splash-logo-draw'),
+                          painter: _LogoDrawPainter(_draw, _logo),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Image.asset('assets/images/design2025/rextra_white.png',
@@ -145,7 +138,107 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   }
 }
 
-/// Satu garis: posisi horizontal (0–1), fase awal, lebar lingkaran, tebal,
+/// Garis tengah logogram REXTRA dalam satuan gambar asli (280 × 323):
+/// lengkung atas yang turun ke ekor, lalu mangkuk, lalu titik.
+abstract final class LogoStroke {
+  static const viewBox = Size(280, 323);
+  static const dotCenter = Offset(26, 289);
+  static const dotRadius = 27.0;
+
+  /// Lebar garis penyingkap: sedikit lebih lebar dari pita logo (±46) agar
+  /// tepi logo asli terbuka penuh.
+  static const revealWidth = 62.0;
+
+  static final Path arcAndTail = Path()
+    ..moveTo(20, 30)
+    ..cubicTo(65, 14, 125, 16, 160, 42)
+    ..cubicTo(190, 66, 196, 112, 182, 158)
+    ..cubicTo(176, 178, 172, 194, 182, 208)
+    ..lineTo(255, 295);
+
+  static final Path bowl = Path()
+    ..moveTo(142, 166)
+    ..cubicTo(128, 138, 95, 128, 62, 140)
+    ..cubicTo(25, 155, 22, 205, 45, 228)
+    ..cubicTo(75, 252, 135, 248, 166, 220);
+
+  /// Bagian garis yang sudah tergambar pada [progress] 0–1, berurutan dari
+  /// awal lengkung atas sampai ujung mangkuk.
+  static Path partial(double progress) {
+    final metrics = [
+      ...arcAndTail.computeMetrics(),
+      ...bowl.computeMetrics(),
+    ];
+    final total = metrics.fold(0.0, (a, m) => a + m.length);
+    var remaining = total * progress.clamp(0.0, 1.0);
+    final out = Path();
+    for (final m in metrics) {
+      if (remaining <= 0) break;
+      out.addPath(m.extractPath(0, math.min(remaining, m.length)), Offset.zero);
+      remaining -= m.length;
+    }
+    return out;
+  }
+}
+
+class _LogoDrawPainter extends CustomPainter {
+  _LogoDrawPainter(this.animation, this.logo) : super(repaint: animation);
+  final Animation<double> animation;
+  final ui.Image? logo;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final img = logo;
+    if (img == null) return;
+    final t = animation.value;
+    final draw = Curves.easeInOut.transform((t / 0.62).clamp(0.0, 1.0));
+    final dot =
+        Curves.easeOutBack.transform(((t - 0.58) / 0.14).clamp(0.0, 1.0));
+    final fade = t < 0.88 ? 1.0 : 1 - (t - 0.88) / 0.12;
+    if (draw == 0 || fade <= 0) return;
+
+    // Gambar logo di-skala seperti BoxFit.contain.
+    final scale = math.min(size.width / LogoStroke.viewBox.width,
+        size.height / LogoStroke.viewBox.height);
+    final dx = (size.width - LogoStroke.viewBox.width * scale) / 2;
+    final dy = (size.height - LogoStroke.viewBox.height * scale) / 2;
+    final bounds = Offset.zero & size;
+
+    canvas.saveLayer(
+        bounds, Paint()..color = Colors.white.withValues(alpha: fade));
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      Rect.fromLTWH(dx, dy, LogoStroke.viewBox.width * scale,
+          LogoStroke.viewBox.height * scale),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    // Hanya bagian logo yang dilewati garis yang tetap terlihat.
+    canvas.saveLayer(bounds, Paint()..blendMode = BlendMode.dstIn);
+    canvas.translate(dx, dy);
+    canvas.scale(scale);
+    canvas.drawPath(
+      LogoStroke.partial(draw),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = LogoStroke.revealWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    if (dot > 0) {
+      canvas.drawCircle(
+          LogoStroke.dotCenter, LogoStroke.dotRadius * dot, Paint());
+    }
+    canvas.restore();
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LogoDrawPainter old) =>
+      old.logo != logo || old.animation != animation;
+}
+
+/// Satu garis: posisi horizontal (0–1), fase, jari-jari lingkaran, tebal,
 /// dan kecerahan.
 typedef _Loop = ({
   double x,
@@ -156,52 +249,77 @@ typedef _Loop = ({
 });
 
 const List<_Loop> _loopsSpec = [
-  (x: 0.12, phase: 0.00, radius: 26, width: 2.0, alpha: 0.28),
-  (x: 0.86, phase: 0.38, radius: 34, width: 2.4, alpha: 0.24),
-  (x: 0.50, phase: 0.66, radius: 22, width: 1.6, alpha: 0.18),
-  (x: 0.30, phase: 0.82, radius: 18, width: 1.4, alpha: 0.20),
+  (x: 0.12, phase: 0.00, radius: 26, width: 2.2, alpha: 0.55),
+  (x: 0.86, phase: 0.45, radius: 32, width: 2.6, alpha: 0.45),
+  (x: 0.25, phase: 0.72, radius: 16, width: 1.6, alpha: 0.35),
+  (x: 0.76, phase: 0.22, radius: 20, width: 1.8, alpha: 0.30),
 ];
 
-/// Garis tipis berbentuk lingkaran-lingkaran bersambung (seperti kabel
-/// spiral) yang naik dari bawah ke atas layar.
+/// Garis tipis yang menggambar lingkaran-lingkaran bersambung (seperti kabel
+/// spiral) sambil merambat dari bawah ke atas layar. Ekornya memudar.
 class SplashLoopsPainter extends CustomPainter {
   SplashLoopsPainter(this.animation) : super(repaint: animation);
   final Animation<double> animation;
 
-  /// Garis sikloid memanjang ke atas: y = a·t − b·sin t, x = b·cos t.
-  /// Karena b > a, setiap putaran membentuk satu lingkaran kecil.
-  static Path loopPath(double radius, double length) {
+  /// Bagian garis yang terlihat, sepanjang 35% lintasan.
+  static const segmentFraction = 0.35;
+
+  /// Lintasan sikloid dari bawah ke atas: y = a·t − r·sin t, x = r·cos t.
+  /// Karena r > a, setiap putaran membentuk satu lingkaran kecil.
+  static Path track(Size size, double x, double radius) {
     final a = radius * 0.42;
-    final path = Path();
-    final turns = length / (2 * math.pi * a);
+    final height = size.height + radius * 4;
+    final turns = height / (2 * math.pi * a);
     final steps = (turns * 48).ceil();
+    final cx = size.width * x;
+    final bottom = size.height + radius * 2;
+    final path = Path();
     for (var i = 0; i <= steps; i++) {
       final t = i / steps * turns * 2 * math.pi;
-      final x = radius * math.cos(t);
-      final y = -(a * t - radius * math.sin(t));
-      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      final px = cx + radius * math.cos(t);
+      final py = bottom - (a * t - radius * math.sin(t));
+      i == 0 ? path.moveTo(px, py) : path.lineTo(px, py);
     }
     return path;
   }
 
+  static ({ui.PathMetric metric, double start, double end}) _range(
+      Size size, double x, double radius, double progress) {
+    final metric = track(size, x, radius).computeMetrics().first;
+    final seg = metric.length * segmentFraction;
+    final head = progress * (metric.length + seg);
+    return (
+      metric: metric,
+      start: (head - seg).clamp(0.0, metric.length),
+      end: head.clamp(0.0, metric.length),
+    );
+  }
+
+  /// Bagian garis yang terlihat pada [progress] 0–1.
+  static Path segment(Size size, double x, double radius, double progress) {
+    final r = _range(size, x, radius, progress);
+    return r.metric.extractPath(r.start, r.end);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final length = size.height * 0.55;
+    const pieces = 8;
     for (final l in _loopsSpec) {
-      final p = (animation.value + l.phase) % 1.0;
-      // Mulai tepat di bawah layar, berakhir tepat di atasnya.
-      final dy = size.height + length * 0.1 - p * (size.height + length * 1.2);
-      // Muncul dan memudar di tepi perjalanan.
-      final fade = math.sin(p * math.pi);
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = l.width
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: l.alpha * fade);
-      canvas.save();
-      canvas.translate(size.width * l.x, dy);
-      canvas.drawPath(loopPath(l.radius, length), paint);
-      canvas.restore();
+      final r = _range(size, l.x, l.radius, (animation.value + l.phase) % 1.0);
+      if (r.end <= r.start) continue;
+      final step = (r.end - r.start) / pieces;
+      // Ekor tipis dan pudar, kepala paling terang.
+      for (var i = 0; i < pieces; i++) {
+        final k = (i + 1) / pieces;
+        canvas.drawPath(
+          r.metric.extractPath(r.start + step * i, r.start + step * (i + 1)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = l.width * (0.4 + 0.6 * k)
+            ..color = Colors.white.withValues(alpha: l.alpha * k),
+        );
+      }
     }
   }
 
