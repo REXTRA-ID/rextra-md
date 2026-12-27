@@ -339,7 +339,7 @@ void main() {
     testWidgets('E-wallet: lanjut bayar di aplikasi e-wallet', (tester) async {
       final body = _pendingWith({
         'payment_method': 'SHOPEEPAY',
-        'qr_string': null,
+        'qr_string': 'test-qr-string',
         'payment_url': 'https://example.test/ewallet/checkout',
       });
       final id = body['data']['transaction_id'] as String;
@@ -349,6 +349,9 @@ void main() {
       expect(find.text('ShopeePay'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Bayar dengan ShopeePay'),
           findsOneWidget);
+      // Xendit juga mengirim QR untuk ShopeePay, tetapi di ponsel yang sama
+      // QR itu tidak bisa dipindai: hanya QRIS yang menampilkan kode QR.
+      expect(find.byType(QrImageView), findsNothing);
     });
   });
 

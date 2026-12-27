@@ -17,7 +17,7 @@ const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
 bool _isVirtualAccount(String method) => method.endsWith('_VIRTUAL_ACCOUNT');
 
-const _eWallets = {'DANA', 'SHOPEEPAY', 'LINKAJA', 'OVO'};
+const _eWallets = {'DANA', 'SHOPEEPAY', 'OVO'};
 
 /// Status satu tagihan Rextra Club. Status dicek ulang saat aplikasi
 /// kembali dibuka (mis. setelah membayar di aplikasi bank) dan lewat tombol.
@@ -114,7 +114,10 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
                 children: [
                   _Header(payment: p),
                   const SizedBox(height: 20),
+                  // Hanya QRIS: QR dari e-wallet (mis. ShopeePay) tidak bisa
+                  // dipindai dari ponsel yang sama; e-wallet memakai tombol.
                   if (p.state == PaymentState.pending &&
+                      p.method == 'QRIS' &&
                       p.qrString.isNotEmpty) ...[
                     _Qr(data: p.qrString),
                     const SizedBox(height: 16),
