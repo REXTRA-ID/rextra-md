@@ -12,8 +12,10 @@ const _list = 'GET /jelajah-profesi/professions';
 const _detail = 'GET /jelajah-profesi/professions/backend-engineer';
 
 Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
-    {String location = '/tab', double height = 1400}) async {
-  tester.view.physicalSize = Size(393, height);
+    {String location = '/tab',
+    double height = 1400,
+    double width = 393}) async {
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final adapter = FakeAdapter({
@@ -99,12 +101,19 @@ void main() {
     await _pump(tester, {});
     await tester.tap(find.text('Backend Engineer'));
     await tester.pumpAndSettle();
-    expect(find.text('Deskripsi Profesi'), findsOneWidget);
+    // Tab Profil terbuka lebih dulu.
+    expect(find.text('Tentang Profesi'), findsOneWidget);
     expect(find.text('Tugas & Tanggung Jawab'), findsOneWidget);
-    expect(find.text('Keahlian Utama yang Dibutuhkan'), findsOneWidget);
     expect(find.text('Relevansi dengan RIASEC'), findsOneWidget);
-    expect(find.text('Karier & Jalur Karier'), findsNothing);
+    expect(find.text('Keahlian Utama yang Dibutuhkan'), findsNothing);
+    await tester.tap(find.text('Kualifikasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keahlian Utama yang Dibutuhkan'), findsOneWidget);
     expect(find.text('Keahlian Pendukung yang Dibutuhkan'), findsNothing);
+    await tester.tap(find.text('Prospek'));
+    await tester.pumpAndSettle();
+    expect(find.text('Karier & Jalur Karier'), findsNothing);
+    expect(find.text('Data bagian ini belum tersedia.'), findsOneWidget);
     expect(find.textContaining('Lorem'), findsNothing);
   });
 
@@ -113,12 +122,16 @@ void main() {
     await _pump(
         tester, {_detail: FakeReply(200, fixture('kamus_detail_full.json'))},
         location: '/kamus-karier/backend-engineer', height: 3000);
-    expect(find.text('Junior Backend Engineer'), findsOneWidget);
-    expect(find.textContaining('Rp6 jt – Rp9 jt'), findsOneWidget);
+    expect(find.text('RI'), findsOneWidget);
+    await tester.tap(find.text('Kualifikasi'));
+    await tester.pumpAndSettle();
     expect(find.text('Komunikasi'), findsOneWidget);
     expect(find.text('Docker'), findsOneWidget);
-    expect(find.text('RI'), findsOneWidget);
     expect(find.text('Teknik Informatika'), findsOneWidget);
+    await tester.tap(find.text('Prospek'));
+    await tester.pumpAndSettle();
+    expect(find.text('Junior Backend Engineer'), findsOneWidget);
+    expect(find.textContaining('Rp6 jt – Rp9 jt'), findsOneWidget);
     expect(find.bySemanticsLabel('12 orang menambahkan ke rencana karier'),
         findsOneWidget);
   });
@@ -187,6 +200,78 @@ void main() {
     a.replies[_detail] = FakeReply(200, fixture('kamus_detail.json'));
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
-    expect(find.text('Deskripsi Profesi'), findsOneWidget);
+    expect(find.text('Tentang Profesi'), findsOneWidget);
+  });
+
+  testWidgets('kategori terpilih menampilkan banner kategorinya',
+      (tester) async {
+    await _pump(tester, {});
+    expect(find.bySemanticsLabel(RegExp('Jelajah Profesi kategori')),
+        findsNothing);
+    await tester.tap(find.bySemanticsLabel('Kategori Business'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Jelajah Profesi kategori Business'),
+        findsOneWidget);
+  });
+
+  testWidgets('kolom cari memakai teks komponen', (tester) async {
+    await _pump(tester, {});
+    expect(find.text('Ketikkan nama profesi digital'), findsOneWidget);
+  });
+
+  testWidgets('tombol Lihat Profesi membuka detail', (tester) async {
+    await _pump(tester, {});
+    await tester.tap(find.text('Lihat Profesi').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Tentang Profesi'), findsOneWidget);
+  });
+
+  testWidgets('suka dari daftar: angka naik dan permintaan terkirim',
+      (tester) async {
+    final a = await _pump(tester, {
+      'POST /jelajah-profesi/favorites':
+          const FakeReply(200, {'success': true}),
+    });
+    await tester
+        .tap(find.bySemanticsLabel('Sukai Backend Engineer, 0 orang menyukai'));
+    await tester.pumpAndSettle();
+    expect(a.bodies.last, {'profession_id': 4});
+    expect(
+        find.bySemanticsLabel(
+            'Batal menyukai Backend Engineer, 1 orang menyukai'),
+        findsOneWidget);
+  });
+
+  testWidgets('suka dari daftar gagal: kembali dan ada pesan', (tester) async {
+    await _pump(tester, {
+      'POST /jelajah-profesi/favorites': const FakeReply(500, {}),
+    });
+    await tester
+        .tap(find.bySemanticsLabel('Sukai Backend Engineer, 0 orang menyukai'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal menyukai profesi. Coba lagi.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sukai Backend Engineer, 0 orang menyukai'),
+        findsOneWidget);
+  });
+
+  testWidgets('Tentang Profesi panjang bisa dibuka dan ditutup',
+      (tester) async {
+    await _pump(
+        tester, {_detail: FakeReply(200, fixture('kamus_detail_full.json'))},
+        location: '/kamus-karier/backend-engineer');
+    await tester.tap(find.text('Lihat Selengkapnya'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lihat Lebih Sedikit'), findsOneWidget);
+    await tester.tap(find.text('Lihat Lebih Sedikit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lihat Selengkapnya'), findsOneWidget);
+  });
+
+  testWidgets('daftar dan detail muat di layar 320', (tester) async {
+    await _pump(tester, {}, width: 320, height: 640);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Lihat Profesi').first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

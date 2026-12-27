@@ -97,6 +97,8 @@ void main() {
         tester, {_fitPath: FakeReply(200, fixture('kamus_fit_high.json'))},
         location: '/kamus-karier/backend-engineer/kecocokan');
     expect(find.text('Kecocokan Tinggi'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tingkat kecocokan 3 dari 3 bintang'),
+        findsOneWidget);
     expect(find.text('Tetap Lanjut'), findsNothing);
     await _tapText(tester, 'Buat Rencana');
     expect(find.text('FORM Backend Systems Architect'), findsOneWidget);
@@ -111,6 +113,22 @@ void main() {
     expect(find.textContaining('bukan larangan'), findsOneWidget);
     await _tapText(tester, 'Cari Alternatif');
     expect(find.text('HOME kamus'), findsOneWidget);
+  });
+
+  testWidgets('bintang kecocokan Sedang: 2 dari 3', (tester) async {
+    await _pump(
+        tester, {_fitPath: FakeReply(200, fixture('kamus_fit_medium.json'))},
+        location: '/kamus-karier/backend-engineer/kecocokan');
+    expect(find.bySemanticsLabel('Tingkat kecocokan 2 dari 3 bintang'),
+        findsOneWidget);
+  });
+
+  testWidgets('bintang kecocokan Rendah: 1 dari 3', (tester) async {
+    await _pump(
+        tester, {_fitPath: FakeReply(200, fixture('kamus_fit_low.json'))},
+        location: '/kamus-karier/backend-engineer/kecocokan');
+    expect(find.bySemanticsLabel('Tingkat kecocokan 1 dari 3 bintang'),
+        findsOneWidget);
   });
 
   testWidgets('Rendah: Tetap Lanjut ke form rencana', (tester) async {

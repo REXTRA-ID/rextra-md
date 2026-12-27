@@ -23,34 +23,82 @@ IconData kamusCategoryIcon(String codeOrName) =>
       _ => Icons.work_outline_rounded,
     };
 
-/// Foto profesi, atau bidang bergradasi dengan ikon kategorinya selama
-/// foto belum tersedia atau gagal dimuat.
+const _categories = {
+  'BUSINESS', 'DATA', 'DESIGN', 'ENGINEERING', 'FINANCE', //
+  'LEGAL', 'MARKETING', 'OPERATIONS', 'PEOPLE', 'PRODUCT',
+};
+
+String? _categoryKey(String codeOrName) {
+  final k = codeOrName.trim().toUpperCase();
+  return _categories.contains(k) ? k.toLowerCase() : null;
+}
+
+/// Ilustrasi kategori (dari "Banner Kategori Profesi"), null kalau kategori
+/// tidak dikenal.
+String? kamusCategoryArt(String codeOrName) {
+  final k = _categoryKey(codeOrName);
+  return k == null ? null : 'assets/images/kamus/thumb_$k.jpg';
+}
+
+/// Banner "Jelajah Profesi / Kategori X", null kalau kategori tidak dikenal.
+String? kamusCategoryBanner(String codeOrName) {
+  final k = _categoryKey(codeOrName);
+  return k == null ? null : 'assets/images/kamus/banner_$k.jpg';
+}
+
+/// Foto profesi. Selama foto belum ada (atau gagal dimuat) tampil
+/// ilustrasi kategorinya, atau gradasi dengan ikon bila kategori tidak
+/// dikenal. [hero] memusatkan ilustrasi di atas gradasi untuk header detail.
 class ProfessionImage extends StatelessWidget {
   const ProfessionImage(
       {super.key,
       required this.imageUrl,
       required this.category,
-      this.iconSize = 34});
+      this.iconSize = 34,
+      this.hero = false});
 
   final String? imageUrl;
   final String category;
   final double iconSize;
+  final bool hero;
 
   @override
   Widget build(BuildContext context) {
-    final fallback = DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF015DFC), Color(0xFF20D4E2)],
-        ),
-      ),
-      child: Center(
-        child: Icon(kamusCategoryIcon(category),
-            size: iconSize, color: Colors.white),
+    final art = kamusCategoryArt(category);
+    const gradient = BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF015DFC), Color(0xFF20D4E2)],
       ),
     );
+    final Widget fallback;
+    if (art == null) {
+      fallback = DecoratedBox(
+        decoration: gradient,
+        child: Center(
+          child: Icon(kamusCategoryIcon(category),
+              size: iconSize, color: Colors.white),
+        ),
+      );
+    } else if (hero) {
+      // Tepi ilustrasi dipudarkan supaya menyatu dengan gradasi.
+      fallback = DecoratedBox(
+        decoration: gradient,
+        child: Center(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => const RadialGradient(
+              colors: [Colors.white, Colors.white, Colors.transparent],
+              stops: [0, .55, .72],
+            ).createShader(r),
+            child: Image.asset(art, width: 200, height: 200),
+          ),
+        ),
+      );
+    } else {
+      fallback = Image.asset(art, fit: BoxFit.cover);
+    }
     final url = imageUrl;
     return ExcludeSemantics(
       child: url == null

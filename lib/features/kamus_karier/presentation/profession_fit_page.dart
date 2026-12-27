@@ -240,7 +240,9 @@ class _ResultView extends StatelessWidget {
                   ),
                 ),
               ]),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
+              _FitStars(level: e.level),
+              const SizedBox(height: 8),
               Text(e.meaning,
                   style: kamusPoppins.copyWith(
                       color: AuthColors.ink, fontSize: 14, height: 1.5)),
@@ -403,6 +405,43 @@ class _Point extends StatelessWidget {
                     fontSize: 14, color: AuthColors.ink, height: 1.5)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Komponen "Tingkat Kecocokan": 3 bintang Tinggi, 2 Sedang, 1 Rendah.
+class _FitStars extends StatelessWidget {
+  const _FitStars({required this.level});
+  final FitLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = switch (level) {
+      FitLevel.high => 3,
+      FitLevel.medium => 2,
+      FitLevel.low => 1,
+    };
+    return Semantics(
+      container: true,
+      label: 'Tingkat kecocokan $filled dari 3 bintang',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Icon(i < filled ? Icons.star_rounded : Icons.star_border_rounded,
+                  size: 22,
+                  color:
+                      i < filled ? AuthColors.blue : const Color(0xFF9DBBFF)),
+          ],
+        ),
       ),
     );
   }

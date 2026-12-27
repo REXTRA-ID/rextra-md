@@ -26,6 +26,7 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
   String? _error;
   bool _loading = true;
   bool _savingLike = false;
+  int _tab = 0;
 
   @override
   void initState() {
@@ -168,7 +169,10 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
             top: 0,
             height: 260 + top,
             child: ProfessionImage(
-                imageUrl: d.imageUrl, category: category, iconSize: 72),
+                imageUrl: d.imageUrl,
+                category: category,
+                iconSize: 72,
+                hero: true),
           ),
           Padding(
             padding: EdgeInsets.only(top: 232 + top),
@@ -220,7 +224,11 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
                   _FitEntry(
                       onTap: () =>
                           context.push('/kamus-karier/${d.slug}/kecocokan')),
-                  ..._sections(d),
+                  const SizedBox(height: 16),
+                  _Tabs(
+                      selected: _tab,
+                      onSelect: (i) => setState(() => _tab = i)),
+                  ..._tabContent(d),
                 ],
               ),
             ),
@@ -231,66 +239,246 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
     );
   }
 
-  List<Widget> _sections(ProfessionDetail d) {
+  /// Isi tab: Profil (tentang, tugas, RIASEC), Kualifikasi (keahlian,
+  /// program studi), Prospek (jalur karier, pasar kerja).
+  List<Widget> _tabContent(ProfessionDetail d) {
     final about = d.about;
     final riasec = d.riasecDescription;
-    return [
-      if (about != null) _Section('Deskripsi Profesi', child: _Body(about)),
-      if (d.activities.isNotEmpty)
-        _Section('Tugas & Tanggung Jawab', child: _Bullets(d.activities)),
-      if (d.careerPaths.isNotEmpty)
-        _Section('Karier & Jalur Karier',
-            child: Column(
-              children: [
-                for (final (i, c) in d.careerPaths.indexed)
-                  _CareerStep(step: c, last: i == d.careerPaths.length - 1),
-              ],
-            )),
-      if (d.mainSkills.isNotEmpty)
-        _Section('Keahlian Utama yang Dibutuhkan', child: _Chips(d.mainSkills)),
-      if (d.supportSkills.isNotEmpty || d.tools.isNotEmpty)
-        _Section('Keahlian Pendukung yang Dibutuhkan',
-            child: _Chips([...d.supportSkills, ...d.tools])),
-      if (d.marketInsights.isNotEmpty)
-        _Section('Wawasan Pasar Kerja', child: _Bullets(d.marketInsights)),
-      if (d.riasecCode != null || riasec != null)
-        _Section('Relevansi dengan RIASEC',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (d.riasecCode != null)
-                  Row(children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8F0FF),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(d.riasecCode!,
-                          style: kamusPoppins.copyWith(
-                              color: AuthColors.blue,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                    if (d.riasecTitle != null) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(d.riasecTitle!,
-                            style: kamusPoppins.copyWith(
-                                fontSize: 14, fontWeight: FontWeight.w600)),
-                      ),
+    final sections = switch (_tab) {
+      0 => [
+          if (about != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: _AboutCard(text: about),
+            ),
+          if (d.activities.isNotEmpty)
+            _Section('Tugas & Tanggung Jawab', child: _Bullets(d.activities)),
+          if (d.riasecCode != null || riasec != null)
+            _Section('Relevansi dengan RIASEC',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (d.riasecCode != null)
+                      Row(children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F0FF),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(d.riasecCode!,
+                              style: kamusPoppins.copyWith(
+                                  color: AuthColors.blue,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                        if (d.riasecTitle != null) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(d.riasecTitle!,
+                                style: kamusPoppins.copyWith(
+                                    fontSize: 14, fontWeight: FontWeight.w600)),
+                          ),
+                        ],
+                      ]),
+                    if (riasec != null) ...[
+                      const SizedBox(height: 8),
+                      _Body(riasec),
                     ],
-                  ]),
-                if (riasec != null) ...[
-                  const SizedBox(height: 8),
-                  _Body(riasec),
-                ],
-              ],
-            )),
-      if (d.studyPrograms.isNotEmpty)
-        _Section('Program Studi yang Relevan', child: _Chips(d.studyPrograms)),
+                  ],
+                )),
+        ],
+      1 => [
+          if (d.mainSkills.isNotEmpty)
+            _Section('Keahlian Utama yang Dibutuhkan',
+                child: _Chips(d.mainSkills)),
+          if (d.supportSkills.isNotEmpty || d.tools.isNotEmpty)
+            _Section('Keahlian Pendukung yang Dibutuhkan',
+                child: _Chips([...d.supportSkills, ...d.tools])),
+          if (d.studyPrograms.isNotEmpty)
+            _Section('Program Studi yang Relevan',
+                child: _Chips(d.studyPrograms)),
+        ],
+      _ => [
+          if (d.careerPaths.isNotEmpty)
+            _Section('Karier & Jalur Karier',
+                child: Column(
+                  children: [
+                    for (final (i, c) in d.careerPaths.indexed)
+                      _CareerStep(step: c, last: i == d.careerPaths.length - 1),
+                  ],
+                )),
+          if (d.marketInsights.isNotEmpty)
+            _Section('Wawasan Pasar Kerja', child: _Bullets(d.marketInsights)),
+        ],
+    };
+    return [
+      if (sections.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: Text('Data bagian ini belum tersedia.',
+              style: kamusPoppins.copyWith(color: AuthColors.body)),
+        )
+      else
+        ...sections,
       const SizedBox(height: 8),
     ];
+  }
+}
+
+/// Komponen "Tab Menu": Profil, Kualifikasi, Prospek.
+class _Tabs extends StatelessWidget {
+  const _Tabs({required this.selected, required this.onSelect});
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  static const _items = [
+    ('Profil', Icons.person_outline_rounded),
+    ('Kualifikasi', Icons.fact_check_outlined),
+    ('Prospek', Icons.trending_up_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AuthColors.line)),
+      ),
+      child: Row(
+        children: [
+          for (final (i, (label, icon)) in _items.indexed)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == selected,
+                child: InkWell(
+                  onTap: () => onSelect(i),
+                  child: Container(
+                    height: 46,
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                            color: i == selected
+                                ? AuthColors.blue
+                                : Colors.transparent,
+                            width: 2),
+                      ),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon,
+                              size: 18,
+                              color: i == selected
+                                  ? AuthColors.blue
+                                  : AuthColors.body),
+                          const SizedBox(width: 6),
+                          Text(label,
+                              style: kamusPoppins.copyWith(
+                                  fontSize: 13.5,
+                                  fontWeight: i == selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: i == selected
+                                      ? AuthColors.blue
+                                      : AuthColors.body)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Komponen "Card" Tentang Profesi: ringkas 4 baris, bisa dibuka.
+class _AboutCard extends StatefulWidget {
+  const _AboutCard({required this.text});
+  final String text;
+
+  @override
+  State<_AboutCard> createState() => _AboutCardState();
+}
+
+class _AboutCardState extends State<_AboutCard> {
+  static const _lines = 4;
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = kamusPoppins.copyWith(
+        fontSize: 14, height: 1.6, color: AuthColors.body);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AuthColors.line),
+      ),
+      child: LayoutBuilder(builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: style),
+          maxLines: _lines,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: box.maxWidth);
+        final long = painter.didExceedMaxLines;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.article_outlined,
+                  size: 20, color: AuthColors.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text('Tentang Profesi',
+                      style: kamusPoppins.copyWith(
+                          fontSize: 15, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            Text(widget.text,
+                style: style,
+                maxLines: _open ? null : _lines,
+                overflow: _open ? null : TextOverflow.ellipsis),
+            if (long)
+              TextButton(
+                onPressed: () => setState(() => _open = !_open),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 40),
+                  foregroundColor: AuthColors.blue,
+                  textStyle: kamusPoppins.copyWith(
+                      fontSize: 13, fontWeight: FontWeight.w500),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(
+                    child: Text(
+                        _open ? 'Lihat Lebih Sedikit' : 'Lihat Selengkapnya'),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                      _open
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 18),
+                ]),
+              )
+            else
+              const SizedBox(height: 8),
+          ],
+        );
+      }),
+    );
   }
 }
 

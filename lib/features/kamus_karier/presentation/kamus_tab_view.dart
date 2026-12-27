@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -35,6 +36,7 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
   bool _loadingMore = false;
   String? _error;
   int _request = 0;
+  final Set<int> _liking = {};
 
   /// Hasil `riasec-profile`: null selama dimuat atau saat gagal (banner
   /// disembunyikan); `(code: null)` berarti belum ikut Tes Profil Karier.
@@ -149,6 +151,37 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
     _reload();
   }
 
+  void _replace(ProfessionSummary item) => setState(() {
+        _items = [
+          for (final i in _items) i.id == item.id ? item : i,
+        ];
+      });
+
+  /// Suka langsung tampil, lalu dikirim ke server; kalau gagal dikembalikan.
+  /// Daftar tidak dimuat ulang supaya posisi gulir tetap.
+  Future<void> _toggleLike(ProfessionSummary before) async {
+    if (_liking.contains(before.id)) return;
+    final next = !before.isFavorited;
+    HapticFeedback.selectionClick();
+    _liking.add(before.id);
+    _replace(before.withFavorite(next));
+    try {
+      await _repo.setFavorite(before.id, next);
+    } on Object catch (e) {
+      if (!mounted) return;
+      _replace(before);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+              e is KamusException ? e.message : 'Gagal menyimpan. Coba lagi.'),
+        ));
+    } finally {
+      _liking.remove(before.id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(kamusRevisionProvider, (_, __) => _reload());
@@ -212,26 +245,22 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
             controller: _search,
             onChanged: _onSearch,
             textInputAction: TextInputAction.search,
-            style: kamusPoppins.copyWith(fontSize: 15),
+            style: kamusPoppins.copyWith(fontSize: 14),
             decoration: InputDecoration(
-              hintText: 'Cari profesi',
+              hintText: 'Ketikkan nama profesi digital',
               hintStyle:
-                  kamusPoppins.copyWith(fontSize: 15, color: AuthColors.body),
+                  kamusPoppins.copyWith(fontSize: 14, color: AuthColors.body),
               prefixIcon:
-                  const Icon(Icons.search_rounded, color: AuthColors.body),
+                  const Icon(Icons.search_rounded, color: AuthColors.ink),
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFC9D8FF)),
-              ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFC9D8FF)),
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AuthColors.line),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
                 borderSide:
                     const BorderSide(color: AuthColors.blue, width: 1.5),
               ),
@@ -246,20 +275,21 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
             _sectionTitle('Kategori'),
             const SizedBox(height: 12),
             SizedBox(
-              height: 92,
+              height: 104,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
                 children: [
                   _CategoryChip(
                     label: 'Semua',
-                    icon: Icons.apps_rounded,
+                    art: null,
                     selected: _categoryId == null,
                     onTap: () => _pickCategory(null),
                   ),
                   for (final c in _categories)
                     _CategoryChip(
                       label: c.name,
+                      art: kamusCategoryArt(c.code),
                       icon: kamusCategoryIcon(c.code),
                       selected: _categoryId == c.id,
                       onTap: () => _pickCategory(c.id),
@@ -267,6 +297,7 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
                 ],
               ),
             ),
+            ..._categoryBanner(),
           ],
           const SizedBox(height: 24),
           _sectionTitle('Profesi'),
@@ -274,6 +305,29 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
         ],
       ),
     );
+  }
+
+  /// Banner "Jelajah Profesi" kategori yang dipilih (teks ada di gambar,
+  /// jadi dibacakan lewat label).
+  List<Widget> _categoryBanner() {
+    final c = _categories.where((c) => c.id == _categoryId).firstOrNull;
+    final banner = c == null ? null : kamusCategoryBanner(c.code);
+    if (c == null || banner == null) return const [];
+    return [
+      const SizedBox(height: 16),
+      Semantics(
+        image: true,
+        label: 'Jelajah Profesi kategori ${c.name}',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: AspectRatio(
+            aspectRatio: 786 / 300,
+            child: Image.asset(banner,
+                fit: BoxFit.cover, excludeFromSemantics: true),
+          ),
+        ),
+      ),
+    ];
   }
 
   Widget _sectionTitle(String text) => Semantics(
@@ -317,6 +371,7 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
           itemBuilder: (_, i) => _ProfessionCard(
             item: _items[i],
             onTap: () => context.push('/kamus-karier/${_items[i].slug}'),
+            onLike: () => _toggleLike(_items[i]),
           ),
         ),
       ),
@@ -356,53 +411,80 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
   }
 }
 
+/// Komponen "Card Kategori Profesi Digital": ilustrasi kategori di atas
+/// nama; terpilih berlatar biru muda dengan garis biru.
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip(
       {required this.label,
-      required this.icon,
+      required this.art,
+      this.icon = Icons.apps_rounded,
       required this.selected,
       required this.onTap});
 
   final String label;
+  final String? art;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : AuthColors.ink;
+    final a = art;
     return Padding(
-      padding: const EdgeInsets.only(right: 10),
+      padding: const EdgeInsets.only(right: 10, bottom: 4),
       child: Semantics(
         button: true,
         selected: selected,
         label: 'Kategori $label',
         excludeSemantics: true,
         child: Material(
-          color: selected ? AuthColors.blue : Colors.white,
+          color: selected ? const Color(0xFFE6F0FF) : Colors.white,
           borderRadius: BorderRadius.circular(16),
+          elevation: selected ? 0 : 1.5,
+          shadowColor: const Color(0x33102A5C),
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(16),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              constraints: const BoxConstraints(minWidth: 92),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              constraints: const BoxConstraints(minWidth: 96),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                    color:
-                        selected ? AuthColors.blue : const Color(0xFFE1E7F5)),
+                    color: selected ? AuthColors.blue : AuthColors.line,
+                    width: selected ? 1.5 : 1),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: fg, size: 26),
-                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: a == null
+                          ? DecoratedBox(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF015DFC),
+                                    Color(0xFF20D4E2)
+                                  ],
+                                ),
+                              ),
+                              child: Icon(icon, color: Colors.white, size: 24),
+                            )
+                          : Image.asset(a, fit: BoxFit.cover),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Text(label,
                       style: kamusPoppins.copyWith(
-                          color: fg,
-                          fontSize: 14,
+                          color: selected ? AuthColors.blue : AuthColors.ink,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600)),
                 ],
               ),
@@ -414,90 +496,174 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
+/// Komponen "Card Profesi": foto, nama, label kategori, tombol Lihat
+/// Profesi, dan suka. Angka rencana/suka tetap tampil (RFS Kamus Karier).
 class _ProfessionCard extends StatelessWidget {
-  const _ProfessionCard({required this.item, required this.onTap});
+  const _ProfessionCard(
+      {required this.item, required this.onTap, required this.onLike});
 
   final ProfessionSummary item;
   final VoidCallback onTap;
+  final VoidCallback onLike;
 
   @override
   Widget build(BuildContext context) {
     final category = item.mainCategoryName.isNotEmpty
         ? item.mainCategoryName
         : item.subCategoryName;
-    // Seperti desain, angka ada di kanan; di layar sempit pindah ke bawah
-    // kategori supaya nama profesi tetap punya ruang.
-    final narrow = MediaQuery.sizeOf(context).width < 360;
-    final counts = Row(mainAxisSize: MainAxisSize.min, children: [
-      PlanCount(count: item.planCount),
-      const SizedBox(width: 10),
-      LikeCount(count: item.favoriteCount, liked: item.isFavorited),
-    ]);
-    return Semantics(
-      button: true,
-      label: '${item.name}, $category, ${planCountLabel(item.planCount)}, '
-          '${likeCountLabel(item.favoriteCount)}',
-      excludeSemantics: true,
-      child: Material(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Ink(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [
-                BoxShadow(
-                    color: Color(0x14102A5C),
-                    blurRadius: 16,
-                    offset: Offset(0, 4)),
-              ],
-              color: Colors.white,
-            ),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    width: 84,
-                    height: 76,
-                    child: ProfessionImage(
-                        imageUrl: item.imageUrl, category: category),
-                  ),
+        child: Ink(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE9EDF5)),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x14102A5C),
+                  blurRadius: 16,
+                  offset: Offset(0, 4)),
+            ],
+            color: Colors.white,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 92,
+                  height: 92,
+                  child: ProfessionImage(
+                      imageUrl: item.imageUrl, category: category),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.name,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: kamusPoppins.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              height: 1.3)),
-                      const SizedBox(height: 4),
-                      Text(category,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: kamusPoppins.copyWith(
-                              fontSize: 13, color: AuthColors.body)),
-                      if (narrow) ...[
-                        const SizedBox(height: 6),
-                        counts,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      container: true,
+                      label: '${item.name}, $category, '
+                          '${planCountLabel(item.planCount)}, '
+                          '${likeCountLabel(item.favoriteCount)}',
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.name,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: kamusPoppins.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.3)),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              if (category.isNotEmpty)
+                                Flexible(child: _CategoryTag(category)),
+                              const SizedBox(width: 8),
+                              PlanCount(count: item.planCount, size: 13),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SizedBox(
+                                height: 32,
+                                child: FilledButton(
+                                  onPressed: onTap,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AuthColors.blue,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8)),
+                                    textStyle: kamusPoppins.copyWith(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                  child: const Text('Lihat Profesi'),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Semantics(
+                          container: true,
+                          button: true,
+                          toggled: item.isFavorited,
+                          label:
+                              '${item.isFavorited ? 'Batal menyukai' : 'Sukai'}'
+                              ' ${item.name}, '
+                              '${likeCountLabel(item.favoriteCount)}',
+                          excludeSemantics: true,
+                          child: InkWell(
+                            onTap: onLike,
+                            borderRadius: BorderRadius.circular(20),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                  minHeight: 44, minWidth: 44),
+                              child: Center(
+                                widthFactor: 1,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 6),
+                                  child: LikeCount(
+                                      count: item.favoriteCount,
+                                      liked: item.isFavorited,
+                                      size: 13),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                if (!narrow) ...[const SizedBox(width: 8), counts],
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CategoryTag extends StatelessWidget {
+  const _CategoryTag(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AuthColors.blue,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: kamusPoppins.copyWith(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600)),
     );
   }
 }
