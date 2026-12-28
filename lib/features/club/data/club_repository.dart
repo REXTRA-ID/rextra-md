@@ -5,6 +5,11 @@ import '../../../core/network/api_client.dart';
 
 /// Status membership dari `GET /my/membership`. Backend membuat status
 /// Standard untuk user yang belum punya baris membership.
+/// Keadaan masa aktif untuk pengingat di halaman Membership (UX Rextra
+/// Club 2): [ending] saat sisa ≤ 7 hari, [ended] setelah lewat (termasuk
+/// masa tenggang 7 hari sebelum kembali ke Standard).
+enum MembershipExpiry { active, ending, ended }
+
 class MembershipStatus {
   final String planName;
   final bool hasClaimedStarter;
@@ -30,6 +35,30 @@ class MembershipStatus {
   /// Standard yang belum pernah membeli Rextra Club.
   bool get canClaimStarter =>
       planName == 'Standard' && !hasClaimedStarter && paidCycleCount == 0;
+
+  /// Sisa hari menurut tanggal kalender (0 = berakhir hari ini); null bila
+  /// tanpa batas waktu.
+  int? daysLeft(DateTime now) {
+    final until = expiredAt;
+    if (until == null) return null;
+    final end = until.toLocal();
+    final today = now.toLocal();
+    final days = DateTime.utc(end.year, end.month, end.day)
+        .difference(DateTime.utc(today.year, today.month, today.day))
+        .inDays;
+    return days < 0 ? 0 : days;
+  }
+
+  MembershipExpiry expiryAt(DateTime now) {
+    final until = expiredAt;
+    if (until == null) return MembershipExpiry.active;
+    if (graceUntil != null || !until.isAfter(now)) {
+      return MembershipExpiry.ended;
+    }
+    return daysLeft(now)! <= 7
+        ? MembershipExpiry.ending
+        : MembershipExpiry.active;
+  }
 
   factory MembershipStatus.fromJson(Map json) {
     final expired = json['expired_at'];

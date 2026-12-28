@@ -84,7 +84,7 @@ void main() {
     });
     expect(find.text('STARTER'), findsOneWidget);
     expect(find.text('FREE TRIAL'), findsOneWidget);
-    expect(find.text('Berlaku sampai 26 Januari 2027'), findsOneWidget);
+    expect(find.text('Aktif hingga 26 Januari 2027'), findsOneWidget);
     expect(find.text('Hak akses paketmu belum tersedia.'), findsOneWidget);
     expect(find.bySemanticsLabel('Token: 0'), findsOneWidget);
   });
@@ -184,8 +184,8 @@ void main() {
       'GET /my/membership/dashboard':
           FakeReply(200, fixture('club_dashboard_starter.json')),
     });
-    await tester.ensureVisible(find.text('Pilih Paket Rextra Club'));
-    await tester.tap(find.text('Pilih Paket Rextra Club'));
+    await tester.ensureVisible(find.text('Pilih Paket'));
+    await tester.tap(find.text('Pilih Paket'));
     await tester.pumpAndSettle();
     expect(find.text('PLANS'), findsOneWidget);
   });
@@ -199,10 +199,10 @@ void main() {
           FakeReply(200, fixture('club_dashboard_plus.json')),
     });
     expect(find.text('PLUS'), findsOneWidget);
-    expect(find.text('Berlaku sampai 27 Desember 2027'), findsOneWidget);
-    expect(find.text('Pilih Paket Rextra Club'), findsNothing);
-    await tester.ensureVisible(find.text('Perpanjang atau ubah paket'));
-    await tester.tap(find.text('Perpanjang atau ubah paket'));
+    expect(find.text('Aktif hingga 27 Desember 2027'), findsOneWidget);
+    expect(find.text('Pilih Paket'), findsNothing);
+    await tester.ensureVisible(find.text('Upgrade Paket'));
+    await tester.tap(find.text('Upgrade Paket'));
     await tester.pumpAndSettle();
     expect(find.text('PLANS'), findsOneWidget);
   });

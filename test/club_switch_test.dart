@@ -490,7 +490,7 @@ void main() {
           },
           at: '/club/status',
           width: 320);
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Beli token'));
+      await tester.tap(find.text('Top Up Token'));
       await tester.pumpAndSettle();
       expect(find.text('TOKEN PAGE'), findsOneWidget);
     });
@@ -517,7 +517,7 @@ void main() {
       ]) {
         expect(find.text(b), findsOneWidget, reason: b);
       }
-      expect(find.text('Perpanjang atau ubah paket'), findsOneWidget);
+      expect(find.text('Upgrade Paket'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

@@ -41,38 +41,12 @@ class MembershipStatusPage extends ConsumerWidget {
                     const SizedBox(height: 14),
                     _Validity(status: o.status),
                     const SizedBox(height: 14),
-                    _PlansButton(status: o.status),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/token'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AuthColors.blue,
-                        side: const BorderSide(color: AuthColors.blue),
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        textStyle: const TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600),
-                      ),
-                      icon: const Icon(Icons.toll_rounded, size: 20),
-                      label: const Text('Beli token'),
-                    ),
-                    const SizedBox(height: 4),
-                    TextButton.icon(
-                      onPressed: () => context.push('/club/transactions'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AuthColors.blue,
-                        minimumSize: const Size.fromHeight(44),
-                        textStyle: const TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600),
-                      ),
-                      icon: const Icon(Icons.receipt_long_rounded, size: 20),
-                      label: const Text('Riwayat Transaksi'),
-                    ),
+                    _QuickActions(status: o.status),
+                    if (o.status.expiryAt(DateTime.now()) !=
+                        MembershipExpiry.active) ...[
+                      const SizedBox(height: 14),
+                      MembershipExpiryAlert(status: o.status),
+                    ],
                     const SizedBox(height: 22),
                     Text('Hak Akses Paket',
                         style: _text.copyWith(
@@ -125,51 +99,39 @@ class _PlanAccess extends StatelessWidget {
   }
 }
 
-/// Jalan ke pemilihan paket: membeli Rextra Club, atau bagi pelanggan
-/// memperpanjang dan pindah paket.
-class _PlansButton extends StatelessWidget {
-  const _PlansButton({required this.status});
-  final MembershipStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final club = status.planName != 'Standard' && status.planName != 'Starter';
-    return FilledButton.icon(
-      onPressed: () => context.push('/club/plans'),
-      style: FilledButton.styleFrom(
-        backgroundColor: AuthColors.blue,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(
-            fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600),
-      ),
-      icon: const Icon(Icons.workspace_premium_rounded, size: 20),
-      label:
-          Text(club ? 'Perpanjang atau ubah paket' : 'Pilih Paket Rextra Club'),
-    );
-  }
+String _date(DateTime d) {
+  final l = d.toLocal();
+  return '${l.day} ${MonthYear.monthNames[l.month - 1]} ${l.year}';
 }
 
+/// Masa aktif: tanggal berakhir dan sisa hari (amber saat ≤ 7 hari).
 class _Validity extends StatelessWidget {
   const _Validity({required this.status});
   final MembershipStatus status;
 
   @override
   Widget build(BuildContext context) {
-    String date(DateTime d) {
-      final l = d.toLocal();
-      return '${l.day} ${MonthYear.monthNames[l.month - 1]} ${l.year}';
-    }
-
+    final now = DateTime.now();
     final until = status.expiredAt;
-    final grace = status.graceUntil;
-    final text = grace != null && until != null
-        ? 'Paket ${status.planName} berakhir ${date(until)}. Perpanjang '
-            'sebelum ${date(grace)} agar tidak kembali ke Standard.'
-        : until == null
-            ? 'Standard berlaku tanpa batas waktu.'
-            : 'Berlaku sampai ${date(until)}';
+    final expiry = status.expiryAt(now);
+    final (String? pill, Color fg, Color bg) = switch (expiry) {
+      _ when until == null => (null, AuthColors.body, Colors.white),
+      MembershipExpiry.ended => (
+          'Berakhir',
+          const Color(0xFFB42318),
+          const Color(0xFFFDECEC)
+        ),
+      MembershipExpiry.ending => (
+          'Sisa ${status.daysLeft(now)} hari',
+          const Color(0xFF9A4F00),
+          const Color(0xFFFFF1DF)
+        ),
+      MembershipExpiry.active => (
+          'Sisa ${status.daysLeft(now)} hari',
+          AuthColors.blue,
+          const Color(0xFFE8F0FF)
+        ),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -179,17 +141,227 @@ class _Validity extends StatelessWidget {
       ),
       child: Row(
         children: [
-          grace != null
-              ? const Icon(Icons.warning_amber_rounded,
-                  color: Color(0xFFB25E00), size: 22)
-              : const Icon(Icons.event_available_rounded,
-                  color: AuthColors.blue, size: 22),
+          const Icon(Icons.event_available_rounded,
+              color: AuthColors.blue, size: 22),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text,
+            child: Text(
+                until == null
+                    ? 'Standard berlaku tanpa batas waktu.'
+                    : expiry == MembershipExpiry.ended
+                        ? 'Berakhir ${_date(until)}'
+                        : 'Aktif hingga ${_date(until)}',
                 style: _text.copyWith(fontSize: 14, color: AuthColors.body)),
           ),
+          if (pill != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                  color: bg, borderRadius: BorderRadius.circular(999)),
+              child: Text(pill,
+                  style: _text.copyWith(
+                      fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tombol cepat: Top Up Token, kelola paket (labelnya mengikuti keadaan),
+/// dan Riwayat Transaksi.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.status});
+  final MembershipStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = status.planName;
+    final planLabel = switch (status.expiryAt(DateTime.now())) {
+      _ when plan == 'Standard' || plan == 'Starter' => 'Pilih Paket',
+      MembershipExpiry.ending || MembershipExpiry.ended => 'Perpanjang',
+      _ when plan == 'Max' => 'Kelola Paket',
+      _ => 'Upgrade Paket',
+    };
+    return IntrinsicHeight(
+        child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _QuickAction(
+            icon: Icons.toll_rounded,
+            label: 'Top Up Token',
+            onTap: () => context.push('/token')),
+        const SizedBox(width: 8),
+        _QuickAction(
+            icon: Icons.workspace_premium_rounded,
+            label: planLabel,
+            onTap: () => context.push('/club/plans')),
+        const SizedBox(width: 8),
+        _QuickAction(
+            icon: Icons.receipt_long_rounded,
+            label: 'Riwayat Transaksi',
+            onTap: () => context.push('/club/transactions')),
+      ],
+    ));
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction(
+      {required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 88),
+              padding: const EdgeInsets.fromLTRB(3, 12, 3, 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE4E7EE)),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: const BoxDecoration(
+                        color: Color(0xFFE8F0FF), shape: BoxShape.circle),
+                    child: Icon(icon, color: AuthColors.blue, size: 21),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(label,
+                      textAlign: TextAlign.center,
+                      style: _text.copyWith(
+                          fontSize: 12,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Pengingat masa aktif (UX Rextra Club 2): amber lembut saat sisa ≤ 7
+/// hari, merah lembut setelah berakhir. Nadanya mengingatkan, tidak
+/// menekan.
+class MembershipExpiryAlert extends StatelessWidget {
+  const MembershipExpiryAlert({super.key, required this.status});
+  final MembershipStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final ended = status.expiryAt(now) == MembershipExpiry.ended;
+    final trial = status.planName == 'Starter';
+    final days = status.daysLeft(now) ?? 0;
+    final when = days == 0 ? 'hari ini' : 'dalam $days hari';
+    final until = status.expiredAt;
+    final grace = status.graceUntil;
+    final (String title, String body) = switch ((trial, ended)) {
+      (true, false) => (
+          'Masa uji coba kamu akan segera berakhir',
+          'Masa uji coba Starter kamu akan berakhir $when. Pilih paket '
+              'REXTRA CLUB untuk tetap menikmati akses fitur tanpa gangguan.'
+        ),
+      (true, true) => (
+          'Masa uji coba kamu sudah berakhir',
+          'Pilih paket REXTRA CLUB untuk kembali menikmati akses fitur.'
+        ),
+      (false, false) => (
+          'Membership kamu akan segera berakhir',
+          'Langganan REXTRA CLUB kamu akan berakhir $when. Perpanjang '
+              'sekarang untuk tetap menikmati akses fitur tanpa gangguan.'
+        ),
+      (false, true) => (
+          'Membership kamu sudah berakhir',
+          grace != null && until != null
+              ? 'Paket ${status.planName} berakhir ${_date(until)}. '
+                  'Perpanjang sebelum ${_date(grace)} agar tidak kembali ke '
+                  'Standard.'
+              : 'Perpanjang untuk kembali menikmati akses fitur REXTRA.'
+        ),
+    };
+    final (Color bg, Color line, Color accent) = ended
+        ? (
+            const Color(0xFFFDECEC),
+            const Color(0xFFF3B4B4),
+            const Color(0xFFB42318)
+          )
+        : (
+            const Color(0xFFFFF7E6),
+            const Color(0xFFF5C26B),
+            const Color(0xFF9A4F00)
+          );
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                    ended
+                        ? Icons.event_busy_rounded
+                        : Icons.hourglass_bottom_rounded,
+                    color: accent,
+                    size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: _text.copyWith(
+                              fontSize: 15, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text(body,
+                          style: _text.copyWith(
+                              fontSize: 13.5,
+                              height: 1.45,
+                              color: AuthColors.ink)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => context.push('/club/plans'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AuthColors.blue,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(44),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                textStyle: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600),
+              ),
+              child:
+                  Text(trial ? 'Pilih Paket Sekarang' : 'Perpanjang Sekarang'),
+            ),
+          ],
+        ),
       ),
     );
   }

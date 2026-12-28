@@ -55,7 +55,7 @@ Future<FakeAdapter> _start(WidgetTester tester) async {
   await tester.pumpAndSettle();
 
   expect(find.text('STANDARD'), findsOneWidget);
-  await tester.tap(find.text('Pilih Paket Rextra Club'));
+  await tester.tap(find.text('Pilih Paket'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Tahunan'));
   await tester.pumpAndSettle();
@@ -92,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('PLUS'), findsOneWidget);
     expect(find.text('STANDARD'), findsNothing);
-    expect(find.text('Perpanjang atau ubah paket'), findsOneWidget);
+    expect(find.text('Upgrade Paket'), findsOneWidget);
   });
 
   testWidgets('lunas lalu tombol kembali: ke status yang sudah Plus',
