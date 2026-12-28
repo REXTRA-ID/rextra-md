@@ -27,6 +27,9 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
         path: '/kenali',
         builder: (_, __) => const Scaffold(body: Text('KENALI'))),
     GoRoute(
+        path: '/eksplorasi',
+        builder: (_, __) => const Scaffold(body: Text('EKSPLORASI'))),
+    GoRoute(
         path: '/hadiah',
         builder: (_, __) => const Scaffold(body: Text('HADIAH'))),
   ]);
@@ -204,7 +207,7 @@ void main() {
       'GET /auth/me': _me,
       'GET /my/membership': const FakeReply(404, {}),
     });
-    for (final t in ['Eksplorasi', 'Kalender']) {
+    for (final t in ['Kalender']) {
       await tester.tap(find.text(t));
       await tester.pumpAndSettle();
       expect(find.textContaining('segera hadir'), findsWidgets, reason: t);
@@ -215,6 +218,16 @@ void main() {
     await tester.tap(find.byKey(const Key('home-search')));
     await tester.pumpAndSettle();
     expect(find.textContaining('segera hadir'), findsWidgets);
+  });
+
+  testWidgets('menu Eksplorasi membuka Pantau Kegiatan', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    await tester.tap(find.text('Eksplorasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('EKSPLORASI'), findsOneWidget);
   });
 
   testWidgets('menu Hadiah membuka halaman Hadiah', (tester) async {

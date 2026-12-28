@@ -13,10 +13,6 @@ const _months = [
 /// `10 Jan 2024`
 String formatDateId(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
-/// `10-01-2024`, format isian tanggal di desain.
-String formatDateInput(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
-
 const poppins = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
 /// Chip status semester portofolio.

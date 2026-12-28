@@ -32,9 +32,9 @@ const _softShadow = [
 ];
 
 /// Beranda sesuai desain REXTRA NEW 2025. Nama, persona dan poin berasal
-/// dari server; pencarian, Eksplorasi, Kalender, Hadiah, banner dan
-/// Kegiatan Terkini sudah tampil tetapi fiturnya belum ada, jadi semuanya
-/// memberi tahu "segera hadir" dan tidak menampilkan data contoh.
+/// dari server; menu Eksplorasi membuka Pantau Kegiatan. Pencarian,
+/// Kalender, banner dan Kegiatan Terkini sudah tampil tetapi fiturnya belum
+/// ada, jadi memberi tahu "segera hadir" dan tidak menampilkan data contoh.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key, this.initialTab = 0});
 
@@ -176,7 +176,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                                     _MenuItem(
                                       label: 'Eksplorasi',
                                       image: '$_art/menu_eksplorasi.png',
-                                      onTap: () => _comingSoon('Eksplorasi'),
+                                      onTap: () => context.push('/eksplorasi'),
                                     ),
                                     _MenuItem(
                                       label: 'Kalender',

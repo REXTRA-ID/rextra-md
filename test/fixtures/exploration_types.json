@@ -1,0 +1,72 @@
+{
+ "success": true,
+ "message": "success get activity types",
+ "data": [
+  {
+   "name": "Kursus",
+   "group": "Persiapan Karier",
+   "has_selection": false,
+   "portfolio_category": "Kursus / Pelatihan"
+  },
+  {
+   "name": "Pelatihan",
+   "group": "Persiapan Karier",
+   "has_selection": false,
+   "portfolio_category": "Kursus / Pelatihan"
+  },
+  {
+   "name": "Bootcamp",
+   "group": "Persiapan Karier",
+   "has_selection": false,
+   "portfolio_category": "Kursus / Pelatihan"
+  },
+  {
+   "name": "Sertifikasi",
+   "group": "Persiapan Karier",
+   "has_selection": false,
+   "portfolio_category": "Sertifikasi"
+  },
+  {
+   "name": "Kompetisi",
+   "group": "Persiapan Karier",
+   "has_selection": true,
+   "portfolio_category": "Lomba"
+  },
+  {
+   "name": "Organisasi",
+   "group": "Persiapan Karier",
+   "has_selection": false,
+   "portfolio_category": null
+  },
+  {
+   "name": "Kepanitiaan",
+   "group": "Persiapan Karier",
+   "has_selection": false,
+   "portfolio_category": "Kepanitiaan"
+  },
+  {
+   "name": "Relawan",
+   "group": "Persiapan Karier",
+   "has_selection": false,
+   "portfolio_category": "Relawan"
+  },
+  {
+   "name": "Proyek",
+   "group": "Persiapan Karier",
+   "has_selection": false,
+   "portfolio_category": "Proyek"
+  },
+  {
+   "name": "Magang/KP",
+   "group": "Rekrutmen Kerja",
+   "has_selection": true,
+   "portfolio_category": "Magang"
+  },
+  {
+   "name": "Program Fresh Graduate",
+   "group": "Rekrutmen Kerja",
+   "has_selection": true,
+   "portfolio_category": null
+  }
+ ]
+}

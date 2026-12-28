@@ -12,7 +12,11 @@ final portfolioSemesterOptions = List<int>.generate(14, (i) => i + 1);
 
 /// Tambah Portofolio: pilih semester dan statusnya.
 class AddSemesterPage extends ConsumerStatefulWidget {
-  const AddSemesterPage({super.key});
+  const AddSemesterPage({super.key, this.returnCreated = false});
+
+  /// Kembali ke halaman sebelumnya dengan semester yang dibuat, misalnya ke
+  /// formulir Simpan ke Portofolio dari Eksplorasi.
+  final bool returnCreated;
 
   @override
   ConsumerState<AddSemesterPage> createState() => _AddSemesterPageState();
@@ -37,7 +41,11 @@ class _AddSemesterPageState extends ConsumerState<AddSemesterPage> {
           .createSemester(semester!, status!);
       if (!mounted) return;
       markPortfolioChanged(ref);
-      context.pushReplacement('/portofolio/semester/${created.id}');
+      if (widget.returnCreated) {
+        context.pop(created);
+      } else {
+        context.pushReplacement('/portofolio/semester/${created.id}');
+      }
     } on PortfolioException catch (e) {
       if (!mounted) return;
       setState(() {

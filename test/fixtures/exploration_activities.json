@@ -1,0 +1,105 @@
+{
+ "success": true,
+ "message": "success get activities",
+ "data": [
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "name": "Magang Data Analyst",
+   "type": "Magang/KP",
+   "organizer": "PT Contoh",
+   "has_selection": true,
+   "status": "ongoing",
+   "start_date": null,
+   "end_date": null,
+   "link": "",
+   "notes": "",
+   "stages": [
+    {
+     "id": "10000000-0000-4000-8000-000000010000",
+     "name": "Pendaftaran",
+     "date": "2027-01-05",
+     "status": "passed"
+    },
+    {
+     "id": "10000000-0000-4000-8000-000000010001",
+     "name": "Tes",
+     "date": "2027-01-11",
+     "status": "waiting"
+    },
+    {
+     "id": "10000000-0000-4000-8000-000000010002",
+     "name": "Wawancara",
+     "date": null,
+     "status": "waiting"
+    }
+   ],
+   "portfolio_activity_id": null,
+   "updated_at": "2027-01-09T10:00:00Z"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000002",
+   "name": "Kursus SQL Dasar",
+   "type": "Kursus",
+   "organizer": "",
+   "has_selection": false,
+   "status": "planned",
+   "start_date": "2027-02-01",
+   "end_date": "2027-03-01",
+   "link": "",
+   "notes": "",
+   "stages": [],
+   "portfolio_activity_id": null,
+   "updated_at": "2027-01-09T10:00:00Z"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000003",
+   "name": "Lomba UI/UX Nasional",
+   "type": "Kompetisi",
+   "organizer": "",
+   "has_selection": true,
+   "status": "done",
+   "start_date": null,
+   "end_date": null,
+   "link": "",
+   "notes": "",
+   "stages": [
+    {
+     "id": "10000000-0000-4000-8000-000000030000",
+     "name": "Pendaftaran",
+     "date": "2026-10-01",
+     "status": "passed"
+    },
+    {
+     "id": "10000000-0000-4000-8000-000000030001",
+     "name": "Final",
+     "date": "2026-11-20",
+     "status": "passed"
+    }
+   ],
+   "portfolio_activity_id": "5f5b86f6-02d7-4255-8b9f-6e3013475398",
+   "updated_at": "2027-01-09T10:00:00Z"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000004",
+   "name": "Program Fresh Graduate",
+   "type": "Program Fresh Graduate",
+   "organizer": "",
+   "has_selection": true,
+   "status": "canceled",
+   "start_date": null,
+   "end_date": null,
+   "link": "",
+   "notes": "",
+   "stages": [
+    {
+     "id": "10000000-0000-4000-8000-000000040000",
+     "name": "Tes",
+     "date": "2027-01-12",
+     "status": "waiting"
+    }
+   ],
+   "portfolio_activity_id": null,
+   "updated_at": "2027-01-09T10:00:00Z"
+  }
+ ]
+}

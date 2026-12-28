@@ -3,19 +3,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
+import '../../../core/widgets/date_input_field.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../eksplorasi/data/exploration_repository.dart';
 import '../data/portfolio_repository.dart';
 import 'portfolio_widgets.dart';
 
-/// Tambah kegiatan ke semester ([semesterId]) atau ubah kegiatan
-/// ([activityId]).
+/// Tambah kegiatan ke semester ([semesterId]), ubah kegiatan
+/// ([activityId]), atau simpan kegiatan Eksplorasi yang sudah selesai
+/// ([explorationId]): isiannya terisi dari kegiatan itu dan pengguna memilih
+/// semesternya.
 class ActivityFormPage extends ConsumerStatefulWidget {
-  const ActivityFormPage({super.key, this.semesterId, this.activityId})
-      : assert((semesterId == null) != (activityId == null));
+  const ActivityFormPage(
+      {super.key, this.semesterId, this.activityId, this.explorationId})
+      : assert((semesterId != null ? 1 : 0) +
+                (activityId != null ? 1 : 0) +
+                (explorationId != null ? 1 : 0) ==
+            1);
 
   final String? semesterId;
   final String? activityId;
+  final String? explorationId;
 
   @override
   ConsumerState<ActivityFormPage> createState() => _ActivityFormPageState();
@@ -38,7 +47,12 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
   bool saving = false;
   String? loadError;
 
+  /// Untuk kegiatan dari Eksplorasi: semester tujuan.
+  List<PortfolioSemester> semesters = const [];
+  PortfolioSemester? semester;
+
   bool get isEdit => widget.activityId != null;
+  bool get fromExploration => widget.explorationId != null;
   PortfolioRepository get _repo => ref.read(portfolioRepositoryProvider);
 
   @override
@@ -74,6 +88,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         start = a.startDate;
         end = a.endDate;
       }
+      if (fromExploration) await _prefillFromExploration(cats);
       categories = [
         ...cats,
         if (category != null && !cats.contains(category)) category!,
@@ -82,6 +97,34 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
       loadError = e.toString();
     }
     if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> _prefillFromExploration(List<String> cats) async {
+    final explore = ref.read(explorationRepositoryProvider);
+    final a = await explore.activity(widget.explorationId!);
+    final types = await explore.types();
+    semesters = await _repo.semesters();
+    nameC.text = a.name;
+    final suggested =
+        types.where((t) => t.name == a.type).firstOrNull?.portfolioCategory;
+    category = suggested != null && cats.contains(suggested) ? suggested : null;
+    finished = true;
+    start = a.startDate;
+    // Kegiatan yang sudah selesai berakhir paling lambat hari ini.
+    final e = a.endDate;
+    end = e != null && !e.isAfter(_today()) ? e : null;
+  }
+
+  Future<void> _addSemester() async {
+    final created =
+        await context.push<PortfolioSemester>('/portofolio/tambah?kembali=1');
+    if (created == null || !mounted) return;
+    final list = await _repo.semesters();
+    if (!mounted) return;
+    setState(() {
+      semesters = list;
+      semester = list.where((s) => s.id == created.id).firstOrNull;
+    });
   }
 
   ActivityInput get _input => ActivityInput(
@@ -100,7 +143,16 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => saving = true);
     try {
-      if (isEdit) {
+      if (fromExploration) {
+        final a = await ref
+            .read(explorationRepositoryProvider)
+            .saveToPortfolio(widget.explorationId!, semester!.id, _input);
+        if (!mounted) return;
+        markPortfolioChanged(ref);
+        markExplorationChanged(ref);
+        showSavedToast(context, 'Tersimpan di Portofolio');
+        context.pushReplacement('/portofolio/kegiatan/${a.id}');
+      } else if (isEdit) {
         await _repo.updateActivity(widget.activityId!, _input);
         if (!mounted) return;
         markPortfolioChanged(ref);
@@ -116,8 +168,10 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => saving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+      final text = e is ExplorationException && e.statusCode == 409
+          ? 'Kegiatan ini sudah tersimpan di Portofolio.'
+          : 'Gagal menyimpan: $e';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
     }
   }
 
@@ -154,6 +208,48 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
     );
   }
 
+  List<Widget> _semesterField() => [
+        const AuthLabel('Semester Portofolio'),
+        if (semesters.isEmpty) ...[
+          Text('Belum ada semester di Portofolio. Tambahkan dulu.',
+              style: poppins.copyWith(fontSize: 13, color: AuthColors.body)),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PortfolioOutlineButton(
+              key: const Key('activity-add-semester'),
+              icon: Icons.add_rounded,
+              label: 'Tambah semester',
+              onPressed: saving ? null : _addSemester,
+            ),
+          ),
+          // Tanpa semester tidak bisa disimpan.
+          FormField<PortfolioSemester>(
+            validator: (_) =>
+                semester == null ? 'Tambahkan semester dulu' : null,
+            builder: (state) => state.hasError
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(state.errorText!,
+                        style: poppins.copyWith(
+                            fontSize: 12, color: AuthColors.error)),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ] else
+          InlineSelectField<PortfolioSemester>(
+            key: ValueKey('semesters-${semesters.length}'),
+            fieldKey: const Key('activity-semester'),
+            options: semesters,
+            labelOf: (s) => 'Semester ${s.semester}',
+            hint: 'Pilih semester',
+            initialValue: semester,
+            enabled: !saving,
+            requiredMessage: 'Pilih semester',
+            onChanged: (v) => semester = v,
+          ),
+      ];
+
   Widget _finishedRadio(bool value, String label, String key) {
     return Expanded(
       child: InkWell(
@@ -175,12 +271,18 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AuthAppBar(
-        title: isEdit ? 'Edit Kegiatan' : 'Tambah Kegiatan',
+        title: fromExploration
+            ? 'Simpan ke Portofolio'
+            : isEdit
+                ? 'Edit Kegiatan'
+                : 'Tambah Kegiatan',
         onBack: () => popOrGo(
             context,
-            isEdit
-                ? '/portofolio/kegiatan/${widget.activityId}'
-                : '/portofolio/semester/${widget.semesterId}'),
+            fromExploration
+                ? '/eksplorasi/${widget.explorationId}'
+                : isEdit
+                    ? '/portofolio/kegiatan/${widget.activityId}'
+                    : '/portofolio/semester/${widget.semesterId}'),
       ),
       body: SafeArea(
         top: false,
@@ -197,6 +299,10 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                       children: [
+                        if (fromExploration) ...[
+                          ..._semesterField(),
+                          _gap(),
+                        ],
                         const AuthLabel('Kategori Kegiatan'),
                         InlineSelectField<String>(
                           fieldKey: const Key('activity-category'),
@@ -231,7 +337,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: _DateField(
+                              child: DateInputField(
                                 fieldKey: const Key('activity-start'),
                                 label: 'Tanggal Mulai',
                                 value: start,
@@ -243,7 +349,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                             ),
                             const SizedBox(width: 14),
                             Expanded(
-                              child: _DateField(
+                              child: DateInputField(
                                 fieldKey: const Key('activity-end'),
                                 label: finished
                                     ? 'Tanggal Selesai'
@@ -297,97 +403,6 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                     ),
                   ),
       ),
-    );
-  }
-}
-
-/// Isian tanggal dd-mm-yyyy yang membuka pemilih tanggal.
-class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.fieldKey,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    required this.validator,
-    required this.enabled,
-    this.firstDate,
-    this.lastDate,
-    this.onClear,
-  });
-
-  final Key fieldKey;
-  final String label;
-  final DateTime? value;
-  final DateTime? firstDate;
-
-  /// Batas akhir pilihan; tanpa ini sampai akhir tahun ke-6 dari sekarang.
-  final DateTime? lastDate;
-  final bool enabled;
-  final ValueChanged<DateTime> onChanged;
-  final VoidCallback? onClear;
-  final FormFieldValidator<DateTime> validator;
-
-  Future<void> _pick(BuildContext context) async {
-    final now = DateTime.now();
-    final first = firstDate ?? DateTime(now.year - 15);
-    var last = lastDate ?? DateTime(now.year + 6, 12, 31);
-    if (last.isBefore(first)) last = first;
-    var initial = value ?? now;
-    if (initial.isBefore(first)) initial = first;
-    if (initial.isAfter(last)) initial = last;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: first,
-      lastDate: last,
-      helpText: label,
-    );
-    if (picked != null) onChanged(picked);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AuthLabel(label),
-        FormField<DateTime>(
-          validator: validator,
-          builder: (state) => InkWell(
-            key: fieldKey,
-            onTap: enabled ? () => _pick(context) : null,
-            borderRadius: BorderRadius.circular(10),
-            child: InputDecorator(
-              isEmpty: value == null,
-              decoration: authInputDecoration(
-                'dd-mm-yyyy',
-                suffixIcon: onClear == null
-                    ? null
-                    : IconButton(
-                        tooltip: 'Kosongkan tanggal',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        onPressed: enabled ? onClear : null,
-                      ),
-              ).copyWith(
-                errorText: state.errorText,
-                errorMaxLines: 2,
-                hintMaxLines: 1,
-                suffixIconConstraints:
-                    const BoxConstraints(minWidth: 36, minHeight: 36),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value == null ? '' : formatDateInput(value!),
-                    maxLines: 1,
-                    style:
-                        const TextStyle(fontFamily: 'Poppins', fontSize: 14)),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

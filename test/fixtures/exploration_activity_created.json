@@ -1,0 +1,50 @@
+{
+ "success": true,
+ "message": "success create activity",
+ "data": {
+  "id": "117c8dc8-62e9-4778-8bea-56699ffb7235",
+  "name": "Magang Data Analyst",
+  "type": "Magang/KP",
+  "organizer": "PT Contoh",
+  "has_selection": true,
+  "status": "planned",
+  "start_date": "2026-02-01",
+  "end_date": "2026-07-31",
+  "link": "",
+  "notes": "",
+  "stages": [
+   {
+    "id": "ec4e2360-cdec-47f7-9488-3e58ac8c1ed2",
+    "name": "Pendaftaran",
+    "date": null,
+    "status": "waiting"
+   },
+   {
+    "id": "8a6c0eb1-db0a-485e-858e-566d51f34340",
+    "name": "Seleksi berkas",
+    "date": null,
+    "status": "waiting"
+   },
+   {
+    "id": "1012b9c1-9921-4bd0-9f32-cb5d265a754d",
+    "name": "Tes",
+    "date": null,
+    "status": "waiting"
+   },
+   {
+    "id": "73771f14-5bc2-4857-a015-ed242f9af1f6",
+    "name": "Wawancara",
+    "date": null,
+    "status": "waiting"
+   },
+   {
+    "id": "139f1d95-f716-4511-bc22-dbb5208cbe2b",
+    "name": "Pengumuman",
+    "date": null,
+    "status": "waiting"
+   }
+  ],
+  "portfolio_activity_id": null,
+  "updated_at": "2026-12-28T03:40:11Z"
+ }
+}

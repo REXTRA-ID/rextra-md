@@ -1,0 +1,16 @@
+{
+ "success": true,
+ "message": "success save activity to portfolio",
+ "data": {
+  "id": "5f5b86f6-02d7-4255-8b9f-6e3013475398",
+  "semester_id": "04193e87-0040-46ba-a69d-0f529a5e5688",
+  "name": "Magang Data Analyst",
+  "category": "Magang",
+  "is_finished": true,
+  "start_date": "2026-02-01",
+  "end_date": "2026-07-31",
+  "role": "Data Analyst Intern",
+  "activities": "",
+  "outcomes": ""
+ }
+}

@@ -8,7 +8,9 @@ import 'semester_detail_page.dart';
 /// Rute fitur Portofolio. Daftar semesternya ada di tab Portofolio Beranda.
 final portfolioRoutes = <RouteBase>[
   GoRoute(
-      path: '/portofolio/tambah', builder: (_, __) => const AddSemesterPage()),
+      path: '/portofolio/tambah',
+      builder: (_, s) => AddSemesterPage(
+          returnCreated: s.uri.queryParameters['kembali'] == '1')),
   GoRoute(
     path: '/portofolio/semester/:id',
     builder: (_, s) => SemesterDetailPage(semesterId: s.pathParameters['id']!),

@@ -1,0 +1,6 @@
+{
+ "success": false,
+ "message": "failed save activity to portfolio",
+ "error": "portfolio entry for this activity already exist",
+ "error_code": "E4090"
+}
