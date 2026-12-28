@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../persona/presentation/persona_missions.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart'
     show PortfolioLoadError;
 import '../data/kamus_repository.dart';
@@ -46,6 +47,8 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
         _detail = d;
         _loading = false;
       });
+      // Misi Jelajah Profesi: selesai begitu satu profesi dijelajahi.
+      ref.read(personaMissionsProvider).complete(missionCareerDictionary);
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {

@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "message": "success update persona mission",
+  "data": {
+    "user_id": "f6a19cdf-f518-4c24-a369-9fe9dd270e71",
+    "mission_key": "career_plan_created",
+    "is_completed": true,
+    "progress": {
+      "completed_missions": 4,
+      "total_missions": 7,
+      "percentage": 57.14,
+      "current_phase": "builder",
+      "next_persona": "achiever"
+    },
+    "transition": {
+      "from": "pathfinder",
+      "to": "builder",
+      "message": "Selamat! Kamu sekarang adalah Builder. Saatnya membangun portofolio profesional!",
+      "new_mission_count": 7
+    }
+  }
+}

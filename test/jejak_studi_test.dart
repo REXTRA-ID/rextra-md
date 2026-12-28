@@ -27,8 +27,10 @@ class _FakePersonaRepo extends PersonaRepository {
   final completed = <String>[];
 
   @override
-  Future<void> completeMission(String missionKey) async =>
-      completed.add(missionKey);
+  Future<PersonaTransition?> completeMission(String missionKey) async {
+    completed.add(missionKey);
+    return null;
+  }
 }
 
 class _FakePersonaNotifier extends PersonaNotifier {

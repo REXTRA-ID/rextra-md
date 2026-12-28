@@ -7,6 +7,7 @@ import 'package:rextra_app/features/kamus_karier/presentation/kamus_routes.dart'
 import 'package:rextra_app/features/kamus_karier/presentation/kamus_tab_view.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
 
 const _list = 'GET /jelajah-profesi/professions';
 const _detail = 'GET /jelajah-profesi/professions/backend-engineer';
@@ -39,6 +40,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     overrides: [
       kamusRepositoryProvider
           .overrideWithValue(KamusRepository(dio: fakeDio(adapter))),
+      ...missionOverrides(adapter),
     ],
     child: MaterialApp.router(theme: theme, routerConfig: router),
   ));
@@ -116,6 +118,18 @@ void main() {
     expect(find.text('Karier & Jalur Karier'), findsNothing);
     expect(find.text('Data bagian ini belum tersedia.'), findsOneWidget);
     expect(find.textContaining('Lorem'), findsNothing);
+  });
+
+  testWidgets('membuka detail profesi menyelesaikan misi Jelajah Profesi',
+      (tester) async {
+    final a =
+        await _pump(tester, {}, location: '/kamus-karier/backend-engineer');
+    expect(sentMissions(a), ['career_dictionary_accessed']);
+  });
+
+  testWidgets('daftar profesi saja belum menyelesaikan misi', (tester) async {
+    final a = await _pump(tester, {});
+    expect(sentMissions(a), isEmpty);
   });
 
   testWidgets('detail lengkap: jalur karier, gaji, keahlian pendukung',

@@ -11,6 +11,7 @@ import 'package:rextra_app/core/theme/app_colors.dart';
 import 'package:rextra_app/core/theme/app_typography.dart';
 
 import 'core/router.dart';
+import 'features/persona/presentation/persona_missions.dart';
 import 'core/storage/secure_storage.dart';
 import 'core/network/api_client.dart';
 import 'firebase_options.dart';
@@ -78,6 +79,9 @@ class RextraApp extends ConsumerWidget {
           debugShowCheckedModeBanner: false,
           title: 'REXTRA',
           routerConfig: router,
+          // Kenaikan persona diumumkan di halaman mana pun.
+          builder: (_, child) => PersonaUpgradeListener(
+              navigatorKey: rootNavigatorKey, child: child!),
           scrollBehavior: const _NoGlowScrollBehavior(),
           theme: ThemeData(
             useMaterial3: true,

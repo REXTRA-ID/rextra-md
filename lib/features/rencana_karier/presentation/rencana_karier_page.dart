@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../persona/presentation/persona_missions.dart';
 import '../data/career_plan_repository.dart';
 
 const _art = 'assets/images/design2025';
@@ -23,11 +24,21 @@ class _RencanaKarierPageState extends ConsumerState<RencanaKarierPage> {
   @override
   void initState() {
     super.initState();
-    _plans = ref.read(careerPlanRepositoryProvider).list();
+    _plans = _list();
+  }
+
+  /// Rencana milik pengguna. Kalau sudah ada, misi Rencana Karier dicatat
+  /// selesai (juga untuk rencana yang dibuat sebelum misi ini tercatat).
+  Future<List<CareerPlan>> _list() {
+    final missions = ref.read(personaMissionsProvider);
+    return ref.read(careerPlanRepositoryProvider).list()
+      ..then((plans) {
+        if (plans.isNotEmpty) missions.complete(missionCareerPlan);
+      }, onError: (_) {});
   }
 
   void _reload() {
-    final f = ref.read(careerPlanRepositoryProvider).list();
+    final f = _list();
     setState(() {
       _plans = f;
     });

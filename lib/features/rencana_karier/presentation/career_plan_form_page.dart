@@ -6,6 +6,7 @@ import '../../../core/utils/nav_utils.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../home/data/home_repository.dart';
+import '../../persona/presentation/persona_missions.dart';
 import '../data/career_plan_repository.dart';
 import 'career_plan_options.dart';
 
@@ -100,6 +101,7 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => saving = true);
     final repo = ref.read(careerPlanRepositoryProvider);
+    final missions = ref.read(personaMissionsProvider);
     try {
       if (isEdit) {
         await repo.update(widget.planId!, _input);
@@ -108,6 +110,7 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
         context.go('/rencana-karier');
       } else {
         final plan = await repo.create(_input);
+        missions.complete(missionCareerPlan);
         if (!mounted) return;
         context.go('/rencana-karier/berhasil?id=${plan.id}');
       }

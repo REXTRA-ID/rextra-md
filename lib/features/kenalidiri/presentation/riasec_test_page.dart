@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../jejakstudi/presentation/providers/jejak_studi_provider.dart'
-    show jejakPersonaRepositoryProvider;
-import '../../persona/presentation/providers/persona_provider.dart';
+import '../../persona/presentation/persona_missions.dart';
 import '../data/career_profile_api.dart';
 import '../kenalidiri_controller.dart';
 import 'kenali_widgets.dart';
@@ -168,19 +166,15 @@ class _RiasecTestPageState extends ConsumerState<RiasecTestPage> {
       if (!mounted) return;
       setState(() => _sending = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${e.message} Jawabanmu masih tersimpan, coba kirim lagi.'),
+        content:
+            Text('${e.message} Jawabanmu masih tersimpan, coba kirim lagi.'),
       ));
     }
   }
 
   /// Marks the persona mission and refreshes home; failures are ignored.
   void _afterRiasec() {
-    final missions = ref.read(jejakPersonaRepositoryProvider);
-    final persona = ref.read(personaProvider.notifier);
-    missions
-        .completeMission(careerTestMissionKey)
-        .then((_) => persona.fetchExistingPersona())
-        .catchError((_) => null);
+    ref.read(personaMissionsProvider).complete(careerTestMissionKey);
     ref.read(kenaliDiriProvider.notifier).load();
   }
 
@@ -193,8 +187,8 @@ class _RiasecTestPageState extends ConsumerState<RiasecTestPage> {
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        appBar: kdAppBar(context, 'RIASEC TEST',
-            onBack: _intro ? null : _leave),
+        appBar:
+            kdAppBar(context, 'RIASEC TEST', onBack: _intro ? null : _leave),
         body: _body(),
       ),
     );
@@ -234,7 +228,9 @@ class _RiasecTestPageState extends ConsumerState<RiasecTestPage> {
                     child: Text(
                       'Bagian ${_page + 1} dari $_pages',
                       style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w800, color: kdInk),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: kdInk),
                     ),
                   ),
                   Text(
@@ -351,7 +347,10 @@ class _QuestionCard extends StatelessWidget {
           Text(
             question.text,
             style: const TextStyle(
-                fontSize: 15, height: 1.5, fontWeight: FontWeight.w600, color: kdInk),
+                fontSize: 15,
+                height: 1.5,
+                fontWeight: FontWeight.w600,
+                color: kdInk),
           ),
           const SizedBox(height: 10),
           for (final (v, label) in likertScale)

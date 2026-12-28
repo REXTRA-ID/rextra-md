@@ -1,0 +1,83 @@
+{
+  "success": true,
+  "message": "success get persona",
+  "data": {
+    "id": "7a2d6773-2eca-4f63-8fc6-1d0718622a5b",
+    "user_id": "f6a19cdf-f518-4c24-a369-9fe9dd270e71",
+    "persona_type": "builder",
+    "persona_description": "Sebagai Builder, kamu akan mulai membangun fondasi karier dengan membuat portofolio profesional. Di tahap ini, fokusmu adalah menambah pengalaman, meningkatkan keterampilan, serta memastikan setiap aktivitas dan proyek selaras dengan tujuan karier yang sudah kamu tetapkan",
+    "persona_started_at": "2026-12-28 19:12:43.479326 +0000 UTC",
+    "progress": {
+      "completed_missions": 4,
+      "total_missions": 7,
+      "percentage": 57.14,
+      "current_phase": "builder",
+      "next_persona": "achiever"
+    },
+    "missions": [
+      {
+        "key": "education_saved",
+        "name": "Simpan Data Pendidikan",
+        "description": "Lengkapi informasi pendidikan terkini dan terdahulu",
+        "is_completed": true,
+        "order": 1
+      },
+      {
+        "key": "career_recommendation_tried",
+        "name": "Coba Kenali Diri",
+        "description": "Gunakan fitur Kenali Diri untuk rekomendasi karier",
+        "is_completed": true,
+        "order": 2
+      },
+      {
+        "key": "career_dictionary_accessed",
+        "name": "Buka Kamus Karier",
+        "description": "Jelajahi dunia kerja digital melalui Kamus Karier",
+        "is_completed": true,
+        "order": 3
+      },
+      {
+        "key": "career_plan_created",
+        "name": "Buat Rencana Karier",
+        "description": "Mulai membuat rencana karier yang jelas dan spesifik",
+        "is_completed": true,
+        "order": 4
+      },
+      {
+        "key": "portfolio_recorded",
+        "name": "Selesaikan Portofolio",
+        "description": "Catat & rencanakan aktivitas portofolio setiap semester",
+        "is_completed": false,
+        "order": 5
+      },
+      {
+        "key": "exploration_ai_used",
+        "name": "Rekomendasi portofolio",
+        "description": "Gunakan rekomendasi pengisian portofolio karier",
+        "is_completed": false,
+        "order": 6
+      },
+      {
+        "key": "cv_created",
+        "name": "Buat CV",
+        "description": "Buat CV profesional dan relevan dengan mudahnya",
+        "is_completed": false,
+        "order": 7
+      }
+    ],
+    "mission_status": {
+      "career_dictionary_accessed": true,
+      "career_plan_created": true,
+      "career_recommendation_tried": true,
+      "cv_created": false,
+      "education_saved": true,
+      "exploration_ai_used": false,
+      "internship_plan_reported": false,
+      "interview_simulated": false,
+      "linkedin_optimize": false,
+      "portfolio_recorded": false,
+      "profession_fit_checked": true
+    },
+    "career_aspirations": []
+  }
+}

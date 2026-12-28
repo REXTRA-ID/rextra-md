@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../domain/persona_models.dart';
@@ -23,6 +24,22 @@ class PersonaStatus {
   bool get isComplete =>
       totalMissions > 0 && completedMissions >= totalMissions;
 }
+
+/// Kenaikan persona setelah misi terakhir selesai (`transition` di respons
+/// `PUT /persona/mission/complete`), mis. Pathfinder → Builder.
+class PersonaTransition {
+  final PersonaType from;
+  final PersonaType to;
+
+  /// Ucapan dari backend, mis. "Selamat! Kamu sekarang adalah Builder. …".
+  final String message;
+
+  const PersonaTransition(
+      {required this.from, required this.to, required this.message});
+}
+
+final personaRepositoryProvider =
+    Provider<PersonaRepository>((_) => PersonaRepository());
 
 /// Menyimpan & mengambil hasil asesmen persona dari backend, supaya user
 /// tidak perlu mengulang asesmen setiap kali login ulang.
@@ -53,6 +70,14 @@ class PersonaRepository {
         }
       }
     }
+    // Status semua misi, termasuk yang tidak ada di `missions` backend
+    // (mis. Uji Kecocokan Profesi).
+    final all = data['mission_status'];
+    if (all is Map) {
+      all.forEach((k, v) {
+        if (k is String) missionStatus[k] = v == true;
+      });
+    }
 
     // Daftar misi per persona mengikuti Figma (bisa beda jumlah dengan
     // backend), jadi progres dihitung dari daftar itu, bukan dari
@@ -65,12 +90,27 @@ class PersonaRepository {
     );
   }
 
-  /// Tandai satu misi wajib sebagai selesai di backend.
-  /// [missionKey] harus salah satu key misi statis, mis. "career_recommendation_tried".
-  Future<void> completeMission(String missionKey) async {
-    await _dio.put('/persona/mission/complete', data: {
+  /// Tandai satu misi sebagai selesai di backend, mis.
+  /// "career_recommendation_tried". Mengembalikan kenaikan persona bila misi
+  /// ini yang terakhir. Melempar [DioException] bila backend menolak.
+  Future<PersonaTransition?> completeMission(String missionKey) async {
+    final res = await _dio.put('/persona/mission/complete', data: {
       'mission_key': missionKey,
     });
+    final body = res.data;
+    if (res.statusCode != 200 || body is! Map || body['data'] is! Map) {
+      throw DioException(
+          requestOptions: res.requestOptions,
+          response: res,
+          message: 'Misi belum tercatat');
+    }
+    final t = (body['data'] as Map)['transition'];
+    if (t is! Map) return null;
+    final from = _parseType(t['from'] as String?);
+    final to = _parseType(t['to'] as String?);
+    if (from == null || to == null) return null;
+    return PersonaTransition(
+        from: from, to: to, message: '${t['message'] ?? ''}');
   }
 
   /// Simpan jawaban asesmen ke backend; backend menentukan tipe persona

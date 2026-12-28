@@ -20,8 +20,10 @@ import 'support/fixed_persona.dart';
 class _FakeMissions extends PersonaRepository {
   final List<String> completed = [];
   @override
-  Future<void> completeMission(String missionKey) async =>
-      completed.add(missionKey);
+  Future<PersonaTransition?> completeMission(String missionKey) async {
+    completed.add(missionKey);
+    return null;
+  }
 }
 
 const _token = 'tok';
@@ -50,7 +52,8 @@ Future<FakeAdapter> _pump(
   Widget page(String t) => Scaffold(body: Text(t));
   final router = GoRouter(initialLocation: location, routes: [
     GoRoute(path: '/kenali', builder: (_, __) => page('HOME')),
-    GoRoute(path: '/kenali/info', builder: (_, __) => const KenaliDiriInfoPage()),
+    GoRoute(
+        path: '/kenali/info', builder: (_, __) => const KenaliDiriInfoPage()),
     GoRoute(
         path: '/kenali/fit-check/pick',
         builder: (_, __) => const ProfessionPickerPage()),
@@ -78,8 +81,8 @@ Future<FakeAdapter> _pump(
   final adapter = FakeAdapter(replies);
   await tester.pumpWidget(ProviderScope(
     overrides: [
-      personaProvider.overrideWith((ref) =>
-          FixedPersona(personaState(persona, education: true))),
+      personaProvider.overrideWith(
+          (ref) => FixedPersona(personaState(persona, education: true))),
       careerProfileApiProvider
           .overrideWithValue(CareerProfileApi(fakeDio(adapter))),
       jejakPersonaRepositoryProvider
@@ -124,7 +127,8 @@ Future<void> _type(WidgetTester tester, String text) async {
 }
 
 bool _enabled(WidgetTester tester, String label) =>
-    tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, label))
+    tester
+        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, label))
         .onPressed !=
     null;
 
@@ -220,33 +224,35 @@ void main() {
               FakeReply(200, fixture('ikigai_start.json')),
         };
 
-    testWidgets('saldo 2: server menolak dengan 402, sheet Tambah token terbuka',
+    testWidgets(
+        'saldo 2: server menolak dengan 402, sheet Tambah token terbuka',
         (tester) async {
       final replies = personalityReplies(2);
       replies['POST /career-profile/ikigai/start'] =
           FakeReply(402, fixture('error_402_insufficient.json'));
-      final adapter = await _pump(
-          tester, '/kenali/result/personality/$_token', replies);
+      final adapter =
+          await _pump(tester, '/kenali/result/personality/$_token', replies);
       expect(find.text('Saldo tokenmu: 2'), findsOneWidget);
       await _tapButton(tester, 'Buka Ikigai · 3 token');
       expect(find.text('Tambah token'), findsOneWidget);
       expect(
-          adapter.requests.where((r) => r.path == '/career-profile/ikigai/start'),
+          adapter.requests
+              .where((r) => r.path == '/career-profile/ikigai/start'),
           hasLength(1));
     });
 
     testWidgets('saldo lama 2 tapi token sudah ditambah: Ikigai tetap terbuka',
         (tester) async {
-      await _pump(tester, '/kenali/result/personality/$_token',
-          personalityReplies(2));
+      await _pump(
+          tester, '/kenali/result/personality/$_token', personalityReplies(2));
       await _tapButton(tester, 'Buka Ikigai · 3 token');
       expect(find.text('IKIGAI $_token'), findsOneWidget);
     });
 
     testWidgets('saldo 5: dua ketukan cepat hanya memanggil startIkigai sekali',
         (tester) async {
-      final adapter = await _pump(tester, '/kenali/result/personality/$_token',
-          personalityReplies(5));
+      final adapter = await _pump(
+          tester, '/kenali/result/personality/$_token', personalityReplies(5));
       final f = find.widgetWithText(ElevatedButton, 'Buka Ikigai · 3 token');
       await tester.ensureVisible(f);
       await tester.pumpAndSettle();
@@ -281,8 +287,9 @@ void main() {
         };
 
     Future<FakeAdapter> open(WidgetTester tester, List<String> done) async {
-      final a = await _pump(tester, '/kenali/ikigai/$_token',
-          ikigaiReplies(done), realIkigai: true);
+      final a = await _pump(
+          tester, '/kenali/ikigai/$_token', ikigaiReplies(done),
+          realIkigai: true);
       await _tapButton(tester, 'Lanjutkan');
       return a;
     }
@@ -318,7 +325,8 @@ void main() {
       expect(find.textContaining('minimal'), findsWidgets);
       expect(submits(a), isEmpty);
 
-      await _type(tester, 'Saya paling semangat saat merapikan data yang berantakan.');
+      await _type(
+          tester, 'Saya paling semangat saat merapikan data yang berantakan.');
       await _tapButton(tester, 'Lanjut');
       expect(submits(a), hasLength(1));
       expect(submits(a).single.body['selected_profession_ids'], isEmpty);
@@ -326,7 +334,8 @@ void main() {
       expect(find.text('Soal ke 2 dari 4'), findsOneWidget);
     });
 
-    testWidgets('gagal di dimensi terakhir: Coba lagi mengirim ulang, lalu selesai',
+    testWidgets(
+        'gagal di dimensi terakhir: Coba lagi mengirim ulang, lalu selesai',
         (tester) async {
       final a = await open(tester, [
         'what_you_love',
@@ -335,13 +344,18 @@ void main() {
       ]);
       expect(find.text('Soal ke 4 dari 4'), findsOneWidget);
       a.replies['POST /career-profile/ikigai/submit-dimension'] =
-          const FakeReply(500, {'success': false, 'message': 'Gagal menghitung rekomendasimu. Kirim lagi jawaban terakhir untuk mencoba ulang.'});
+          const FakeReply(500, {
+        'success': false,
+        'message':
+            'Gagal menghitung rekomendasimu. Kirim lagi jawaban terakhir untuk mencoba ulang.'
+      });
       await tester.ensureVisible(find.text('Backend Systems Architect'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Backend Systems Architect'));
       await tester.pumpAndSettle();
       expect(find.text('Mengapa Sesuai untukmu?'), findsOneWidget);
-      await _type(tester, 'Saya ingin dibayar untuk merancang sistem yang andal.');
+      await _type(
+          tester, 'Saya ingin dibayar untuk merancang sistem yang andal.');
       await _tapButton(tester, 'Selesai');
       expect(find.text('Coba lagi'), findsOneWidget);
       expect(find.text('Saya ingin dibayar untuk merancang sistem yang andal.'),
@@ -379,8 +393,10 @@ void main() {
             FakeReply(200, fixture('ikigai_content.json')),
         'GET /career-profile/ikigai/dimensions':
             FakeReply(200, fixture('ikigai_dimensions.json')),
-        'POST /career-profile/ikigai/submit-dimension': const FakeReply(502,
-            {'success': false, 'message': 'Layanan Kenali Diri mengalami gangguan.'}),
+        'POST /career-profile/ikigai/submit-dimension': const FakeReply(502, {
+          'success': false,
+          'message': 'Layanan Kenali Diri mengalami gangguan.'
+        }),
       };
       final a = await _pump(tester, '/kenali/ikigai/$_token', replies,
           realIkigai: true);
@@ -389,7 +405,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Backend Systems Architect'));
       await tester.pumpAndSettle();
-      await _type(tester, 'Saya ingin dibayar untuk merancang sistem yang andal.');
+      await _type(
+          tester, 'Saya ingin dibayar untuk merancang sistem yang andal.');
       // The server finished scoring; only the reply was lost.
       a.replies['GET /career-profile/session/$_token'] = const FakeReply(200, {
         'session_token': _token,
@@ -445,8 +462,8 @@ void main() {
       await tester.enterText(find.byType(TextField), 'backend');
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
-      final search = a.requests
-          .lastWhere((r) => r.path == '/jelajah-profesi/professions');
+      final search =
+          a.requests.lastWhere((r) => r.path == '/jelajah-profesi/professions');
       expect(search.queryParameters['search'], 'backend');
 
       await tester.tap(find.text('Backend Systems Architect'));
@@ -470,7 +487,6 @@ void main() {
       expect(calls(a, '/career-profile/recommendation/start'), 1);
     });
   });
-
 }
 
 class RequestOptionsLike {

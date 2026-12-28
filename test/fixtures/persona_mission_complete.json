@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "message": "success update persona mission",
+  "data": {
+    "user_id": "f6a19cdf-f518-4c24-a369-9fe9dd270e71",
+    "mission_key": "career_dictionary_accessed",
+    "is_completed": true,
+    "progress": {
+      "completed_missions": 3,
+      "total_missions": 4,
+      "percentage": 75,
+      "current_phase": "pathfinder",
+      "next_persona": "builder"
+    },
+    "transition": null
+  }
+}

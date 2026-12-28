@@ -7,6 +7,7 @@ import 'package:rextra_app/features/kamus_karier/presentation/kamus_routes.dart'
 import 'package:rextra_app/features/kamus_karier/presentation/kamus_tab_view.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
 
 const _fitPath = 'GET /jelajah-profesi/professions/backend-engineer/fit';
 
@@ -42,6 +43,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     overrides: [
       kamusRepositoryProvider
           .overrideWithValue(KamusRepository(dio: fakeDio(adapter))),
+      ...missionOverrides(adapter),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -137,6 +139,21 @@ void main() {
         location: '/kamus-karier/backend-engineer/kecocokan');
     await _tapText(tester, 'Tetap Lanjut');
     expect(find.textContaining('FORM Business Development'), findsOneWidget);
+  });
+
+  testWidgets('hasil kecocokan menyelesaikan misi Uji Kecocokan',
+      (tester) async {
+    final a = await _pump(
+        tester, {_fitPath: FakeReply(200, fixture('kamus_fit_medium.json'))},
+        location: '/kamus-karier/backend-engineer/kecocokan');
+    expect(sentMissions(a), contains('profession_fit_checked'));
+  });
+
+  testWidgets('belum tes: misi Uji Kecocokan belum selesai', (tester) async {
+    final a = await _pump(
+        tester, {_fitPath: FakeReply(200, fixture('kamus_fit_no_riasec.json'))},
+        location: '/kamus-karier/backend-engineer/kecocokan');
+    expect(sentMissions(a), isNot(contains('profession_fit_checked')));
   });
 
   testWidgets('belum tes: arahkan ke Tes Profil Karier', (tester) async {

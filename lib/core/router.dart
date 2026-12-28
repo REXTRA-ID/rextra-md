@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/club/presentation/free_trial_offer_page.dart';
 import 'package:rextra_app/features/club/presentation/checkout_page.dart';
@@ -78,7 +79,11 @@ const _publicPaths = <String>{
   '/forgot/success',
 };
 
+/// Navigator teratas; dipakai untuk dialog yang muncul di halaman mana pun.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final router = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: '/splash',
   redirect: (context, state) async {
     // Sesi otomatis dianggap habis setelah 1 jam sejak login (lihat

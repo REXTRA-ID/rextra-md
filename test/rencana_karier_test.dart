@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/home/data/home_repository.dart';
 import 'package:rextra_app/features/rencana_karier/data/career_plan_repository.dart';
+import 'package:rextra_app/features/persona/presentation/persona_missions.dart';
 import 'package:rextra_app/features/rencana_karier/presentation/rencana_karier_routes.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
 
 Map _plan() => (fixture('career_plans.json') as Map)['data'][0] as Map;
 
@@ -24,8 +26,13 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     ...replies,
   });
   final dio = fakeDio(adapter);
-  final router = GoRouter(initialLocation: location, routes: [
+  final navigatorKey = GlobalKey<NavigatorState>();
+  final router =
+      GoRouter(navigatorKey: navigatorKey, initialLocation: location, routes: [
     ...rencanaKarierRoutes,
+    GoRoute(
+        path: '/persona/result',
+        builder: (_, __) => const Scaffold(body: Text('MISI'))),
     GoRoute(
         path: '/home', builder: (_, __) => const Scaffold(body: Text('HOME'))),
   ]);
@@ -34,8 +41,13 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
       careerPlanRepositoryProvider
           .overrideWithValue(CareerPlanRepository(dio: dio)),
       homeRepositoryProvider.overrideWithValue(HomeRepository(dio: dio)),
+      ...missionOverrides(adapter),
     ],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(
+      routerConfig: router,
+      builder: (_, child) =>
+          PersonaUpgradeListener(navigatorKey: navigatorKey, child: child!),
+    ),
   ));
   await tester.pumpAndSettle();
   return adapter;
@@ -93,18 +105,69 @@ void main() {
     await tester.tap(find.text('Simpan Rencana'));
     await tester.pumpAndSettle();
 
-    final body = adapter.bodies.last as Map;
+    final body = adapter
+            .bodies[adapter.requests.lastIndexWhere((r) => r.method == 'POST')]
+        as Map;
     expect(body['name'], 'Budi Utomo');
     expect(body['level'], 'S1');
     expect(body['graduation_year'], 2026);
     expect(body['goal_term'], 'medium');
     expect(body['target_positions'], ['UI/UX Designer']);
     expect(find.textContaining('Rencana Berhasil Dibuat'), findsOneWidget);
+    expect(sentMissions(adapter), contains('career_plan_created'));
 
     await tester.tap(find.text('Lihat Rencana'));
     await tester.pumpAndSettle();
     expect(find.text('Rencana Karier'), findsOneWidget);
     expect(find.text('Hapus Rencana'), findsOneWidget);
+  });
+
+  testWidgets('rencana pertama menuntaskan misi Pathfinder: naik ke Builder',
+      (tester) async {
+    final a = await _pump(
+        tester,
+        {
+          'POST /career-plans':
+              FakeReply(200, {'success': true, 'data': _plan()}),
+          'GET /career-plans/${_plan()['id']}':
+              FakeReply(200, {'success': true, 'data': _plan()}),
+          'PUT /persona/mission/complete':
+              FakeReply(200, fixture('persona_mission_complete_upgrade.json')),
+        },
+        location: '/rencana-karier/buat?posisi=UI%2FUX%20Designer');
+    await tester.enterText(
+        find.byKey(const Key('plan-study_program')), 'Sistem Informasi');
+    await _pick(tester, 'level', 'S1');
+    await _pick(tester, 'year', '2026');
+    await _pick(tester, 'term', GoalTerm.medium.label);
+    await tester.ensureVisible(find.text('Simpan Rencana'));
+    await tester.tap(find.text('Simpan Rencana'));
+    await tester.pumpAndSettle();
+
+    expect(sentMissions(a), ['career_plan_created']);
+    expect(find.textContaining('Rencana Berhasil Dibuat'), findsOneWidget);
+    expect(find.text('Kamu naik ke Builder'), findsOneWidget);
+    await tester.tap(find.text('Lihat Misi Baru'));
+    await tester.pumpAndSettle();
+    expect(find.text('MISI'), findsOneWidget);
+  });
+
+  testWidgets('sudah punya rencana: misi Rencana Karier tercatat',
+      (tester) async {
+    final a = await _pump(tester, {
+      'GET /career-plans': FakeReply(200, {
+        'success': true,
+        'data': [_plan()]
+      }),
+    });
+    expect(sentMissions(a), ['career_plan_created']);
+  });
+
+  testWidgets('belum punya rencana: misi belum selesai', (tester) async {
+    final a = await _pump(tester, {
+      'GET /career-plans': const FakeReply(200, {'success': true, 'data': []}),
+    });
+    expect(sentMissions(a), isEmpty);
   });
 
   testWidgets('posisi dari Kenali Diri sudah terpilih', (tester) async {

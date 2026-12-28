@@ -7,12 +7,16 @@ import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
 import 'package:rextra_app/features/home/presentation/profile_tab_view.dart';
 import 'package:rextra_app/features/persona/data/persona_repository.dart';
+import 'package:rextra_app/features/persona/domain/persona_models.dart';
+import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
 
 Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
     {FakeReply membership = const FakeReply(500, {}),
-    double width = 393}) async {
+    double width = 393,
+    List<Override> extra = const []}) async {
   tester.view.physicalSize = Size(width, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -43,6 +47,7 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
   await tester.pumpWidget(ProviderScope(
     overrides: [
       clubRepositoryProvider.overrideWithValue(ClubRepository(dio: dio)),
+      ...extra,
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -50,6 +55,31 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
 }
 
 void main() {
+  testWidgets('keluar: status misi akun ini tidak terbawa ke akun berikutnya',
+      (tester) async {
+    var created = 0;
+    await _pump(tester, {
+      'username': 'Budi'
+    }, extra: [
+      // Dibuat pertama: akun yang sedang masuk. Dibuat ulang: belum ada data.
+      personaProvider.overrideWith((_) => FixedPersona(created++ == 0
+          ? PersonaState(
+              finalPersona: PersonaType.pathfinder,
+              missionStatus: const {'career_plan_created': true})
+          : PersonaState())),
+    ]);
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(ProfileTabView)));
+    expect(container.read(personaProvider).missionStatus, isNotEmpty);
+    await tester.ensureVisible(find.text('Keluar'));
+    await tester.tap(find.text('Keluar'));
+    // Keluar dari Firebase/Google tidak selesai di tes; yang dicek hanya
+    // persona di memori dibuang begitu pengguna keluar.
+    await tester.pump();
+    expect(container.read(personaProvider).missionStatus, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('menampilkan data akun, studi, dan persona', (tester) async {
     await _pump(tester, {
       'username': 'Budi Santoso',

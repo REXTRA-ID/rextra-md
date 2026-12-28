@@ -39,7 +39,7 @@ enum MissionAccess { open, token, limited }
 
 /// Satu misi persona. Daftar & teksnya mengikuti Figma terbaru
 /// (Task Flow 6 – Hasil Persona Rextra), status selesainya dibaca dari
-/// backend berdasarkan [key] (`GET /persona` -> `missions[].key`).
+/// backend berdasarkan [key] (`GET /persona` -> `mission_status`).
 class MissionSpec {
   final String key;
   final String title;
@@ -64,8 +64,8 @@ class MissionSpec {
   });
 }
 
-// Key backend (rextra-backend persona_service.go staticMissions).
-// `profession_fit_checked` belum ada di backend -> selalu "Belum Selesai".
+// Key backend (rextra-backend persona_service.go). Statusnya dibaca dari
+// `mission_status` di GET /persona, termasuk `profession_fit_checked`.
 const _kJejakStudi = 'education_saved';
 const _kKenaliDiri = 'career_recommendation_tried';
 const _kJelajahProfesi = 'career_dictionary_accessed';

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../persona/presentation/persona_missions.dart';
 import '../data/career_profile_api.dart';
 import 'kenali_widgets.dart';
 
@@ -47,6 +48,7 @@ class _FitCheckResultPageState extends ConsumerState<FitCheckResultPage> {
           _fit = fit;
           _riasec = riasec;
         });
+        ref.read(personaMissionsProvider).complete(missionFitCheck);
       }
     } on KenaliError catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -140,7 +142,8 @@ class _FitCheckResultPageState extends ConsumerState<FitCheckResultPage> {
         KdCard(children: [
           const KdSectionTitle('Profil RIASEC-mu'),
           const SizedBox(height: 10),
-          KdCodeRow(code: code, title: r.title.isNotEmpty ? r.title : f.userTitle),
+          KdCodeRow(
+              code: code, title: r.title.isNotEmpty ? r.title : f.userTitle),
           const SizedBox(height: 14),
           KdRiasecBars(r.scores),
           Text('${r.totalCandidates} profesi relevan dengan kode $code.',

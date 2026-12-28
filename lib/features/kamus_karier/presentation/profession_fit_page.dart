@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../persona/presentation/persona_missions.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart'
     show PortfolioLoadError;
 import '../data/kamus_repository.dart';
@@ -63,6 +64,9 @@ class _ProfessionFitPageState extends ConsumerState<ProfessionFitPage> {
         _fit = f;
         _loading = false;
       });
+      if (f.result != null) {
+        ref.read(personaMissionsProvider).complete(missionFitCheck);
+      }
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {

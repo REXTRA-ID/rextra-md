@@ -6,6 +6,7 @@ import '../../club/presentation/membership_widgets.dart';
 import '../../auth/data/auth_service.dart';
 import '../../persona/data/persona_repository.dart';
 import '../../persona/domain/persona_models.dart';
+import '../../persona/presentation/providers/persona_provider.dart';
 
 /// Konten tab "Profil" di halaman Home — menampilkan info akun
 /// dan satu-satunya jalan resmi untuk keluar dari sesi login.
@@ -61,6 +62,9 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
 
   Future<void> _logout() async {
     setState(() => _loggingOut = true);
+    // Persona dan status misi akun ini tidak boleh terbawa ke akun yang
+    // masuk berikutnya di perangkat yang sama.
+    ref.invalidate(personaProvider);
     try {
       await _auth.logout();
     } catch (_) {

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../persona/data/persona_repository.dart';
-import '../../../persona/presentation/providers/persona_provider.dart';
+import '../../../persona/presentation/persona_missions.dart';
 import '../../data/education_repository.dart';
 import '../../domain/education_models.dart';
 
@@ -10,8 +10,8 @@ const educationMissionKey = 'education_saved';
 final educationRepositoryProvider =
     Provider<EducationRepository>((_) => EducationRepository());
 
-final jejakPersonaRepositoryProvider =
-    Provider<PersonaRepository>((_) => PersonaRepository());
+/// Sama dengan [personaRepositoryProvider]; nama lama dipertahankan.
+final jejakPersonaRepositoryProvider = personaRepositoryProvider;
 
 final jejakStudiProvider =
     AsyncNotifierProvider<JejakStudiNotifier, EducationData>(
@@ -67,18 +67,8 @@ class JejakStudiNotifier extends AsyncNotifier<EducationData> {
   }
 
   /// Misi wajib "Simpan Data Pendidikan" selesai begitu ada data
-  /// pendidikan yang tersimpan.
-  Future<void> _completeMission() async {
-    final persona = ref.read(personaProvider);
-    if (persona.missionStatus[educationMissionKey] == true) return;
-    try {
-      await ref
-          .read(jejakPersonaRepositoryProvider)
-          .completeMission(educationMissionKey);
-      await ref.read(personaProvider.notifier).fetchExistingPersona();
-    } catch (_) {
-      // Gagal update misi (mis. offline) -> data tetap tersimpan lokal,
-      // misi dicoba lagi saat simpan berikutnya.
-    }
-  }
+  /// pendidikan yang tersimpan. Kalau gagal (mis. offline), dicoba lagi saat
+  /// simpan berikutnya.
+  Future<void> _completeMission() =>
+      ref.read(personaMissionsProvider).complete(educationMissionKey);
 }
