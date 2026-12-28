@@ -205,6 +205,13 @@ class _TokenPageState extends ConsumerState<TokenPage>
                     style: _text.copyWith(
                         fontSize: 13, fontWeight: FontWeight.w600)),
               ],
+              if (o.tiers.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                _TierScheme(
+                    tiers: o.tiers,
+                    active:
+                        _bundle == null && _customError(o) == null ? n : null),
+              ],
               const SizedBox(height: 22),
               PaymentMethodPicker(
                 total: total,
@@ -387,14 +394,33 @@ class _BundleCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (bundle.label.isNotEmpty) ...[
-                    Text(bundle.label,
-                        style: _text.copyWith(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AuthColors.blue)),
-                    const SizedBox(height: 2),
-                  ],
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (bundle.name.isNotEmpty)
+                        Text(bundle.name,
+                            style: _text.copyWith(
+                                fontSize: 12, color: AuthColors.body)),
+                      if (bundle.label.isNotEmpty)
+                        Container(
+                          key: const Key('bundle-badge'),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AuthColors.blue,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(bundle.label,
+                              style: _text.copyWith(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
                   Text('${thousands(bundle.tokens)} token',
                       style: _text.copyWith(
                           fontSize: 16, fontWeight: FontWeight.w700)),
@@ -411,6 +437,89 @@ class _BundleCard extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Harga bertingkat untuk jumlah lain: makin banyak, makin murah per token.
+/// Hemat dihitung terhadap harga tier pertama.
+class _TierScheme extends StatelessWidget {
+  const _TierScheme({required this.tiers, required this.active});
+  final List<TokenTier> tiers;
+
+  /// Jumlah yang sedang diisi; tier yang memuatnya ditandai.
+  final int? active;
+
+  static String _range(TokenTier t) {
+    if (t.to == 0) return '${thousands(t.from)}+ token';
+    if (t.to == t.from) return '${thousands(t.from)} token';
+    return '${thousands(t.from)}–${thousands(t.to)} token';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = tiers.first.price;
+    final n = active;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AuthColors.line),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Skema Harga Token',
+              style: _text.copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text('Berlaku untuk jumlah lain, dihitung dari jumlah sekali beli.',
+              style: _text.copyWith(fontSize: 12, color: AuthColors.body)),
+          const SizedBox(height: 6),
+          for (final t in tiers)
+            _tierRow(
+              t,
+              base,
+              n != null && n >= t.from && (t.to == 0 || n <= t.to),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tierRow(TokenTier t, int base, bool on) {
+    final save = base > 0 ? ((base - t.price) * 100 / base).round() : 0;
+    return Container(
+      key: on ? const Key('tier-active') : null,
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: on ? const Color(0xFFEEF3FF) : null,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: on ? AuthColors.blue : Colors.transparent),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_range(t),
+                    style: _text.copyWith(
+                        fontSize: 13, fontWeight: FontWeight.w600)),
+                Text(save > 0 ? 'Hemat $save%' : 'Harga dasar',
+                    style: _text.copyWith(
+                        fontSize: 12,
+                        color: save > 0
+                            ? const Color(0xFF1B7A3E)
+                            : AuthColors.body)),
+              ],
+            ),
+          ),
+          Text('${rupiah(t.price)}/token',
+              style: _text.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
 }
 
 class _History extends ConsumerWidget {

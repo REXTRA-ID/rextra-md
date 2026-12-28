@@ -200,6 +200,72 @@ void main() {
     });
   });
 
+  group('Skema harga', () {
+    Map<String, FakeReply> labelled() {
+      final body =
+          Map<String, dynamic>.from(fixture('token_options.json') as Map);
+      final data = Map<String, dynamic>.from(body['data'] as Map);
+      final bundles = [
+        for (final b in data['bundles'] as List) Map<String, dynamic>.from(b)
+      ];
+      bundles[1]['label'] = 'Popular';
+      data['bundles'] = bundles;
+      body['data'] = data;
+      return {
+        ..._replies(),
+        'GET /checkout/token-options': FakeReply(200, body)
+      };
+    }
+
+    testWidgets('kartu paket: nama paket dan badge dari label admin',
+        (tester) async {
+      await _pump(tester, labelled(), width: 320);
+      expect(find.text('Basic Pack'), findsOneWidget);
+      expect(find.text('Starter Pack'), findsOneWidget);
+      expect(find.byKey(const Key('bundle-badge')), findsOneWidget);
+      expect(find.text('Popular'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tanpa label: tidak ada badge', (tester) async {
+      await _pump(tester, _replies());
+      expect(find.byKey(const Key('bundle-badge')), findsNothing);
+    });
+
+    testWidgets('daftar tier: rentang, hemat, dan harga per token',
+        (tester) async {
+      await _pump(tester, _replies(), width: 320);
+      expect(find.text('Skema Harga Token'), findsOneWidget);
+      for (final (range, note, price) in [
+        ('1–9 token', 'Harga dasar', 'Rp1.000/token'),
+        ('10–24 token', 'Hemat 5%', 'Rp950/token'),
+        ('25–100 token', 'Hemat 10%', 'Rp900/token'),
+        ('101–250 token', 'Hemat 15%', 'Rp850/token'),
+        ('251–1.000 token', 'Hemat 20%', 'Rp800/token'),
+        ('1.001+ token', 'Hemat 25%', 'Rp750/token'),
+      ]) {
+        expect(find.text(range), findsOneWidget, reason: range);
+        expect(find.text(note), findsOneWidget, reason: note);
+        expect(find.text(price), findsOneWidget, reason: price);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('jumlah lain: tier yang berlaku ditandai', (tester) async {
+      await _pump(tester, _replies());
+      expect(find.byKey(const Key('tier-active')), findsNothing);
+      await tester.enterText(find.byKey(const Key('custom-tokens')), '30');
+      await tester.pumpAndSettle();
+      final active = find.byKey(const Key('tier-active'));
+      expect(active, findsOneWidget);
+      expect(find.descendant(of: active, matching: find.text('25–100 token')),
+          findsOneWidget);
+      // Memilih paket: penanda tier hilang, karena harga paket yang berlaku.
+      await _tapText(tester, '10 token');
+      expect(find.byKey(const Key('tier-active')), findsNothing);
+    });
+  });
+
   group('Halaman pembayaran', () {
     testWidgets('pembelian token: jumlah token, bukan paket', (tester) async {
       await _pump(tester, _replies(), at: '/club/payment/TRX-TOKEN-1');
