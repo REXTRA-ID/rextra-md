@@ -3,7 +3,7 @@ import 'package:rextra_app/features/club/presentation/free_trial_offer_page.dart
 import 'package:rextra_app/features/club/presentation/checkout_page.dart';
 import 'package:rextra_app/features/club/presentation/membership_status_page.dart';
 import 'package:rextra_app/features/club/presentation/payment_status_page.dart';
-import 'package:rextra_app/features/club/presentation/plan_picker_page.dart';
+import 'package:rextra_app/features/club/presentation/club_intro_page.dart';
 import 'package:rextra_app/features/club/presentation/token_page.dart';
 import 'package:rextra_app/features/club/presentation/transaction_detail_page.dart';
 import 'package:rextra_app/features/club/presentation/transaction_history_page.dart';
@@ -215,7 +215,7 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/club/plans',
-      builder: (_, __) => const PlanPickerPage(),
+      builder: (_, __) => const ClubPlansGate(),
     ),
     GoRoute(
       path: '/club/checkout',
