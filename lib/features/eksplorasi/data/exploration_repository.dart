@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../portfolio/data/portfolio_repository.dart';
+import 'catalog_models.dart';
 
 /// Status kegiatan di Pantau Kegiatan.
 enum ActivityStatus {
@@ -112,6 +113,9 @@ class ExplorationInput {
   final String notes;
   final List<ExplorationStage>? stages;
 
+  /// Item Jelajah Kegiatan asal kegiatan ini; hanya dikirim saat membuat.
+  final String? catalogItemId;
+
   const ExplorationInput({
     required this.name,
     required this.type,
@@ -123,6 +127,7 @@ class ExplorationInput {
     this.link = '',
     this.notes = '',
     this.stages,
+    this.catalogItemId,
   });
 
   ExplorationInput copyWithStages(List<ExplorationStage>? stages) =>
@@ -163,6 +168,7 @@ class ExplorationInput {
         'link': link,
         'notes': notes,
         if (stages != null) 'stages': [for (final s in stages!) s.toJson()],
+        if (catalogItemId != null) 'catalog_item_id': catalogItemId,
       };
 }
 
@@ -301,6 +307,23 @@ class ExplorationRepository {
 
   Future<void> delete(String id) async => _data(
       await _dio.delete('$_base/activities/$id'), 'Kegiatan gagal dihapus');
+
+  Future<CatalogFilters> catalogFilters() async {
+    final d = _data(await _dio.get('$_base/catalog/filters'),
+        'Filter katalog gagal dimuat');
+    return d is Map ? CatalogFilters.fromJson(d) : const CatalogFilters();
+  }
+
+  Future<CatalogPage> catalog(CatalogQuery q, {int page = 1}) async {
+    final d = _data(
+        await _dio.get('$_base/catalog', queryParameters: q.toParams(page)),
+        'Katalog gagal dimuat');
+    return d is Map ? CatalogPage.fromJson(d) : const CatalogPage([], 1, false);
+  }
+
+  Future<CatalogItem> catalogItem(String id) async => CatalogItem.fromJson(
+      _data(await _dio.get('$_base/catalog/$id'), 'Kegiatan tidak ditemukan')
+          as Map);
 
   /// Menyimpan kegiatan yang sudah selesai sebagai item Portofolio.
   Future<PortfolioActivity> saveToPortfolio(

@@ -106,6 +106,8 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
               'seleksinya, lalu simpan ke Portofolio setelah selesai.',
               style: poppins.copyWith(
                   fontSize: 14, height: 1.5, color: AuthColors.body)),
+          const SizedBox(height: 16),
+          _JelajahEntry(onTap: () => context.push('/eksplorasi/jelajah')),
           if (all.isEmpty) ...[
             const SizedBox(height: 40),
             const Icon(Icons.event_note_rounded,
@@ -167,6 +169,51 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
       ),
     );
   }
+}
+
+/// Pintu masuk ke katalog Jelajah Kegiatan.
+class _JelajahEntry extends StatelessWidget {
+  const _JelajahEntry({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: const Color(0xFFE8F0FF),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: [
+                const Icon(Icons.travel_explore_rounded,
+                    size: 28, color: AuthColors.blue),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Jelajah Kegiatan',
+                          style: poppins.copyWith(
+                              fontSize: 15, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(
+                          'Cari kursus, lomba, magang, dan program lain dari '
+                          'katalog REXTRA.',
+                          style: poppins.copyWith(
+                              fontSize: 13,
+                              height: 1.4,
+                              color: AuthColors.body)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: AuthColors.blue),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class _Deadlines extends StatelessWidget {

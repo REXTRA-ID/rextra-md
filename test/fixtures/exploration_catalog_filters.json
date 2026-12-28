@@ -1,0 +1,792 @@
+{
+  "success": true,
+  "message": "success get catalog filters",
+  "data": {
+    "groups": [
+      "Persiapan Karier",
+      "Rekrutmen Kerja"
+    ],
+    "types": [
+      {
+        "name": "Kursus",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "cost",
+            "title": "Biaya Program",
+            "options": [
+              {
+                "value": "free",
+                "label": "Gratis"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              },
+              {
+                "value": "freemium",
+                "label": "Freemium"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_4_weeks",
+                "label": "1–4 Minggu"
+              },
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              },
+              {
+                "value": "self_paced",
+                "label": "Self-paced"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Pelatihan",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "cost",
+            "title": "Biaya Program",
+            "options": [
+              {
+                "value": "free",
+                "label": "Gratis"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              },
+              {
+                "value": "freemium",
+                "label": "Freemium"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_4_weeks",
+                "label": "1–4 Minggu"
+              },
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              },
+              {
+                "value": "self_paced",
+                "label": "Self-paced"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Bootcamp",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "cost",
+            "title": "Biaya Program",
+            "options": [
+              {
+                "value": "free",
+                "label": "Gratis"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              },
+              {
+                "value": "freemium",
+                "label": "Freemium"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_4_weeks",
+                "label": "1–4 Minggu"
+              },
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              },
+              {
+                "value": "self_paced",
+                "label": "Self-paced"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Sertifikasi",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "cost",
+            "title": "Biaya Program",
+            "options": [
+              {
+                "value": "free",
+                "label": "Gratis"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              },
+              {
+                "value": "freemium",
+                "label": "Freemium"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_4_weeks",
+                "label": "1–4 Minggu"
+              },
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              },
+              {
+                "value": "self_paced",
+                "label": "Self-paced"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Kompetisi",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "cost",
+            "title": "Biaya Program",
+            "options": [
+              {
+                "value": "free",
+                "label": "Gratis"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "compensation",
+            "title": "Kompensasi Program",
+            "options": [
+              {
+                "value": "prize",
+                "label": "Hadiah"
+              }
+            ]
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_4_weeks",
+                "label": "1–4 Minggu"
+              },
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Organisasi",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "compensation",
+            "title": "Kompensasi Program",
+            "options": [
+              {
+                "value": "volunteer",
+                "label": "Sukarela"
+              },
+              {
+                "value": "unpaid",
+                "label": "Tidak berbayar"
+              },
+              {
+                "value": "stipend",
+                "label": "Uang saku"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              }
+            ]
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Kepanitiaan",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "compensation",
+            "title": "Kompensasi Program",
+            "options": [
+              {
+                "value": "volunteer",
+                "label": "Sukarela"
+              },
+              {
+                "value": "unpaid",
+                "label": "Tidak berbayar"
+              },
+              {
+                "value": "stipend",
+                "label": "Uang saku"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              }
+            ]
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Relawan",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "compensation",
+            "title": "Kompensasi Program",
+            "options": [
+              {
+                "value": "volunteer",
+                "label": "Sukarela"
+              },
+              {
+                "value": "unpaid",
+                "label": "Tidak berbayar"
+              },
+              {
+                "value": "stipend",
+                "label": "Uang saku"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              }
+            ]
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Proyek",
+        "group": "Persiapan Karier",
+        "labels": [
+          {
+            "key": "mode",
+            "title": "Mode Pelaksanaan",
+            "options": [
+              {
+                "value": "online",
+                "label": "Daring"
+              },
+              {
+                "value": "offline",
+                "label": "Luring"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "compensation",
+            "title": "Kompensasi Program",
+            "options": [
+              {
+                "value": "volunteer",
+                "label": "Sukarela"
+              },
+              {
+                "value": "unpaid",
+                "label": "Tidak berbayar"
+              },
+              {
+                "value": "stipend",
+                "label": "Uang saku"
+              },
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              }
+            ]
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Magang/KP",
+        "group": "Rekrutmen Kerja",
+        "labels": [
+          {
+            "key": "work_scheme",
+            "title": "Skema Kerja",
+            "options": [
+              {
+                "value": "on_site",
+                "label": "WFO (On-site)"
+              },
+              {
+                "value": "remote",
+                "label": "WFH (Remote)"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "flexible",
+                "label": "Fleksibel/Belum ditentukan"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "compensation",
+            "title": "Kompensasi Program",
+            "options": [
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              },
+              {
+                "value": "stipend",
+                "label": "Uang saku"
+              },
+              {
+                "value": "unpaid",
+                "label": "Tidak berbayar"
+              }
+            ]
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Program Fresh Graduate",
+        "group": "Rekrutmen Kerja",
+        "labels": [
+          {
+            "key": "work_scheme",
+            "title": "Skema Kerja",
+            "options": [
+              {
+                "value": "on_site",
+                "label": "WFO (On-site)"
+              },
+              {
+                "value": "remote",
+                "label": "WFH (Remote)"
+              },
+              {
+                "value": "hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "flexible",
+                "label": "Fleksibel/Belum ditentukan"
+              }
+            ]
+          },
+          {
+            "key": "city",
+            "title": "Lokasi",
+            "options": []
+          },
+          {
+            "key": "compensation",
+            "title": "Kompensasi Program",
+            "options": [
+              {
+                "value": "paid",
+                "label": "Berbayar"
+              },
+              {
+                "value": "stipend",
+                "label": "Uang saku"
+              },
+              {
+                "value": "unpaid",
+                "label": "Tidak berbayar"
+              }
+            ]
+          },
+          {
+            "key": "duration",
+            "title": "Durasi",
+            "options": [
+              {
+                "value": "1_3_months",
+                "label": "1–3 Bulan"
+              },
+              {
+                "value": "3_6_months",
+                "label": "3–6 Bulan"
+              },
+              {
+                "value": "6_months_plus",
+                "label": "6+ Bulan"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "cities": [
+      "Jakarta Selatan"
+    ]
+  }
+}

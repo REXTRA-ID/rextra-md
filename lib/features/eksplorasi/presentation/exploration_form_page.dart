@@ -15,8 +15,11 @@ const maxStages = 10;
 
 /// Tambah kegiatan baru, atau ubah kegiatan ([activityId]).
 class ExplorationFormPage extends ConsumerStatefulWidget {
-  const ExplorationFormPage({super.key, this.activityId});
+  const ExplorationFormPage({super.key, this.activityId, this.catalogItemId});
   final String? activityId;
+
+  /// Kegiatan baru dari Jelajah Kegiatan: isian diisi dari item katalog.
+  final String? catalogItemId;
 
   @override
   ConsumerState<ExplorationFormPage> createState() =>
@@ -79,6 +82,17 @@ class _ExplorationFormPageState extends ConsumerState<ExplorationFormPage> {
     });
     try {
       types = await _repo.types();
+      final fromCatalog = widget.catalogItemId;
+      if (!isEdit && fromCatalog != null) {
+        final it = await _repo.catalogItem(fromCatalog);
+        nameC.text = it.title;
+        organizerC.text = it.organizer;
+        linkC.text = it.link;
+        if (types.any((t) => t.name == it.type)) type = it.type;
+        hasSelection = it.hasSelection;
+        start = it.startDate;
+        end = it.endDate;
+      }
       if (isEdit) {
         final a = await _repo.activity(widget.activityId!);
         nameC.text = a.name;
@@ -118,6 +132,7 @@ class _ExplorationFormPageState extends ConsumerState<ExplorationFormPage> {
         endDate: end,
         link: linkC.text.trim(),
         notes: notesC.text.trim(),
+        catalogItemId: isEdit ? null : widget.catalogItemId,
         // Kegiatan baru: tahapan usulan diisi server. Saat mengubah,
         // tahapan dikirim hanya bila kegiatannya berseleksi.
         stages: isEdit && hasSelection

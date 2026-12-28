@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "message": "success get catalog",
+  "data": {
+    "items": [],
+    "page": 1,
+    "has_more": false
+  }
+}

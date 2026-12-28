@@ -1,16 +1,25 @@
 import 'package:go_router/go_router.dart';
 
 import '../../portfolio/presentation/activity_form_page.dart';
+import 'catalog_detail_page.dart';
 import 'eksplorasi_page.dart';
 import 'exploration_detail_page.dart';
 import 'exploration_form_page.dart';
+import 'jelajah_page.dart';
 
-/// Rute Eksplorasi > Pantau Kegiatan.
+/// Rute Eksplorasi: Pantau Kegiatan dan Jelajah Kegiatan. Rute jelajah
+/// ditulis sebelum `/eksplorasi/:id` supaya "jelajah" tidak dibaca sebagai id.
 final eksplorasiRoutes = <RouteBase>[
   GoRoute(path: '/eksplorasi', builder: (_, __) => const EksplorasiPage()),
   GoRoute(
       path: '/eksplorasi/tambah',
-      builder: (_, __) => const ExplorationFormPage()),
+      builder: (_, s) =>
+          ExplorationFormPage(catalogItemId: s.uri.queryParameters['katalog'])),
+  GoRoute(path: '/eksplorasi/jelajah', builder: (_, __) => const JelajahPage()),
+  GoRoute(
+    path: '/eksplorasi/jelajah/:id',
+    builder: (_, s) => CatalogDetailPage(itemId: s.pathParameters['id']!),
+  ),
   GoRoute(
     path: '/eksplorasi/:id',
     builder: (_, s) =>

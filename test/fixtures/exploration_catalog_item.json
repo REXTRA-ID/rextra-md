@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "message": "success get catalog item",
+  "data": {
+    "id": "eee653dd-5525-4f6a-ad74-8105b6b81790",
+    "title": "Magang Data Analyst",
+    "type": "Magang/KP",
+    "group": "Rekrutmen Kerja",
+    "has_selection": true,
+    "organizer": "PT Contoh",
+    "description": "Membantu tim data menyiapkan laporan mingguan.",
+    "link": "https://example.com/magang",
+    "mode": null,
+    "work_scheme": {
+      "value": "hybrid",
+      "label": "Hybrid"
+    },
+    "city": "Jakarta Selatan",
+    "province": "",
+    "compensation": {
+      "value": "stipend",
+      "label": "Uang saku"
+    },
+    "cost": null,
+    "duration": {
+      "value": "3_6_months",
+      "label": "3–6 Bulan"
+    },
+    "registration_deadline": "2027-01-06",
+    "start_date": "2027-01-27",
+    "end_date": "2027-05-27",
+    "is_closed": false,
+    "tracked_activity_id": null
+  }
+}
