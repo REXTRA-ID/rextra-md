@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/indo_date.dart';
 import '../../../core/utils/nav_utils.dart';
@@ -208,6 +209,23 @@ class _TokenPageState extends ConsumerState<TokenPage>
               _heading('Riwayat token'),
               const SizedBox(height: 10),
               const _History(),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      context.push('/club/transactions?category=token'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AuthColors.blue,
+                    minimumSize: const Size(0, 44),
+                    textStyle: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600),
+                  ),
+                  icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                  label: const Text('Lihat riwayat transaksi'),
+                ),
+              ),
             ],
           ),
         ),

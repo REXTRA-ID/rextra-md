@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "message": "repeat data retrieved",
+  "data": {
+    "plan_id": "4fdddcd0-3ba0-45bd-89d6-eca702b5596f",
+    "duration_id": "d7255c05-3096-4fc7-a8d8-92e79357b3ce",
+    "change_type": "PEMBELIAN_BARU",
+    "token_bundle_package_id": "dddebcb6-7cfa-4dc1-b0c8-0be4af9bed6e",
+    "promo_expired": false
+  }
+}

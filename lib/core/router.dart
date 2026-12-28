@@ -5,6 +5,9 @@ import 'package:rextra_app/features/club/presentation/membership_status_page.dar
 import 'package:rextra_app/features/club/presentation/payment_status_page.dart';
 import 'package:rextra_app/features/club/presentation/plan_picker_page.dart';
 import 'package:rextra_app/features/club/presentation/token_page.dart';
+import 'package:rextra_app/features/club/presentation/transaction_detail_page.dart';
+import 'package:rextra_app/features/club/presentation/transaction_history_page.dart';
+import 'package:rextra_app/features/club/data/transaction_models.dart';
 import 'package:rextra_app/features/persona/presentation/persona_info_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_intro_page.dart';
 import 'package:rextra_app/features/persona/presentation/persona_quistionarre_page.dart';
@@ -219,7 +222,22 @@ final router = GoRouter(
       builder: (_, s) => CheckoutPage(
         planId: s.uri.queryParameters['plan'] ?? '',
         durationId: s.uri.queryParameters['duration'] ?? '',
+        bundleId: s.uri.queryParameters['bundle'],
+        promoCode: s.uri.queryParameters['promo'],
       ),
+    ),
+    GoRoute(
+      path: '/club/transactions',
+      builder: (_, s) => TransactionHistoryPage(
+        initial: TransactionCategory.values.firstWhere(
+            (c) => c.code == s.uri.queryParameters['category'],
+            orElse: () => TransactionCategory.all),
+      ),
+    ),
+    GoRoute(
+      path: '/club/transactions/:id',
+      builder: (_, s) =>
+          TransactionDetailPage(transactionId: s.pathParameters['id']!),
     ),
     GoRoute(
       path: '/token',

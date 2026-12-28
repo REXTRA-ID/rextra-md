@@ -1,0 +1,72 @@
+{
+  "success": true,
+  "message": "transactions retrieved",
+  "data": [
+    {
+      "id": "5f945af1-1eb7-4a6a-be77-73846ecf478c",
+      "transaction_id": "TRX-20261228-8G7T",
+      "change_type": "PEMBELIAN_BARU",
+      "primary_status": "BERHASIL",
+      "payment_status": "paid",
+      "total_amount": 33500,
+      "items": [
+        {
+          "type": "membership",
+          "name": "REXTRA Club Basic",
+          "description": "Durasi 1 bulan"
+        }
+      ],
+      "created_at": "2026-12-28T14:54:25Z",
+      "paid_at": "2026-12-28T14:54:31Z",
+      "expires_at": "2026-12-28T20:54:25Z",
+      "token_amount": 0
+    },
+    {
+      "id": "5f3e575e-8a80-45a7-88e7-906bba400551",
+      "transaction_id": "TRX-20261228-3SJE",
+      "change_type": "TOKEN_TOPUP",
+      "primary_status": "BERHASIL",
+      "payment_status": "paid",
+      "total_amount": 26000,
+      "items": [
+        {
+          "type": "token_topup",
+          "name": "Top up REXTRA Token",
+          "description": "25 token"
+        }
+      ],
+      "created_at": "2026-12-28T14:54:19Z",
+      "paid_at": "2026-12-28T14:54:25Z",
+      "expires_at": "2026-12-28T20:54:19Z",
+      "token_amount": 25
+    },
+    {
+      "id": "2c8a4c7d-a0be-4f46-837a-cae59f867861",
+      "transaction_id": "TRX-20261228-56YL",
+      "change_type": "PEMBELIAN_BARU",
+      "primary_status": "DIBATALKAN",
+      "payment_status": "cancelled",
+      "total_amount": 43000,
+      "items": [
+        {
+          "type": "membership",
+          "name": "REXTRA Club Basic",
+          "description": "Durasi 1 bulan"
+        },
+        {
+          "type": "token_addon",
+          "name": "Top up REXTRA Token",
+          "description": "10 token"
+        }
+      ],
+      "created_at": "2026-12-28T14:54:19Z",
+      "expires_at": "2026-12-28T20:54:19Z",
+      "token_amount": 10
+    }
+  ],
+  "meta": {
+    "page": 0,
+    "page_size": 20,
+    "total": 3
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "success": false,
+  "message": "failed to prepare repeat transaction",
+  "error": "hanya transaksi yang dibatalkan atau gagal yang bisa diulangi",
+  "error_code": "E4000"
+}

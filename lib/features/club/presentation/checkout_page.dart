@@ -18,9 +18,18 @@ const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 /// memakai kredit sisa hari yang dihitung server (`/checkout/calculate`).
 class CheckoutPage extends ConsumerStatefulWidget {
   const CheckoutPage(
-      {super.key, required this.planId, required this.durationId});
+      {super.key,
+      required this.planId,
+      required this.durationId,
+      this.bundleId,
+      this.promoCode});
   final String planId;
   final String durationId;
+
+  /// Paket token dan kode promo yang langsung dipilih, mis. dari Ulangi
+  /// Transaksi.
+  final String? bundleId;
+  final String? promoCode;
 
   @override
   ConsumerState<CheckoutPage> createState() => _CheckoutPageState();
@@ -38,6 +47,22 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage>
 
   /// Rincian terakhir, ditampilkan selama rincian baru dihitung.
   CheckoutQuoted? _last;
+
+  @override
+  void initState() {
+    super.initState();
+    final promo = widget.promoCode ?? '';
+    if (promo.isNotEmpty) _promo = promo;
+    final bundle = widget.bundleId ?? '';
+    if (bundle.isNotEmpty) {
+      ref.read(checkoutRepositoryProvider).tokenOptions().then((o) {
+        if (!mounted || _bundle != null) return;
+        for (final b in o?.bundles ?? const <TokenBundle>[]) {
+          if (b.id == bundle) setState(() => _bundle = b);
+        }
+      });
+    }
+  }
 
   Future<void> _pay(ClubPlan plan, PlanPrice price, CheckoutQuoted? q) async {
     final c = channel;

@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "message": "transaction retrieved",
+  "data": {
+    "id": "5f3e575e-8a80-45a7-88e7-906bba400551",
+    "transaction_id": "TRX-20261228-3SJE",
+    "change_type": "TOKEN_TOPUP",
+    "to_plan": "Token",
+    "to_duration_months": 1,
+    "primary_status": "BERHASIL",
+    "payment_status": "paid",
+    "payment_method": "QRIS",
+    "qr_string": "some-random-qr-string",
+    "subtotal_amount": 22500,
+    "discount_amount": 0,
+    "duration_credit": 0,
+    "admin_fee": 3500,
+    "total_amount": 26000,
+    "items": [
+      {
+        "type": "token_topup",
+        "name": "Top up REXTRA Token",
+        "description": "25 token",
+        "price": 22500,
+        "quantity": 1,
+        "subtotal": 22500,
+        "token_amount": 25
+      }
+    ],
+    "token_amount": 25,
+    "created_at": "2026-12-28T14:54:19Z",
+    "paid_at": "2026-12-28T14:54:25Z",
+    "expires_at": "2026-12-28T20:54:19Z",
+    "is_cancellable": false,
+    "is_repeatable": false
+  }
+}

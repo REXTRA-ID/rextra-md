@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "message": "transactions retrieved",
+  "data": null,
+  "meta": {
+    "page": 0,
+    "page_size": 0,
+    "total": 0
+  }
+}

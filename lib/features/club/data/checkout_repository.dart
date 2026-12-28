@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/rupiah.dart';
+import 'transaction_models.dart';
+
+export 'transaction_models.dart';
 
 int _int(Object? v) => v is num ? v.toInt() : 0;
 String _str(Object? v) => v is String ? v : '';
@@ -482,6 +485,18 @@ class ClubPayment {
   final CancelReason? cancelReason;
   final String cancelNote;
 
+  final List<TransactionItem> items;
+  final int subtotal;
+  final int discount;
+
+  /// Kredit sisa paket lama saat pindah paket.
+  final int credit;
+
+  /// Bisa diulang lewat `POST /checkout/repeat/:id` (dibatalkan atau gagal).
+  final bool repeatable;
+  final DateTime? createdAt;
+  final DateTime? paidAt;
+
   /// Mis. "Budget tidak mencukupi" atau "Alasan lain — ...".
   String get cancelReasonText => switch (cancelReason) {
         null => '',
@@ -509,6 +524,13 @@ class ClubPayment {
     this.tokenAmount = 0,
     this.cancelReason,
     this.cancelNote = '',
+    this.items = const [],
+    this.subtotal = 0,
+    this.discount = 0,
+    this.credit = 0,
+    this.repeatable = false,
+    this.createdAt,
+    this.paidAt,
   });
 
   factory ClubPayment.fromJson(Map json) => ClubPayment(
@@ -528,6 +550,16 @@ class ClubPayment {
         tokenAmount: _int(json['token_amount']),
         cancelReason: CancelReason.fromCode(_str(json['cancel_reason'])),
         cancelNote: _str(json['cancel_note']),
+        items: [
+          for (final i in (json['items'] is List ? json['items'] as List : []))
+            if (i is Map) TransactionItem.fromJson(i),
+        ],
+        subtotal: _int(json['subtotal_amount']),
+        discount: _int(json['discount_amount']),
+        credit: _int(json['duration_credit']),
+        repeatable: json['is_repeatable'] == true,
+        createdAt: DateTime.tryParse(_str(json['created_at'])),
+        paidAt: DateTime.tryParse(_str(json['paid_at'])),
       );
 }
 
@@ -881,6 +913,47 @@ class CheckoutRepository {
       final data = _data(res);
       if (res.statusCode != 200 || data is! Map) return null;
       return ClubPayment.fromJson(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Riwayat Transaksi, terbaru dulu. Null bila gagal dimuat.
+  Future<TransactionPage?> transactions(
+      {TransactionCategory category = TransactionCategory.all,
+      String search = '',
+      int page = 0}) async {
+    try {
+      final q = search.trim();
+      final res = await _dio.get('/checkout/transactions', queryParameters: {
+        'page': page,
+        'page_size': 20,
+        if (category.code != null) 'category': category.code,
+        if (q.isNotEmpty) 'search': q,
+      });
+      if (res.statusCode != 200 || res.data is! Map) return null;
+      final data = _data(res);
+      final meta = (res.data as Map)['meta'];
+      final items = [
+        for (final t in (data is List ? data : const []))
+          if (t is Map) TransactionSummary.fromJson(t),
+      ];
+      return TransactionPage(
+          items: items,
+          total: meta is Map ? _int(meta['total']) : items.length);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Isi transaksi yang dibatalkan atau gagal untuk dibeli lagi; null bila
+  /// tidak bisa diulang atau gagal dimuat.
+  Future<RepeatOrder?> repeat(String id) async {
+    try {
+      final res = await _dio.post('/checkout/repeat/$id');
+      final data = _data(res);
+      if (res.statusCode != 200 || data is! Map) return null;
+      return RepeatOrder.fromJson(data);
     } catch (_) {
       return null;
     }

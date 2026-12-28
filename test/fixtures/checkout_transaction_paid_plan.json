@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "message": "transaction retrieved",
+  "data": {
+    "id": "5f945af1-1eb7-4a6a-be77-73846ecf478c",
+    "transaction_id": "TRX-20261228-8G7T",
+    "change_type": "PEMBELIAN_BARU",
+    "to_plan": "Basic",
+    "to_duration_months": 1,
+    "primary_status": "BERHASIL",
+    "payment_status": "paid",
+    "payment_method": "BCA_VIRTUAL_ACCOUNT",
+    "pay_code": "381659999826099",
+    "subtotal_amount": 30000,
+    "discount_amount": 0,
+    "duration_credit": 0,
+    "admin_fee": 3500,
+    "total_amount": 33500,
+    "items": [
+      {
+        "type": "membership",
+        "name": "REXTRA Club Basic",
+        "description": "Durasi 1 bulan",
+        "price": 30000,
+        "quantity": 1,
+        "subtotal": 30000
+      }
+    ],
+    "token_amount": 0,
+    "created_at": "2026-12-28T14:54:25Z",
+    "paid_at": "2026-12-28T14:54:31Z",
+    "expires_at": "2026-12-28T20:54:25Z",
+    "is_cancellable": false,
+    "is_repeatable": false
+  }
+}

@@ -59,6 +59,20 @@ class MembershipStatusPage extends ConsumerWidget {
                       icon: const Icon(Icons.toll_rounded, size: 20),
                       label: const Text('Beli token'),
                     ),
+                    const SizedBox(height: 4),
+                    TextButton.icon(
+                      onPressed: () => context.push('/club/transactions'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AuthColors.blue,
+                        minimumSize: const Size.fromHeight(44),
+                        textStyle: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600),
+                      ),
+                      icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                      label: const Text('Riwayat Transaksi'),
+                    ),
                     const SizedBox(height: 22),
                     Text('Hak Akses Paket',
                         style: _text.copyWith(
