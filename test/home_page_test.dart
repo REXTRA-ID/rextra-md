@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show SemanticsAction, Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +10,7 @@ import 'package:rextra_app/features/home/presentation/home_page.dart';
 import 'package:rextra_app/features/kamus_karier/data/kamus_repository.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
+import 'package:rextra_app/features/persona/presentation/persona_result_page.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 
 import 'support/fake_adapter.dart';
@@ -22,7 +23,10 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   addTearDown(tester.view.reset);
   final adapter = FakeAdapter(replies);
   final router = GoRouter(initialLocation: '/home', routes: [
-    GoRoute(path: '/home', builder: (_, __) => const HomePage()),
+    GoRoute(
+        path: '/home',
+        builder: (_, s) =>
+            HomePage(initialTab: homeTabOf(s.uri.queryParameters['tab']))),
     GoRoute(
         path: '/kenali',
         builder: (_, __) => const Scaffold(body: Text('KENALI'))),
@@ -32,6 +36,14 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     GoRoute(
         path: '/hadiah',
         builder: (_, __) => const Scaffold(body: Text('HADIAH'))),
+    GoRoute(
+        path: '/persona/result', builder: (_, __) => const PersonaResultPage()),
+    GoRoute(
+        path: '/kalender',
+        builder: (_, __) => const Scaffold(body: Text('KALENDER'))),
+    GoRoute(
+        path: '/eksplorasi/jelajah',
+        builder: (_, s) => Scaffold(body: Text('JELAJAH ${s.uri.query}'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -201,23 +213,56 @@ void main() {
     }
   });
 
-  testWidgets('menu yang belum ada fiturnya memberi tahu segera hadir',
+  testWidgets('menu Kalender membuka kalender tenggat', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    await tester.tap(find.text('Kalender'));
+    await tester.pumpAndSettle();
+    expect(find.text('KALENDER'), findsOneWidget);
+  });
+
+  testWidgets('kolom pencarian membuka Jelajah Kegiatan siap mengetik',
       (tester) async {
     await _pump(tester, {
       'GET /auth/me': _me,
       'GET /my/membership': const FakeReply(404, {}),
     });
-    for (final t in ['Kalender']) {
-      await tester.tap(find.text(t));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('segera hadir'), findsWidgets, reason: t);
-      ScaffoldMessenger.of(tester.element(find.byType(HomePage)))
-          .removeCurrentSnackBar();
-      await tester.pumpAndSettle();
-    }
     await tester.tap(find.byKey(const Key('home-search')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('segera hadir'), findsWidgets);
+    expect(find.text('JELAJAH cari=1'), findsOneWidget);
+  });
+
+  testWidgets('cari, banner, menu, dan navbar bisa diaktifkan pembaca layar',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    for (final label in [
+      'Cari kegiatan',
+      'REXTRA Eksplorasi',
+      'Kalender',
+      'Portofolio'
+    ]) {
+      final node = tester.getSemantics(
+          find.bySemanticsLabel(RegExp('^${RegExp.escape(label)}')));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue,
+          reason: label);
+    }
+  });
+
+  testWidgets('banner Eksplorasi membuka Jelajah Kegiatan', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    expect(find.text('SEGERA HADIR'), findsNothing);
+    expect(find.textContaining('segera hadir'), findsNothing);
+    await tester.tap(find.byKey(const Key('home-eksplorasi-banner')));
+    await tester.pumpAndSettle();
+    expect(find.text('JELAJAH '), findsOneWidget);
   });
 
   testWidgets('menu Eksplorasi membuka Pantau Kegiatan', (tester) async {
@@ -274,6 +319,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected('Portofolio'), isTrue);
     expect(selected('Beranda'), isFalse);
+  });
+
+  testWidgets('misi Jelajah Profesi dari halaman misi membuka tab Cari',
+      (tester) async {
+    await _pump(tester, persona: PersonaType.pathfinder, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+      'GET /jelajah-profesi/categories':
+          FakeReply(200, fixture('kamus_categories.json')),
+      'GET /jelajah-profesi/professions':
+          FakeReply(200, fixture('kamus_professions.json')),
+    });
+    GoRouter.of(tester.element(find.byType(HomePage))).go('/persona/result');
+    await tester.pumpAndSettle();
+    // Misi ketiga Pathfinder: Jelajah Profesi.
+    final arrow = find.byIcon(Icons.keyboard_arrow_down_rounded).at(2);
+    await tester.ensureVisible(arrow);
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    final start = find.text('Kerjakan Misi');
+    await tester.ensureVisible(start);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    expect(find.text('Kamus Karier Digital'), findsOneWidget);
   });
 
   testWidgets('tab Cari membuka Kamus Karier tanpa app bar Beranda',

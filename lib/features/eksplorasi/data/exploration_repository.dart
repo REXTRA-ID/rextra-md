@@ -241,6 +241,28 @@ List<Deadline> upcomingDeadlines(
   return out;
 }
 
+/// Satu tahap bertanggal di Kalender.
+typedef DatedStage = ({ExplorationActivity activity, ExplorationStage stage});
+
+/// Tahap bertanggal dari kegiatan yang masih aktif, dikelompokkan per hari
+/// (urut tanggal). Tahap yang sudah lewat atau sudah ada hasilnya tetap ikut,
+/// supaya hari-hari sebelumnya tidak tampak kosong.
+Map<DateTime, List<DatedStage>> stagesByDay(
+    List<ExplorationActivity> activities) {
+  final out = <DateTime, List<DatedStage>>{};
+  for (final a in activities.where((a) => a.status.isActive)) {
+    for (final s in a.stages) {
+      final d = s.date;
+      if (d == null) continue;
+      out
+          .putIfAbsent(DateTime(d.year, d.month, d.day), () => [])
+          .add((activity: a, stage: s));
+    }
+  }
+  final days = out.keys.toList()..sort();
+  return {for (final d in days) d: out[d]!};
+}
+
 String deadlineLabel(int daysLeft) => switch (daysLeft) {
       0 => 'Hari ini',
       1 => 'Besok',

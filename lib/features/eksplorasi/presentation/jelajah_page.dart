@@ -12,7 +12,11 @@ import '../data/exploration_repository.dart';
 /// Eksplorasi > Jelajah Kegiatan: katalog kegiatan dari tim REXTRA, dicari
 /// dan disaring dengan label RFS yang berlaku untuk tiap jenis kegiatan.
 class JelajahPage extends ConsumerStatefulWidget {
-  const JelajahPage({super.key});
+  const JelajahPage({super.key, this.focusSearch = false});
+
+  /// Dari kolom cari Beranda: kolom cari langsung aktif begitu katalog
+  /// termuat, kecuali katalognya kosong (keyboard hanya menutupi arahannya).
+  final bool focusSearch;
 
   @override
   ConsumerState<JelajahPage> createState() => _JelajahPageState();
@@ -20,6 +24,8 @@ class JelajahPage extends ConsumerStatefulWidget {
 
 class _JelajahPageState extends ConsumerState<JelajahPage> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+  late bool _focusPending = widget.focusSearch;
   CatalogFilters _filters = const CatalogFilters();
   CatalogQuery _q = const CatalogQuery();
   List<CatalogItem> _items = const [];
@@ -51,6 +57,7 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -71,6 +78,10 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
         _hasMore = p.hasMore;
         _loading = false;
       });
+      if (_focusPending) {
+        _focusPending = false;
+        if (p.items.isNotEmpty) _searchFocus.requestFocus();
+      }
     } catch (e) {
       if (mounted && request == _request) {
         setState(() {
@@ -142,6 +153,7 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
               child: TextField(
                 key: const Key('catalog-search'),
                 controller: _search,
+                focusNode: _searchFocus,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (v) => _apply(_q.copyWith(search: v)),
                 style: poppins.copyWith(fontSize: 14),

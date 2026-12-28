@@ -91,4 +91,49 @@ void main() {
     expect(deadlineLabel(1), 'Besok');
     expect(deadlineLabel(10), '10 hari lagi');
   });
+
+  test('kalender: tahap bertanggal dari kegiatan aktif, per hari, urut', () {
+    final cal = stagesByDay([
+      _act('a', ActivityStatus.ongoing, [
+        ('Pendaftaran', '2026-12-20', StageStatus.passed),
+        ('Tes', '2026-12-30', StageStatus.waiting),
+        ('Wawancara', null, StageStatus.waiting),
+      ]),
+      _act('b', ActivityStatus.planned,
+          [('Pendaftaran', '2026-12-30', StageStatus.waiting)]),
+      _act('c', ActivityStatus.done,
+          [('Tes', '2026-12-30', StageStatus.passed)]),
+      _act('d', ActivityStatus.canceled,
+          [('Tes', '2026-12-31', StageStatus.waiting)]),
+    ]);
+    expect(cal.keys, [DateTime(2026, 12, 20), DateTime(2026, 12, 30)]);
+    expect([
+      for (final e in cal[DateTime(2026, 12, 30)]!)
+        '${e.activity.id} ${e.stage.name}'
+    ], [
+      'a Tes',
+      'b Pendaftaran'
+    ]);
+    expect(
+        cal[DateTime(2026, 12, 20)]!.single.stage.status, StageStatus.passed);
+  });
+
+  test('kalender: tanggal berjam tetap masuk ke harinya', () {
+    final cal = stagesByDay([
+      ExplorationActivity(
+        id: 'x',
+        name: 'X',
+        type: 'Kompetisi',
+        status: ActivityStatus.ongoing,
+        hasSelection: true,
+        stages: [
+          ExplorationStage(
+              name: 'Final',
+              date: DateTime(2027, 1, 3, 15, 30),
+              status: StageStatus.waiting),
+        ],
+      ),
+    ]);
+    expect(cal.keys, [DateTime(2027, 1, 3)]);
+  });
 }

@@ -25,6 +25,21 @@ void main() {
     expect(completedMissionCount(PersonaType.builder, status), 1);
   });
 
+  test('setiap misi membuka fitur yang sudah ada', () {
+    const want = {
+      'education_saved': '/jejak-studi',
+      'career_recommendation_tried': '/kenali',
+      'career_dictionary_accessed': '/home?tab=kamus',
+      'profession_fit_checked': '/kenali/fit-check/pick',
+      'career_plan_created': '/rencana-karier',
+    };
+    for (final type in PersonaType.values) {
+      for (final m in missionsFor(type)) {
+        expect(m.route, want[m.key], reason: '${type.name} ${m.key}');
+      }
+    }
+  });
+
   for (final type in PersonaType.values) {
     testWidgets('halaman hasil ${type.name} render tanpa overflow',
         (tester) async {

@@ -116,6 +116,7 @@ const _pathfinderMissions = <MissionSpec>[
   MissionSpec(
     key: _kJelajahProfesi,
     title: _titleJelajahProfesi,
+    route: '/home?tab=kamus',
     imageAsset: _imgJelajahProfesi,
     isMandatory: false,
     access: MissionAccess.limited,
@@ -125,6 +126,7 @@ const _pathfinderMissions = <MissionSpec>[
   MissionSpec(
     key: _kRencanaKarier,
     title: _titleRencanaKarier,
+    route: '/rencana-karier',
     imageAsset: _imgRencanaKarier,
     isMandatory: true,
     access: MissionAccess.limited,
@@ -155,6 +157,7 @@ const _builderMissions = <MissionSpec>[
   MissionSpec(
     key: _kJelajahProfesi,
     title: _titleJelajahProfesi,
+    route: '/home?tab=kamus',
     imageAsset: _imgJelajahProfesi,
     isMandatory: false,
     access: MissionAccess.limited,
@@ -164,6 +167,7 @@ const _builderMissions = <MissionSpec>[
   MissionSpec(
     key: _kUjiKecocokan,
     title: _titleUjiKecocokan,
+    route: '/kenali/fit-check/pick',
     imageAsset: _imgUjiKecocokan,
     isMandatory: false,
     access: MissionAccess.limited,
@@ -173,6 +177,7 @@ const _builderMissions = <MissionSpec>[
   MissionSpec(
     key: _kRencanaKarier,
     title: _titleRencanaKarier,
+    route: '/rencana-karier',
     imageAsset: _imgRencanaKarier,
     isMandatory: true,
     access: MissionAccess.limited,
@@ -203,6 +208,7 @@ const _achieverMissions = <MissionSpec>[
   MissionSpec(
     key: _kJelajahProfesi,
     title: _titleJelajahProfesi,
+    route: '/home?tab=kamus',
     imageAsset: _imgJelajahProfesi,
     isMandatory: false,
     access: MissionAccess.limited,
@@ -212,6 +218,7 @@ const _achieverMissions = <MissionSpec>[
   MissionSpec(
     key: _kUjiKecocokan,
     title: _titleUjiKecocokan,
+    route: '/kenali/fit-check/pick',
     imageAsset: _imgUjiKecocokan,
     isMandatory: false,
     access: MissionAccess.limited,
@@ -221,6 +228,7 @@ const _achieverMissions = <MissionSpec>[
   MissionSpec(
     key: _kRencanaKarier,
     title: _titleRencanaKarier,
+    route: '/rencana-karier',
     imageAsset: _imgRencanaKarier,
     isMandatory: false,
     access: MissionAccess.limited,

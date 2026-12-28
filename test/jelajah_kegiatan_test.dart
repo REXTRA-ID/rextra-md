@@ -205,6 +205,32 @@ void main() {
       expect(find.text('Jenis Kegiatan'), findsOneWidget);
     });
 
+    bool searchFocused(WidgetTester tester) => tester
+        .widget<TextField>(find.byKey(const Key('catalog-search')))
+        .focusNode!
+        .hasFocus;
+
+    testWidgets('dari kolom cari Beranda: langsung siap mengetik',
+        (tester) async {
+      await _pump(tester, _replies(), at: '/eksplorasi/jelajah?cari=1');
+      expect(searchFocused(tester), isTrue);
+    });
+
+    testWidgets('dari kolom cari Beranda, katalog kosong: keyboard tak menutup',
+        (tester) async {
+      await _pump(
+          tester, _replies(catalog: fixture('exploration_catalog_empty.json')),
+          at: '/eksplorasi/jelajah?cari=1');
+      expect(searchFocused(tester), isFalse);
+      expect(find.text('Catat kegiatan sendiri'), findsOneWidget);
+    });
+
+    testWidgets('dibuka biasa: kolom cari tidak langsung aktif',
+        (tester) async {
+      await _pump(tester, _replies());
+      expect(searchFocused(tester), isFalse);
+    });
+
     testWidgets('cari dan kelompok dikirim ke server', (tester) async {
       final a = await _pump(tester, _replies());
       await tester.enterText(find.byKey(const Key('catalog-search')), 'data');

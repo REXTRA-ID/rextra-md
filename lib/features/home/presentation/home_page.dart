@@ -35,6 +35,13 @@ const _softShadow = [
 /// dari server; menu Eksplorasi membuka Pantau Kegiatan. Pencarian,
 /// Kalender, banner dan Kegiatan Terkini sudah tampil tetapi fiturnya belum
 /// ada, jadi memberi tahu "segera hadir" dan tidak menampilkan data contoh.
+/// Tab Beranda dari `/home?tab=…`: `kamus` (Cari) atau `profile`.
+int homeTabOf(String? tab) => switch (tab) {
+      'profile' => 4,
+      'kamus' => 2,
+      _ => 0,
+    };
+
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key, this.initialTab = 0});
 
@@ -65,15 +72,6 @@ class _HomePageState extends ConsumerState<HomePage> {
       _summary = summary;
       _loading = false;
     });
-  }
-
-  void _comingSoon(String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('$feature segera hadir. Nantikan, ya!'),
-      ));
   }
 
   @override
@@ -145,8 +143,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 16),
                                 child: _SearchBar(
-                                    onTap: () =>
-                                        _comingSoon('Pencarian kegiatan')),
+                                    onTap: () => context
+                                        .push('/eksplorasi/jelajah?cari=1')),
                               ),
                               const SizedBox(height: 16),
                               Padding(
@@ -181,7 +179,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                                     _MenuItem(
                                       label: 'Kalender',
                                       image: '$_art/menu_kalender.png',
-                                      onTap: () => _comingSoon('Kalender'),
+                                      onTap: () => context.push('/kalender'),
                                     ),
                                     _MenuItem(
                                       label: 'Hadiah',
@@ -197,7 +195,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: _ExplorasiBanner(
-                                onTap: () => _comingSoon('REXTRA Eksplorasi')),
+                                onTap: () =>
+                                    context.push('/eksplorasi/jelajah')),
                           ),
                           const SizedBox(height: 28),
                           const Padding(
@@ -302,6 +301,7 @@ class _SearchBar extends StatelessWidget {
       button: true,
       label: 'Cari kegiatan',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         key: const Key('home-search'),
         color: Colors.white,
@@ -499,6 +499,7 @@ class _MenuItem extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
@@ -540,10 +541,12 @@ class _ExplorasiBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'REXTRA Eksplorasi, rekomendasi karier bidang digital. '
-          'Segera hadir',
+      label: 'REXTRA Eksplorasi. Temukan magang, lomba, dan pelatihan '
+          'untukmu. Lihat kegiatan',
       excludeSemantics: true,
+      onTap: onTap,
       child: DecoratedBox(
+        key: const Key('home-eksplorasi-banner'),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           boxShadow: const [
@@ -592,17 +595,21 @@ class _ExplorasiBanner extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('REXTRA EKSPLORASI',
-                                maxLines: 1,
-                                style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.3,
-                                    color: Colors.white)),
+                            const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text('REXTRA EKSPLORASI',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.3,
+                                      color: Colors.white)),
+                            ),
                             const SizedBox(height: 6),
                             const Text(
-                                'Rekomendasi karier bidang digital yang '
-                                'cocok untukmu.',
+                                'Temukan magang, lomba, dan pelatihan '
+                                'untukmu.',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -614,10 +621,10 @@ class _ExplorasiBanner extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 12, vertical: 5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFF8A1F),
+                                color: const Color(0xFFC2410C),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text('SEGERA HADIR',
+                              child: const Text('LIHAT KEGIATAN',
                                   style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
@@ -829,6 +836,7 @@ class _NavButton extends StatelessWidget {
       selected: selected,
       label: item.label,
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),

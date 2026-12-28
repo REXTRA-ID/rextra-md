@@ -265,13 +265,8 @@ final router = GoRouter(
     // --- Placeholder Home (sementara)
     GoRoute(
       path: '/home',
-      builder: (_, s) => HomePage(
-        initialTab: switch (s.uri.queryParameters['tab']) {
-          'profile' => 4,
-          'kamus' => 2,
-          _ => 0,
-        },
-      ),
+      builder: (_, s) =>
+          HomePage(initialTab: homeTabOf(s.uri.queryParameters['tab'])),
     ),
 
     // --- Kenali Diri
