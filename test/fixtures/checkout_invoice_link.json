@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "message": "invoice link created",
+  "data": {
+    "url": "http://localhost:8090/api/v1/checkout/invoice/download?token=VFJYLTIwMjYxMjI4LUlPMld8Yjk1N2IwYzYtMWEzNC00YTk5LThjMTItZTFkZmFmOTBlMTQ3fDE3OTg0NzM0MDM.13QghOxfzJHPU92W6bafZBzXiUe9uhhkFnVFWlRTvYw",
+    "expires_at": "2026-12-28T15:56:43Z"
+  }
+}

@@ -241,7 +241,11 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/token',
-      builder: (_, __) => const TokenPage(),
+      builder: (_, s) => TokenPage(
+        bundleId: s.uri.queryParameters['bundle'],
+        tokens: int.tryParse(s.uri.queryParameters['amount'] ?? ''),
+        promoCode: s.uri.queryParameters['promo'],
+      ),
     ),
     GoRoute(
       path: '/club/payment/:id',

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/external_link.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/utils/rupiah.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
@@ -26,26 +27,54 @@ class TransactionDetailPage extends ConsumerStatefulWidget {
 class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
   bool _repeating = false;
 
+  bool _invoicing = false;
+
+  void _say(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  /// Ulangi Transaksi: isi yang sama dibeli lagi, disesuaikan dengan yang
+  /// masih dijual. Tagihan yang masih menunggu dibuka lebih dulu karena
+  /// tagihan baru belum bisa dibuat.
   Future<void> _repeat() async {
     setState(() => _repeating = true);
     final order =
         await ref.read(checkoutRepositoryProvider).repeat(widget.transactionId);
     if (!mounted) return;
     setState(() => _repeating = false);
-    final messenger = ScaffoldMessenger.of(context);
     if (order == null) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Transaksi ini belum bisa diulang. Coba lagi nanti.')));
+      _say('Transaksi ini belum bisa diulang. Coba lagi nanti.');
       return;
     }
-    if (order.promoExpired) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Kode promo sebelumnya sudah tidak berlaku.')));
+    final waiting = order.pendingId;
+    if (waiting != null) {
+      _say('Kamu masih punya tagihan yang menunggu pembayaran. '
+          'Selesaikan atau batalkan dulu.');
+      context.push('/club/payment/$waiting');
+      return;
     }
+    final notes = [
+      if (order.promoExpired) 'Kode promo sebelumnya sudah tidak berlaku.',
+      if (!order.bundleAvailable && !order.isTokenTopup)
+        'Paket token sebelumnya sudah tidak dijual, jadi tidak ikut dibeli.',
+    ];
     if (order.isTokenTopup) {
-      context.push('/token');
+      final query = {
+        if (order.bundleId != null)
+          'bundle': order.bundleId!
+        else if (order.tokenAmount > 0)
+          'amount': '${order.tokenAmount}',
+        if (order.promoCode != null) 'promo': order.promoCode!,
+      };
+      if (notes.isNotEmpty) _say(notes.join(' '));
+      context.push(Uri(path: '/token', queryParameters: query).toString());
       return;
     }
+    if (!order.planAvailable) {
+      _say('Paket sebelumnya sudah tidak tersedia. Pilih paket lain.');
+      context.push('/club/plans');
+      return;
+    }
+    if (notes.isNotEmpty) _say(notes.join(' '));
     final query = {
       'plan': order.planId!,
       'duration': order.durationId ?? '',
@@ -54,6 +83,43 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
     };
     context
         .push(Uri(path: '/club/checkout', queryParameters: query).toString());
+  }
+
+  Future<void> _help() async {
+    final ok = await ref.read(openExternalProvider)(
+        supportWhatsApp(transactionId: widget.transactionId));
+    if (!ok && mounted) {
+      _say('WhatsApp tidak bisa dibuka. Hubungi REXTRA di $supportPhone.');
+    }
+  }
+
+  /// Faktur: unduh PDF (dibuka di browser) atau kirim ke email akun.
+  Future<void> _invoice() async {
+    final choice = await showModalBottomSheet<_InvoiceChoice>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => const _InvoiceSheet(),
+    );
+    if (choice == null || !mounted) return;
+    final repo = ref.read(checkoutRepositoryProvider);
+    setState(() => _invoicing = true);
+    if (choice == _InvoiceChoice.download) {
+      final link = await repo.invoiceLink(widget.transactionId);
+      final opened =
+          link != null && await ref.read(openExternalProvider)(Uri.parse(link));
+      if (!mounted) return;
+      setState(() => _invoicing = false);
+      if (!opened) _say('Faktur gagal dibuat. Coba lagi.');
+    } else {
+      final email = await repo.emailInvoice(widget.transactionId);
+      if (!mounted) return;
+      setState(() => _invoicing = false);
+      _say(email == null
+          ? 'Email faktur gagal dikirim. Coba lagi nanti.'
+          : 'Faktur dikirim ke $email.');
+    }
   }
 
   @override
@@ -154,15 +220,27 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
             ],
           ),
         ),
-        if (status == TransactionStatus.pending)
-          _ActionBar(
-              label: 'Lanjutkan pembayaran',
-              onPressed: () => context.push('/club/payment/${p.id}'))
-        else if (p.repeatable)
-          _ActionBar(
-              label: 'Ulangi Transaksi',
-              busy: _repeating,
-              onPressed: _repeating ? null : _repeat),
+        _ActionBar(
+          primary: switch (status) {
+            TransactionStatus.success => (
+                'Unduh Faktur Transaksi',
+                _invoicing ? null : _invoice,
+                _invoicing
+              ),
+            TransactionStatus.pending => (
+                'Lanjutkan pembayaran',
+                () => context.push('/club/payment/${p.id}'),
+                false
+              ),
+            _ when p.repeatable => (
+                'Ulangi Transaksi',
+                _repeating ? null : _repeat,
+                _repeating
+              ),
+            _ => null,
+          },
+          onHelp: _help,
+        ),
       ],
     );
   }
@@ -259,43 +337,113 @@ class _Line extends StatelessWidget {
       );
 }
 
+/// Aksi tetap di bawah: aksi utama sesuai status, lalu Hubungi Bantuan.
 class _ActionBar extends StatelessWidget {
-  const _ActionBar(
-      {required this.label, required this.onPressed, this.busy = false});
-  final String label;
-  final VoidCallback? onPressed;
-  final bool busy;
+  const _ActionBar({required this.primary, required this.onHelp});
+
+  /// (label, aksi, sedang berjalan); null bila tidak ada aksi utama.
+  final (String, VoidCallback?, bool)? primary;
+  final VoidCallback onHelp;
+
+  static const _label = TextStyle(
+      fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600);
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AuthColors.line)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: FilledButton(
-            onPressed: onPressed,
-            style: FilledButton.styleFrom(
-              backgroundColor: AuthColors.blue,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              textStyle: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) {
+    final main = primary;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AuthColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (main != null) ...[
+              FilledButton(
+                onPressed: main.$2,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AuthColors.blue,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  textStyle: _label,
+                ),
+                child: main.$3
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.4, color: Colors.white))
+                    : Text(main.$1),
+              ),
+              const SizedBox(height: 10),
+            ],
+            OutlinedButton.icon(
+              onPressed: onHelp,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AuthColors.blue,
+                side: const BorderSide(color: AuthColors.blue),
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                textStyle: _label,
+              ),
+              icon: const Icon(Icons.chat_rounded, size: 20),
+              label: const Text('Hubungi Bantuan'),
             ),
-            child: busy
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2.4, color: Colors.white))
-                : Text(label),
-          ),
+          ],
         ),
-      );
+      ),
+    );
+  }
+}
+
+enum _InvoiceChoice { download, email }
+
+class _InvoiceSheet extends StatelessWidget {
+  const _InvoiceSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(IconData icon, String title, String body, _InvoiceChoice c) =>
+        ListTile(
+          minVerticalPadding: 12,
+          leading: Icon(icon, color: AuthColors.blue),
+          title: Text(title,
+              style: _text.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+          subtitle: Text(body,
+              style: _text.copyWith(fontSize: 13, color: AuthColors.body)),
+          onTap: () => Navigator.of(context).pop(c),
+        );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('Faktur Transaksi',
+                  style: _text.copyWith(
+                      fontSize: 17, fontWeight: FontWeight.w700)),
+            ),
+            option(
+                Icons.download_rounded,
+                'Unduh PDF',
+                'Faktur dibuka di browser untuk disimpan.',
+                _InvoiceChoice.download),
+            option(Icons.mail_outline_rounded, 'Kirim ke email',
+                'Faktur PDF dikirim ke email akunmu.', _InvoiceChoice.email),
+          ],
+        ),
+      ),
+    );
+  }
 }

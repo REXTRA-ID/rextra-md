@@ -8,13 +8,16 @@ DateTime? _time(Object? v) => DateTime.tryParse(_str(v));
 /// Status yang dilihat pengguna. "Gagal" mencakup tagihan yang kedaluwarsa;
 /// "Dibatalkan" hanya untuk pembatalan oleh pengguna.
 enum TransactionStatus {
-  success('Berhasil'),
-  pending('Menunggu Pembayaran'),
-  failed('Gagal'),
-  cancelled('Dibatalkan');
+  success('Berhasil', 'success'),
+  pending('Menunggu Pembayaran', 'pending'),
+  failed('Gagal', 'failed'),
+  cancelled('Dibatalkan', 'cancelled');
 
-  const TransactionStatus(this.label);
+  const TransactionStatus(this.label, this.code);
   final String label;
+
+  /// Nilai `state` untuk filter di `GET /checkout/transactions`.
+  final String code;
 
   /// Status dari `payment_status`; tagihan yang lewat batas bayar tidak bisa
   /// dibayar lagi walau server belum menandainya kedaluwarsa.
@@ -149,6 +152,18 @@ class RepeatOrder {
   /// Kode promo transaksi lama sudah tidak berlaku.
   final bool promoExpired;
 
+  /// Token yang dibeli, juga bila jumlahnya bebas.
+  final int tokenAmount;
+
+  /// Paket dan durasinya masih dijual.
+  final bool planAvailable;
+
+  /// False bila paket token lama sudah tidak dijual (lalu tidak dibawa).
+  final bool bundleAvailable;
+
+  /// Tagihan yang masih menunggu dibayar; tagihan baru belum bisa dibuat.
+  final String? pendingId;
+
   const RepeatOrder({
     required this.changeType,
     this.planId,
@@ -156,6 +171,10 @@ class RepeatOrder {
     this.bundleId,
     this.promoCode,
     this.promoExpired = false,
+    this.tokenAmount = 0,
+    this.planAvailable = false,
+    this.bundleAvailable = true,
+    this.pendingId,
   });
 
   factory RepeatOrder.fromJson(Map json) {
@@ -167,8 +186,26 @@ class RepeatOrder {
       bundleId: opt('token_bundle_package_id'),
       promoCode: opt('promo_code'),
       promoExpired: json['promo_expired'] == true,
+      tokenAmount: _int(json['token_amount']),
+      planAvailable: json['plan_available'] == true,
+      bundleAvailable: json['bundle_available'] != false,
+      pendingId: opt('pending_transaction_id'),
     );
   }
 
   bool get isTokenTopup => changeType == 'TOKEN_TOPUP' || planId == null;
 }
+
+/// Nomor bantuan REXTRA (keputusan pengguna, 2026-12-28).
+const supportPhone = '08133887458';
+
+/// Chat WhatsApp ke bantuan REXTRA, dengan ID transaksi bila ada.
+Uri supportWhatsApp({String? transactionId}) => Uri.https(
+      'wa.me',
+      '/62${supportPhone.substring(1)}',
+      {
+        'text': transactionId == null
+            ? 'Halo REXTRA, saya butuh bantuan.'
+            : 'Halo REXTRA, saya butuh bantuan untuk transaksi $transactionId.',
+      },
+    );

@@ -31,6 +31,9 @@ enum _Load { loading, ready, failed }
 class _TransactionHistoryPageState
     extends ConsumerState<TransactionHistoryPage> {
   late TransactionCategory _category = widget.initial;
+
+  /// Filter status; null = semua status.
+  TransactionStatus? _status;
   final _search = TextEditingController();
   Timer? _debounce;
 
@@ -63,9 +66,8 @@ class _TransactionHistoryPageState
       _load = _Load.loading;
       _moreFailed = false;
     });
-    final page = await ref
-        .read(checkoutRepositoryProvider)
-        .transactions(category: _category, search: _search.text);
+    final page = await ref.read(checkoutRepositoryProvider).transactions(
+        category: _category, search: _search.text, status: _status);
     if (!mounted || request != _request) return;
     setState(() {
       if (page == null) {
@@ -89,7 +91,10 @@ class _TransactionHistoryPageState
       _moreFailed = false;
     });
     final page = await ref.read(checkoutRepositoryProvider).transactions(
-        category: _category, search: _search.text, page: _page + 1);
+        category: _category,
+        search: _search.text,
+        status: _status,
+        page: _page + 1);
     if (!mounted || request != _request) return;
     setState(() {
       _loadingMore = false;
@@ -111,6 +116,19 @@ class _TransactionHistoryPageState
   void _pick(TransactionCategory c) {
     if (c == _category) return;
     setState(() => _category = c);
+    _reload();
+  }
+
+  Future<void> _pickStatus() async {
+    final picked = await showModalBottomSheet<(TransactionStatus?,)>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _StatusSheet(selected: _status),
+    );
+    if (picked == null || picked.$1 == _status || !mounted) return;
+    setState(() => _status = picked.$1);
     _reload();
   }
 
@@ -157,12 +175,15 @@ class _TransactionHistoryPageState
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       for (final c in TransactionCategory.values)
                         OptionChip(
                             label: c.label,
                             selected: c == _category,
                             onSelected: () => _pick(c)),
+                      _StatusButton(status: _status, onTap: _pickStatus),
                     ],
                   ),
                 ],
@@ -237,6 +258,13 @@ class _TransactionHistoryPageState
   }
 
   Widget _empty() {
+    if (_status != null) {
+      return const HistoryMessage(
+        icon: Icons.search_off_rounded,
+        title: 'Transaksi tidak ditemukan',
+        body: 'Coba ubah filter status atau kata kunci.',
+      );
+    }
     if (_search.text.trim().isNotEmpty) {
       return const HistoryMessage(
         icon: Icons.search_off_rounded,
@@ -372,6 +400,73 @@ class TransactionCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol filter status; menyala bila ada status yang dipilih.
+class _StatusButton extends StatelessWidget {
+  const _StatusButton({required this.status, required this.onTap});
+  final TransactionStatus? status;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = status != null;
+    return ActionChip(
+      onPressed: onTap,
+      avatar: Icon(Icons.filter_list_rounded,
+          size: 18, color: on ? AuthColors.blue : AuthColors.body),
+      label: Text('Status: ${status?.label ?? 'Semua'}'),
+      labelStyle: TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: on ? AuthColors.blue : AuthColors.body),
+      backgroundColor: on ? const Color(0xFFE8F0FF) : Colors.white,
+      side: BorderSide(color: on ? AuthColors.blue : AuthColors.line),
+    );
+  }
+}
+
+class _StatusSheet extends StatelessWidget {
+  const _StatusSheet({required this.selected});
+  final TransactionStatus? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    void pick(TransactionStatus? s) => Navigator.of(context).pop((s,));
+    Widget option(TransactionStatus? s) => RadioListTile<TransactionStatus?>(
+          value: s,
+          title: Text(s?.label ?? 'Semua status',
+              style: _text.copyWith(fontSize: 15)),
+        );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text('Filter status',
+                  style: _text.copyWith(
+                      fontSize: 17, fontWeight: FontWeight.w700)),
+            ),
+            RadioGroup<TransactionStatus?>(
+              groupValue: selected,
+              onChanged: pick,
+              child: Column(
+                children: [
+                  option(null),
+                  for (final s in TransactionStatus.values) option(s),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

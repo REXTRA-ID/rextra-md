@@ -16,7 +16,13 @@ const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 /// Token REXTRA (RFS Rextra Club G.2): saldo, beli paket token atau jumlah
 /// lain dengan harga bertingkat, bayar lewat Xendit, dan riwayat token.
 class TokenPage extends ConsumerStatefulWidget {
-  const TokenPage({super.key});
+  const TokenPage({super.key, this.bundleId, this.tokens, this.promoCode});
+
+  /// Pilihan awal, mis. dari Ulangi Transaksi: paket token, atau jumlah
+  /// bebas bila tidak ada paket, dan kode promo.
+  final String? bundleId;
+  final int? tokens;
+  final String? promoCode;
 
   @override
   ConsumerState<TokenPage> createState() => _TokenPageState();
@@ -33,6 +39,24 @@ class _TokenPageState extends ConsumerState<TokenPage>
 
   /// Harga terakhir dari server, ditampilkan selama harga baru dihitung.
   TokenQuote? _last;
+
+  @override
+  void initState() {
+    super.initState();
+    final promo = widget.promoCode ?? '';
+    if (promo.isNotEmpty) _promo = promo;
+    final bundle = widget.bundleId ?? '';
+    if (bundle.isNotEmpty) {
+      ref.read(checkoutRepositoryProvider).tokenOptions().then((o) {
+        if (!mounted || _bundle != null || _custom.text.isNotEmpty) return;
+        for (final b in o?.bundles ?? const <TokenBundle>[]) {
+          if (b.id == bundle) setState(() => _bundle = b);
+        }
+      });
+    } else if ((widget.tokens ?? 0) > 0) {
+      _custom.text = '${widget.tokens}';
+    }
+  }
 
   @override
   void dispose() {

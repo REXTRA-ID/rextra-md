@@ -2,8 +2,8 @@
   "success": true,
   "message": "transaction retrieved",
   "data": {
-    "id": "2c8a4c7d-a0be-4f46-837a-cae59f867861",
-    "transaction_id": "TRX-20261228-56YL",
+    "id": "226e590b-4a19-44d2-8a05-4bb4493d3978",
+    "transaction_id": "TRX-20261228-CL4E",
     "change_type": "PEMBELIAN_BARU",
     "to_plan": "Basic",
     "to_duration_months": 1,
@@ -38,9 +38,9 @@
     ],
     "token_amount": 10,
     "cancel_reason": "BUDGET",
-    "created_at": "2026-12-28T14:54:19Z",
-    "expires_at": "2026-12-28T20:54:19Z",
-    "canceled_at": "2026-12-28T14:54:19Z",
+    "created_at": "2026-12-28T15:47:50Z",
+    "expires_at": "2026-12-28T21:47:50Z",
+    "canceled_at": "2026-12-28T15:47:50Z",
     "is_cancellable": false,
     "is_repeatable": true
   }

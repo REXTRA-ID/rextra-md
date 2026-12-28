@@ -922,6 +922,7 @@ class CheckoutRepository {
   Future<TransactionPage?> transactions(
       {TransactionCategory category = TransactionCategory.all,
       String search = '',
+      TransactionStatus? status,
       int page = 0}) async {
     try {
       final q = search.trim();
@@ -930,6 +931,7 @@ class CheckoutRepository {
         'page_size': 20,
         if (category.code != null) 'category': category.code,
         if (q.isNotEmpty) 'search': q,
+        if (status != null) 'state': status.code,
       });
       if (res.statusCode != 200 || res.data is! Map) return null;
       final data = _data(res);
@@ -954,6 +956,31 @@ class CheckoutRepository {
       final data = _data(res);
       if (res.statusCode != 200 || data is! Map) return null;
       return RepeatOrder.fromJson(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Tautan unduh faktur PDF (berlaku sebentar); null bila gagal.
+  Future<String?> invoiceLink(String id) async {
+    try {
+      final res = await _dio.post('/checkout/transaction/$id/invoice-link');
+      final data = _data(res);
+      if (res.statusCode != 200 || data is! Map) return null;
+      final url = _str(data['url']);
+      return url.isEmpty ? null : url;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Kirim faktur ke email akun; email tujuan, atau null bila gagal.
+  Future<String?> emailInvoice(String id) async {
+    try {
+      final res = await _dio.post('/checkout/transaction/$id/invoice-email');
+      final data = _data(res);
+      if (res.statusCode != 200 || data is! Map) return null;
+      return _str(data['email']);
     } catch (_) {
       return null;
     }

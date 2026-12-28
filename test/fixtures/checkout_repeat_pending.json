@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "message": "repeat data retrieved",
+  "data": {
+    "change_type": "TOKEN_TOPUP",
+    "promo_expired": false,
+    "token_amount": 37,
+    "plan_available": false,
+    "bundle_available": true,
+    "pending_transaction_id": "TRX-20261228-ECKH"
+  }
+}

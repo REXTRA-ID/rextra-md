@@ -1,0 +1,6 @@
+{
+  "success": false,
+  "message": "failed to create invoice link",
+  "error": "Faktur hanya tersedia untuk transaksi yang berhasil.",
+  "error_code": "E4000"
+}

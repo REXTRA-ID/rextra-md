@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/core/utils/external_link.dart';
 import 'package:rextra_app/features/club/data/checkout_repository.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/checkout_page.dart';
@@ -12,11 +13,14 @@ import 'package:rextra_app/features/club/presentation/transaction_history_page.d
 
 import 'support/fake_adapter.dart';
 
+/// Tautan yang dibuka ke luar aplikasi (browser, WhatsApp).
+final _opened = <Uri>[];
+
 /// Riwayat Transaksi dan Detail Transaksi (UX Rextra Club 23–24).
 
-const _paidPlan = 'TRX-20261228-8G7T';
-const _paidToken = 'TRX-20261228-3SJE';
-const _cancelled = 'TRX-20261228-56YL';
+const _paidPlan = 'TRX-20261228-Q183';
+const _paidToken = 'TRX-20261228-Z8BB';
+const _cancelled = 'TRX-20261228-CL4E';
 
 Map<String, FakeReply> _replies() => {
       'GET /checkout/transactions':
@@ -52,6 +56,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   tester.view.physicalSize = Size(width, 2400) * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
+  _opened.clear();
   final adapter = FakeAdapter(replies);
   final dio = fakeDio(adapter);
   final router = GoRouter(initialLocation: at, routes: [
@@ -83,7 +88,12 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
         builder: (_, __) => const Scaffold(body: Text('PLANS'))),
     GoRoute(
         path: '/token',
-        builder: (_, __) => const Scaffold(body: Text('TOKEN'))),
+        builder: (_, s) => s.uri.queryParameters['probe'] == '1'
+            ? TokenPage(
+                bundleId: s.uri.queryParameters['bundle'],
+                tokens: int.tryParse(s.uri.queryParameters['amount'] ?? ''),
+                promoCode: s.uri.queryParameters['promo'])
+            : Scaffold(body: Text('TOKEN ${s.uri.query}'))),
     GoRoute(path: '/token-page', builder: (_, __) => const TokenPage()),
     GoRoute(
         path: '/club/status', builder: (_, __) => const MembershipStatusPage()),
@@ -93,6 +103,10 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
       clubRepositoryProvider.overrideWithValue(ClubRepository(dio: dio)),
       checkoutRepositoryProvider
           .overrideWithValue(CheckoutRepository(dio: dio)),
+      openExternalProvider.overrideWithValue((uri) async {
+        _opened.add(uri);
+        return true;
+      }),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -311,5 +325,196 @@ void main() {
     await _tap(tester, find.text('Lihat riwayat transaksi'));
     expect(find.text('Riwayat Transaksi'), findsOneWidget);
     expect(_lastQuery(a)['category'], 'token');
+  });
+
+  testWidgets('filter status: Gagal dikirim sebagai state=failed',
+      (tester) async {
+    final a = await _pump(tester, _replies());
+    a.replies['GET /checkout/transactions'] =
+        FakeReply(200, fixture('checkout_transactions_empty.json'));
+    await _tap(tester, find.text('Status: Semua'));
+    await _tap(tester, find.text('Gagal'));
+    expect(_lastQuery(a)['state'], 'failed');
+    expect(find.text('Status: Gagal'), findsOneWidget);
+    expect(find.text('Transaksi tidak ditemukan'), findsOneWidget);
+    expect(
+        find.text('Coba ubah filter status atau kata kunci.'), findsOneWidget);
+    await _tap(tester, find.text('Status: Gagal'));
+    await _tap(tester, find.text('Semua status'));
+    expect(_lastQuery(a).containsKey('state'), isFalse);
+  });
+
+  testWidgets('berhasil: unduh faktur PDF lewat tautan', (tester) async {
+    await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/transaction/$_paidPlan/invoice-link':
+              FakeReply(200, fixture('checkout_invoice_link.json')),
+        },
+        at: '/club/transactions/$_paidPlan');
+    await _tap(tester, find.text('Unduh Faktur Transaksi'));
+    await _tap(tester, find.text('Unduh PDF'));
+    expect(_opened.single.path, '/api/v1/checkout/invoice/download');
+  });
+
+  testWidgets('berhasil: kirim faktur ke email, juga bila gagal',
+      (tester) async {
+    final a = await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/transaction/$_paidPlan/invoice-email':
+              FakeReply(200, fixture('checkout_invoice_email.json')),
+        },
+        at: '/club/transactions/$_paidPlan');
+    await _tap(tester, find.text('Unduh Faktur Transaksi'));
+    await _tap(tester, find.text('Kirim ke email'));
+    expect(find.textContaining('Faktur dikirim ke qa-e2e-invoice-'),
+        findsOneWidget);
+    a.replies['POST /checkout/transaction/$_paidPlan/invoice-email'] =
+        const FakeReply(500, {'success': false});
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Unduh Faktur Transaksi'));
+    await _tap(tester, find.text('Kirim ke email'));
+    expect(find.text('Email faktur gagal dikirim. Coba lagi nanti.'),
+        findsOneWidget);
+  });
+
+  testWidgets('unduh faktur gagal: pesan', (tester) async {
+    await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/transaction/$_paidPlan/invoice-link':
+              FakeReply(400, fixture('checkout_invoice_link_refused.json')),
+        },
+        at: '/club/transactions/$_paidPlan');
+    await _tap(tester, find.text('Unduh Faktur Transaksi'));
+    await _tap(tester, find.text('Unduh PDF'));
+    expect(_opened, isEmpty);
+    expect(find.text('Faktur gagal dibuat. Coba lagi.'), findsOneWidget);
+  });
+
+  testWidgets('Hubungi Bantuan membuka WhatsApp REXTRA', (tester) async {
+    await _pump(tester, _replies(), at: '/club/transactions/$_cancelled');
+    await _tap(tester, find.text('Hubungi Bantuan'));
+    expect(_opened.single.host, 'wa.me');
+    expect(_opened.single.path, '/628133887458');
+    expect(_opened.single.queryParameters['text'], contains(_cancelled));
+  });
+
+  testWidgets('ulangi top up: jumlah token yang sama di halaman token',
+      (tester) async {
+    await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/repeat/$_cancelled':
+              FakeReply(200, fixture('checkout_repeat_token.json')),
+        },
+        at: '/club/transactions/$_cancelled');
+    await _tap(tester, find.text('Ulangi Transaksi'));
+    expect(find.text('TOKEN amount=37'), findsOneWidget);
+  });
+
+  testWidgets('ulangi saat ada tagihan menunggu: buka tagihan itu',
+      (tester) async {
+    await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/repeat/$_cancelled':
+              FakeReply(200, fixture('checkout_repeat_pending.json')),
+        },
+        at: '/club/transactions/$_cancelled');
+    await _tap(tester, find.text('Ulangi Transaksi'));
+    expect(find.text('PAYMENT TRX-20261228-ECKH'), findsOneWidget);
+    expect(
+        find.text('Kamu masih punya tagihan yang menunggu pembayaran. '
+            'Selesaikan atau batalkan dulu.'),
+        findsOneWidget);
+  });
+
+  testWidgets('ulangi paket yang tidak dijual lagi: ke daftar paket',
+      (tester) async {
+    await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/repeat/$_cancelled': const FakeReply(200, {
+            'data': {
+              'change_type': 'PEMBELIAN_BARU',
+              'plan_id': 'p1',
+              'duration_id': 'd1',
+              'plan_available': false,
+              'bundle_available': true,
+            }
+          }),
+        },
+        at: '/club/transactions/$_cancelled');
+    await _tap(tester, find.text('Ulangi Transaksi'));
+    expect(find.text('PLANS'), findsOneWidget);
+    expect(
+        find.text('Paket sebelumnya sudah tidak tersedia. Pilih paket lain.'),
+        findsOneWidget);
+  });
+
+  testWidgets('ulangi saat paket token tidak dijual lagi: tanpa token',
+      (tester) async {
+    await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/repeat/$_cancelled': const FakeReply(200, {
+            'data': {
+              'change_type': 'PEMBELIAN_BARU',
+              'plan_id': 'p1',
+              'duration_id': 'd1',
+              'token_amount': 10,
+              'plan_available': true,
+              'bundle_available': false,
+            }
+          }),
+        },
+        at: '/club/transactions/$_cancelled');
+    await _tap(tester, find.text('Ulangi Transaksi'));
+    expect(find.text('CHECKOUT plan=p1&duration=d1'), findsOneWidget);
+    expect(
+        find.text('Paket token sebelumnya sudah tidak dijual, jadi tidak '
+            'ikut dibeli.'),
+        findsOneWidget);
+  });
+
+  testWidgets('halaman token dari Ulangi Transaksi: jumlah terisi',
+      (tester) async {
+    await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/token-calculate':
+              FakeReply(200, fixture('token_calculate_promo.json')),
+        },
+        at: '/token?probe=1&amount=37');
+    expect(
+        find.descendant(of: find.byType(TextField), matching: find.text('37')),
+        findsOneWidget);
+  });
+
+  testWidgets('halaman token dari Ulangi Transaksi: paket terpilih',
+      (tester) async {
+    final a = await _pump(
+        tester,
+        {
+          ..._replies(),
+          'POST /checkout/token-calculate':
+              FakeReply(200, fixture('token_calculate_promo.json')),
+        },
+        at: '/token?probe=1&bundle=00000000-0000-0000-0000-000000000002&promo=HEMAT10');
+    final sent = a.bodies[a.requests
+        .lastIndexWhere((r) => r.path == '/checkout/token-calculate')] as Map;
+    expect(sent['bundle_id'], '00000000-0000-0000-0000-000000000002');
+    expect(sent['promo_code'], 'HEMAT10');
   });
 }

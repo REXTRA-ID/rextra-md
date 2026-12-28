@@ -17,19 +17,19 @@ void main() {
     expect(a.requests.single.queryParameters, {'page': 0, 'page_size': 20});
     expect(page.total, 3);
     expect(page.items.map((t) => t.id),
-        ['TRX-20261228-8G7T', 'TRX-20261228-3SJE', 'TRX-20261228-56YL']);
+        ['TRX-20261228-Q183', 'TRX-20261228-Z8BB', 'TRX-20261228-CL4E']);
 
     final plan = page.items[0];
     expect(plan.status, TransactionStatus.success);
     expect(plan.total, 33500);
-    expect(plan.paidAt, DateTime.utc(2026, 12, 28, 14, 54, 31));
+    expect(plan.paidAt, DateTime.utc(2026, 12, 28, 15, 48, 2));
     expect(plan.shownAt, plan.paidAt);
     expect(plan.items.single.title, 'REXTRA Club Basic');
     expect(plan.items.single.subtitle, 'Durasi 1 bulan');
 
     final combined = page.items[2];
     expect(combined.status, TransactionStatus.cancelled);
-    expect(combined.shownAt, DateTime.utc(2026, 12, 28, 14, 54, 19));
+    expect(combined.shownAt, DateTime.utc(2026, 12, 28, 15, 47, 50));
     expect(combined.items.map((i) => i.kind),
         [TransactionItemKind.membership, TransactionItemKind.token]);
   });
@@ -40,9 +40,9 @@ void main() {
           FakeReply(200, fixture('checkout_transactions_token.json')),
     });
     await repo(a).transactions(
-        category: TransactionCategory.token, search: '  3SJE ', page: 1);
+        category: TransactionCategory.token, search: '  Z8BB ', page: 1);
     expect(a.requests.single.queryParameters,
-        {'page': 1, 'page_size': 20, 'category': 'token', 'search': '3SJE'});
+        {'page': 1, 'page_size': 20, 'category': 'token', 'search': 'Z8BB'});
   });
 
   test('belum ada transaksi: data null dibaca sebagai daftar kosong', () async {
@@ -108,22 +108,22 @@ void main() {
 
   test('detail transaksi: item, rincian biaya, dan waktu', () async {
     final a = FakeAdapter({
-      'GET /checkout/transaction/TRX-20261228-56YL': FakeReply(
+      'GET /checkout/transaction/TRX-20261228-CL4E': FakeReply(
           200, fixture('checkout_transaction_cancelled_combined.json')),
-      'GET /checkout/transaction/TRX-20261228-8G7T':
+      'GET /checkout/transaction/TRX-20261228-Q183':
           FakeReply(200, fixture('checkout_transaction_paid_plan.json')),
     });
-    final c = (await repo(a).payment('TRX-20261228-56YL'))!;
+    final c = (await repo(a).payment('TRX-20261228-CL4E'))!;
     expect(c.items.map((i) => i.price), [30000, 9500]);
     expect(c.subtotal, 39500);
     expect(c.discount, 0);
     expect(c.repeatable, isTrue);
-    expect(c.createdAt, DateTime.utc(2026, 12, 28, 14, 54, 19));
+    expect(c.createdAt, DateTime.utc(2026, 12, 28, 15, 47, 50));
     expect(c.paidAt, isNull);
     expect(c.cancelReasonText, 'Budget tidak mencukupi');
 
-    final p = (await repo(a).payment('TRX-20261228-8G7T'))!;
-    expect(p.paidAt, DateTime.utc(2026, 12, 28, 14, 54, 31));
+    final p = (await repo(a).payment('TRX-20261228-Q183'))!;
+    expect(p.paidAt, DateTime.utc(2026, 12, 28, 15, 48, 2));
     expect(p.repeatable, isFalse);
     expect(p.items.single.titleFor(p.changeType),
         'Membership Baru — REXTRA Club Basic');
@@ -131,18 +131,79 @@ void main() {
 
   test('ulangi transaksi: paket, durasi, dan token yang sama', () async {
     final a = FakeAdapter({
-      'POST /checkout/repeat/TRX-20261228-56YL':
+      'POST /checkout/repeat/TRX-20261228-CL4E':
           FakeReply(200, fixture('checkout_repeat.json')),
-      'POST /checkout/repeat/TRX-20261228-8G7T':
+      'POST /checkout/repeat/TRX-20261228-Q183':
           FakeReply(400, fixture('checkout_repeat_refused.json')),
     });
-    final r = (await repo(a).repeat('TRX-20261228-56YL'))!;
+    final r = (await repo(a).repeat('TRX-20261228-CL4E'))!;
     expect(r.planId, '4fdddcd0-3ba0-45bd-89d6-eca702b5596f');
     expect(r.durationId, 'd7255c05-3096-4fc7-a8d8-92e79357b3ce');
     expect(r.bundleId, 'dddebcb6-7cfa-4dc1-b0c8-0be4af9bed6e');
     expect(r.promoCode, isNull);
     expect(r.promoExpired, isFalse);
     expect(r.isTokenTopup, isFalse);
-    expect(await repo(a).repeat('TRX-20261228-8G7T'), isNull);
+    expect(await repo(a).repeat('TRX-20261228-Q183'), isNull);
+  });
+
+  test('filter status dikirim sebagai state', () async {
+    final a = FakeAdapter({
+      'GET /checkout/transactions':
+          FakeReply(200, fixture('checkout_transactions.json')),
+    });
+    await repo(a).transactions(status: TransactionStatus.failed);
+    expect(a.requests.single.queryParameters['state'], 'failed');
+    await repo(a).transactions(status: TransactionStatus.success);
+    expect(a.requests.last.queryParameters['state'], 'success');
+    await repo(a).transactions();
+    expect(a.requests.last.queryParameters.containsKey('state'), isFalse);
+  });
+
+  test('ulangi top up: jumlah token dan tagihan yang masih menunggu', () async {
+    final a = FakeAdapter({
+      'POST /checkout/repeat/T1':
+          FakeReply(200, fixture('checkout_repeat_token.json')),
+      'POST /checkout/repeat/T2':
+          FakeReply(200, fixture('checkout_repeat_pending.json')),
+      'POST /checkout/repeat/T3':
+          FakeReply(200, fixture('checkout_repeat.json')),
+    });
+    final t = (await repo(a).repeat('T1'))!;
+    expect(t.isTokenTopup, isTrue);
+    expect(t.tokenAmount, 37);
+    expect(t.bundleId, isNull);
+    expect(t.bundleAvailable, isTrue);
+    expect(t.pendingId, isNull);
+    expect((await repo(a).repeat('T2'))!.pendingId, 'TRX-20261228-ECKH');
+    final plan = (await repo(a).repeat('T3'))!;
+    expect(plan.isTokenTopup, isFalse);
+  });
+
+  test('faktur: tautan unduh dan kirim ke email', () async {
+    final a = FakeAdapter({
+      'POST /checkout/transaction/T1/invoice-link':
+          FakeReply(200, fixture('checkout_invoice_link.json')),
+      'POST /checkout/transaction/T2/invoice-link':
+          FakeReply(400, fixture('checkout_invoice_link_refused.json')),
+      'POST /checkout/transaction/T1/invoice-email':
+          FakeReply(200, fixture('checkout_invoice_email.json')),
+      'POST /checkout/transaction/T2/invoice-email':
+          const FakeReply(500, {'success': false}),
+    });
+    final link = await repo(a).invoiceLink('T1');
+    expect(
+        link,
+        startsWith(
+            'http://localhost:8090/api/v1/checkout/invoice/download?token='));
+    expect(await repo(a).invoiceLink('T2'), isNull);
+    expect(await repo(a).emailInvoice('T1'), startsWith('qa-e2e-invoice-'));
+    expect(await repo(a).emailInvoice('T2'), isNull);
+  });
+
+  test('Hubungi Bantuan: WhatsApp REXTRA dengan ID transaksi', () {
+    final uri = supportWhatsApp(transactionId: 'TRX-1');
+    expect(uri.host, 'wa.me');
+    expect(uri.path, '/628133887458');
+    expect(uri.queryParameters['text'], contains('TRX-1'));
   });
 }

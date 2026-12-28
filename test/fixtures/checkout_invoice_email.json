@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "message": "invoice sent",
+  "data": {
+    "email": "qa-e2e-invoice-1798472796@example.com"
+  }
+}

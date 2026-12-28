@@ -3,8 +3,8 @@
   "message": "transactions retrieved",
   "data": [
     {
-      "id": "5f3e575e-8a80-45a7-88e7-906bba400551",
-      "transaction_id": "TRX-20261228-3SJE",
+      "id": "4c4f1eda-523d-4a83-bd8d-9d614574924b",
+      "transaction_id": "TRX-20261228-Z8BB",
       "change_type": "TOKEN_TOPUP",
       "primary_status": "BERHASIL",
       "payment_status": "paid",
@@ -16,14 +16,14 @@
           "description": "25 token"
         }
       ],
-      "created_at": "2026-12-28T14:54:19Z",
-      "paid_at": "2026-12-28T14:54:25Z",
-      "expires_at": "2026-12-28T20:54:19Z",
+      "created_at": "2026-12-28T15:47:50Z",
+      "paid_at": "2026-12-28T15:47:56Z",
+      "expires_at": "2026-12-28T21:47:50Z",
       "token_amount": 25
     },
     {
-      "id": "2c8a4c7d-a0be-4f46-837a-cae59f867861",
-      "transaction_id": "TRX-20261228-56YL",
+      "id": "226e590b-4a19-44d2-8a05-4bb4493d3978",
+      "transaction_id": "TRX-20261228-CL4E",
       "change_type": "PEMBELIAN_BARU",
       "primary_status": "DIBATALKAN",
       "payment_status": "cancelled",
@@ -40,8 +40,8 @@
           "description": "10 token"
         }
       ],
-      "created_at": "2026-12-28T14:54:19Z",
-      "expires_at": "2026-12-28T20:54:19Z",
+      "created_at": "2026-12-28T15:47:50Z",
+      "expires_at": "2026-12-28T21:47:50Z",
       "token_amount": 10
     }
   ],
