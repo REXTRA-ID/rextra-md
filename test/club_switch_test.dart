@@ -108,8 +108,8 @@ void main() {
       final adapter = FakeAdapter(_replies());
       final repo = CheckoutRepository(dio: fakeDio(adapter));
       final q = await repo.calculate(planId: 'p', durationId: 'd');
-      expect(q, isA<SwitchQuoted>());
-      final quote = (q as SwitchQuoted);
+      expect(q, isA<CheckoutQuoted>());
+      final quote = (q as CheckoutQuoted);
       expect(quote.credit, 299999);
       expect(quote.remainingDays, 364);
       expect(quote.price, 480000);
@@ -124,15 +124,15 @@ void main() {
             FakeReply(400, fixture('club_calculate_refused.json')),
       })));
       final q = await repo.calculate(planId: 'p', durationId: 'd');
-      expect(q, isA<SwitchRefused>());
-      expect((q as SwitchRefused).message,
+      expect(q, isA<CheckoutRefused>());
+      expect((q as CheckoutRefused).message,
           startsWith('sisa nilai paketmu sudah melebihi harga paket ini'));
     });
 
     test('hitung pindah paket gagal dimuat', () async {
       final repo = CheckoutRepository(dio: fakeDio(FakeAdapter({})));
       expect(await repo.calculate(planId: 'p', durationId: 'd'),
-          isA<SwitchUnavailable>());
+          isA<CheckoutQuoteUnavailable>());
     });
 
     test('tagihan QRIS membawa isi kode QR', () async {

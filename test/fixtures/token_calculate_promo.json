@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "message": "token top-up calculated",
+  "data": {
+    "token_amount": 30,
+    "token_price": 27000,
+    "discount_amount": 5000,
+    "admin_fee": 3500,
+    "total_amount": 25500,
+    "promo_applied": true,
+    "promo_code": "QAE2ETOK32349"
+  }
+}

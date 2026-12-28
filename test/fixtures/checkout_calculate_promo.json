@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "message": "price calculated",
+  "data": {
+    "membership_price": 30000,
+    "token_price": 9500,
+    "subtotal_amount": 39500,
+    "discount_amount": 3000,
+    "duration_credit": 0,
+    "total_amount": 36500,
+    "promo_applied": true,
+    "promo_code": "QAE2ECLUB32349",
+    "remaining_days": 0,
+    "credit_available": 0
+  }
+}

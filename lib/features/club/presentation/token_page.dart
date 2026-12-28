@@ -8,6 +8,7 @@ import '../../../core/utils/rupiah.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/checkout_repository.dart';
 import 'payment_method_widgets.dart';
+import 'promo_page.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -25,6 +26,12 @@ class _TokenPageState extends ConsumerState<TokenPage>
   TokenBundle? _bundle;
   final _custom = TextEditingController();
   bool _paying = false;
+
+  /// Kode promo yang dipilih; server yang memutuskan berlaku atau tidak.
+  String? _promo;
+
+  /// Harga terakhir dari server, ditampilkan selama harga baru dihitung.
+  TokenQuote? _last;
 
   @override
   void dispose() {
@@ -58,18 +65,20 @@ class _TokenPageState extends ConsumerState<TokenPage>
     setState(() => _bundle = b);
   }
 
-  Future<void> _pay(TokenOptions o) async {
+  Future<void> _pay(TokenOptions o, TokenQuote? q) async {
     final c = channel;
     final pick = _choice(o);
     if (c == null || pick == null) return;
     final number = checkPhone();
     if (!number.ok) return;
     setState(() => _paying = true);
+    final promo = q?.promoCode ?? '';
     final result = await ref.read(checkoutRepositoryProvider).topup(
           bundleId: _bundle?.id,
           tokens: _bundle == null ? pick.$1 : null,
           method: c.code,
           phone: number.phone,
+          promoCode: promo.isEmpty ? null : promo,
         );
     if (!mounted) return;
     setState(() => _paying = false);
@@ -108,10 +117,25 @@ class _TokenPageState extends ConsumerState<TokenPage>
   Widget _body(TokenOptions o) {
     final pick = _choice(o);
     final c = channel;
-    final total = pick?.$2 ?? 0;
+    // Dengan kode promo, harga dihitung server; tanpa itu cukup dari tier.
+    final promo = _promo;
+    final bundleId = _bundle?.id;
+    final tokens = _bundle == null ? pick?.$1 : null;
+    TokenQuote? q;
+    var busy = false;
+    if (pick != null && promo != null) {
+      final async = ref.watch(tokenQuoteProvider((bundleId, tokens, promo)));
+      q = async.valueOrNull;
+      if (q != null) _last = q;
+      busy = async.isLoading;
+      if (busy) q = _last;
+    }
+    final discount = busy ? 0 : q?.discount ?? 0;
+    final total = (pick?.$2 ?? 0) - discount;
     final fee = adminFeeFor(ref, c);
-    final usable = pick != null && c != null && c.allows(total + fee);
+    final usable = pick != null && c != null && c.allows(total + fee) && !busy;
     final n = _customTokens;
+    final query = PromoQuery(bundleId: bundleId, tokens: tokens);
     return Column(
       children: [
         Expanded(
@@ -165,6 +189,21 @@ class _TokenPageState extends ConsumerState<TokenPage>
                 phoneError: phoneError,
                 onPhoneChanged: onPhoneChanged,
               ),
+              if (pick != null) ...[
+                const SizedBox(height: 22),
+                PromoRow(
+                  query: query,
+                  code: promo,
+                  discount: discount,
+                  error: busy ? '' : q?.promoError ?? '',
+                  onPick: () async {
+                    final code = await openPromoPage(context,
+                        query: query, selected: promo);
+                    if (code != null && mounted) setState(() => _promo = code);
+                  },
+                  onRemove: () => setState(() => _promo = null),
+                ),
+              ],
               const SizedBox(height: 22),
               _heading('Riwayat token'),
               const SizedBox(height: 10),
@@ -175,11 +214,15 @@ class _TokenPageState extends ConsumerState<TokenPage>
         PaymentTotalBar(
           lines: [
             if (pick != null) ('${thousands(pick.$1)} token', rupiah(pick.$2)),
+            if (discount > 0)
+              ('Diskon (${q!.promoCode})', '−${rupiah(discount)}'),
           ],
           total: total,
           fee: pick == null ? 0 : fee,
+          saving: discount,
+          busy: busy,
           paying: _paying,
-          onPay: usable && !_paying ? () => _pay(o) : null,
+          onPay: usable && !_paying ? () => _pay(o, q) : null,
         ),
       ],
     );

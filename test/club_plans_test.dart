@@ -132,7 +132,8 @@ void main() {
       expect(find.text('Setara Rp15.000/bulan'), findsOneWidget);
       expect(find.text('Hemat 50%'), findsOneWidget);
       expect(find.text('36 token AI sekaligus di awal'), findsOneWidget);
-      expect(find.textContaining('diberikan sekaligus di awal'), findsOneWidget);
+      expect(
+          find.textContaining('diberikan sekaligus di awal'), findsOneWidget);
     });
 
     testWidgets('memilih Plus tahunan membuka checkout paket itu',
@@ -315,10 +316,22 @@ void main() {
           FakeReply(200, cancelled);
       await tester.tap(find.text('Batalkan pembayaran'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ya, batalkan'));
+      // Tahap 1: konfirmasi; "Lanjutkan pembayaran" menutup tanpa batal.
+      expect(find.text('Batalkan transaksi?'), findsOneWidget);
+      await tester.tap(find.text('Pilih alasan pembatalan'));
       await tester.pumpAndSettle();
-      expect(adapter.requests.any((r) => r.path == '/checkout/cancel/$id'),
-          isTrue);
+      // Tahap 2: tombol aktif setelah alasan dipilih.
+      final confirm =
+          find.widgetWithText(FilledButton, 'Konfirmasi pembatalan');
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      await tester.tap(find.text('Budget tidak mencukupi'));
+      await tester.pumpAndSettle();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      final i =
+          adapter.requests.indexWhere((r) => r.path == '/checkout/cancel/$id');
+      expect(adapter.bodies[i], {'cancel_reason': 'BUDGET'});
+      expect(find.text('Transaksi berhasil dibatalkan.'), findsOneWidget);
       expect(find.text('Pembayaran dibatalkan'), findsOneWidget);
       expect(find.text('Pilih paket lagi'), findsOneWidget);
     });

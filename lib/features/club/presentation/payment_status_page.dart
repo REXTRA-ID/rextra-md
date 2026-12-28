@@ -11,7 +11,9 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../jejakstudi/domain/education_models.dart';
 import '../data/checkout_repository.dart';
 import '../data/club_repository.dart';
+import 'cancel_payment_sheet.dart';
 import 'membership_status_page.dart';
+import 'payment_method_widgets.dart' show dangerRed;
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -57,33 +59,18 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
   }
 
   Future<void> _cancel() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Batalkan pembayaran?'),
-        content: const Text(
-            'Tagihan ini tidak bisa dibayar lagi setelah dibatalkan.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Tidak')),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Ya, batalkan')),
-        ],
-      ),
-    );
-    if (yes != true || !mounted) return;
+    final repo = ref.read(checkoutRepositoryProvider);
     setState(() => _cancelling = true);
-    final ok =
-        await ref.read(checkoutRepositoryProvider).cancel(widget.transactionId);
+    final done = await showCancelPaymentSheet(context,
+        cancel: (reason, note) =>
+            repo.cancel(widget.transactionId, reason: reason, note: note));
     if (!mounted) return;
     setState(() => _cancelling = false);
-    if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Pembayaran gagal dibatalkan. Coba lagi.')));
+    if (done) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Transaksi berhasil dibatalkan.')));
+      _recheck();
     }
-    _recheck();
   }
 
   @override
@@ -190,7 +177,7 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
             TextButton(
               onPressed: _cancelling ? null : _cancel,
               style: TextButton.styleFrom(
-                  foregroundColor: AuthColors.error,
+                  foregroundColor: dangerRed,
                   minimumSize: const Size.fromHeight(44)),
               child: const Text('Batalkan pembayaran'),
             ),
@@ -271,7 +258,10 @@ class _Header extends StatelessWidget {
           Icons.cancel_rounded,
           AuthColors.body,
           'Pembayaran dibatalkan',
-          'Tagihan ini sudah tidak berlaku.'
+          payment.cancelReasonText.isEmpty
+              ? 'Tagihan ini sudah tidak berlaku.'
+              : 'Tagihan ini sudah tidak berlaku.\n'
+                  'Alasan pembatalan: ${payment.cancelReasonText}'
         ),
       PaymentState.expired => (
           Icons.timer_off_rounded,

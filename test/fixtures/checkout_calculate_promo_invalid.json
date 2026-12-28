@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "message": "price calculated",
+  "data": {
+    "membership_price": 30000,
+    "token_price": 9500,
+    "subtotal_amount": 39500,
+    "discount_amount": 0,
+    "duration_credit": 0,
+    "total_amount": 39500,
+    "promo_applied": false,
+    "promo_err_msg": "Minimal pembelian Rp20.000.",
+    "remaining_days": 0,
+    "credit_available": 0
+  }
+}

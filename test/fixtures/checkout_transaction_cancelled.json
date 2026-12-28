@@ -1,0 +1,49 @@
+{
+  "success": true,
+  "message": "transaction retrieved",
+  "data": {
+    "id": "7ca87f31-149a-4dca-ab67-ee6e17e0e7ed",
+    "transaction_id": "TRX-20261228-FO1E",
+    "change_type": "PEMBELIAN_BARU",
+    "to_plan": "Basic",
+    "to_duration_months": 1,
+    "primary_status": "DIBATALKAN",
+    "payment_status": "cancelled",
+    "payment_method": "QRIS",
+    "qr_string": "some-random-qr-string",
+    "subtotal_amount": 39500,
+    "discount_amount": 3000,
+    "duration_credit": 0,
+    "admin_fee": 3500,
+    "total_amount": 40000,
+    "promo_code": "QAE2ECLUB32349",
+    "items": [
+      {
+        "type": "membership",
+        "name": "REXTRA Club Basic",
+        "description": "Durasi 1 bulan",
+        "price": 30000,
+        "quantity": 1,
+        "subtotal": 30000
+      },
+      {
+        "type": "token_addon",
+        "name": "Top up REXTRA Token",
+        "description": "10 token",
+        "price": 9500,
+        "quantity": 1,
+        "subtotal": 9500,
+        "token_amount": 10,
+        "bundle_package_id": "dddebcb6-7cfa-4dc1-b0c8-0be4af9bed6e"
+      }
+    ],
+    "token_amount": 10,
+    "cancel_reason": "OTHER",
+    "cancel_note": "Saya akan membayar nanti.",
+    "created_at": "2026-12-28T04:32:30Z",
+    "expires_at": "2026-12-28T10:32:30Z",
+    "canceled_at": "2026-12-28T04:32:31Z",
+    "is_cancellable": false,
+    "is_repeatable": true
+  }
+}

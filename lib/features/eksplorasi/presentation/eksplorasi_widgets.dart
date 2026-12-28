@@ -5,6 +5,8 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/exploration_repository.dart';
 
+export '../../../core/widgets/option_chip.dart';
+
 /// Hari ini, bisa diganti di test.
 final explorationTodayProvider = Provider<DateTime>((_) => DateTime.now());
 
@@ -81,33 +83,4 @@ String? dateRange(DateTime? start, DateTime? end) {
   return start != null
       ? 'Mulai ${formatDateId(start)}'
       : 'Sampai ${formatDateId(end!)}';
-}
-
-/// Chip pilihan tunggal (filter daftar, hasil tahap) yang bisa turun baris.
-class OptionChip extends StatelessWidget {
-  const OptionChip(
-      {super.key,
-      required this.label,
-      required this.selected,
-      required this.onSelected});
-  final String label;
-  final bool selected;
-  final VoidCallback? onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: onSelected == null ? null : (_) => onSelected!(),
-      labelStyle: poppins.copyWith(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: selected ? AuthColors.blue : AuthColors.body),
-      selectedColor: const Color(0xFFE8F0FF),
-      backgroundColor: Colors.white,
-      side: BorderSide(color: selected ? AuthColors.blue : AuthColors.line),
-      showCheckmark: false,
-    );
-  }
 }

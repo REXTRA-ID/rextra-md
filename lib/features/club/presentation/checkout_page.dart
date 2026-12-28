@@ -9,6 +9,7 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/checkout_repository.dart';
 import 'membership_widgets.dart';
 import 'payment_method_widgets.dart';
+import 'promo_page.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -29,22 +30,51 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage>
     with PaymentMethodState<CheckoutPage> {
   bool _paying = false;
 
-  Future<void> _pay(ClubPlan plan, PlanPrice price) async {
+  /// Paket token yang ikut dibeli; null = tanpa top up token.
+  TokenBundle? _bundle;
+
+  /// Kode promo yang dipilih; server yang memutuskan berlaku atau tidak.
+  String? _promo;
+
+  /// Rincian terakhir, ditampilkan selama rincian baru dihitung.
+  CheckoutQuoted? _last;
+
+  Future<void> _pay(ClubPlan plan, PlanPrice price, CheckoutQuoted? q) async {
     final c = channel;
     if (c == null) return;
     final number = checkPhone();
     if (!number.ok) return;
     setState(() => _paying = true);
+    final promo = q?.promoCode ?? '';
     final result = await ref.read(checkoutRepositoryProvider).initiate(
           planId: plan.id,
           durationId: price.id,
           changeType: plan.changeType,
           method: c.code,
           phone: number.phone,
+          bundleId: _bundle?.id,
+          promoCode: promo.isEmpty ? null : promo,
         );
     if (!mounted) return;
     setState(() => _paying = false);
     await openCheckoutResult(context, result, purchase: 'paket lain');
+  }
+
+  Future<void> _pickBundle() async {
+    final picked = await showModalBottomSheet<(TokenBundle?,)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _BundleSheet(selected: _bundle),
+    );
+    if (picked != null && mounted) setState(() => _bundle = picked.$1);
+  }
+
+  Future<void> _pickPromo(PromoQuery query) async {
+    final code = await openPromoPage(context, query: query, selected: _promo);
+    if (code != null && mounted) setState(() => _promo = code);
   }
 
   @override
@@ -66,24 +96,30 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage>
                     action: 'Pilih paket',
                     onAction: () => context.go('/club/plans'));
               }
-              if (!plan.isSwitch) {
-                return _body(plan, price, null, _current(c));
+              // Harga dasar tanpa token, promo, atau pindah paket cukup dari
+              // katalog; selebihnya dihitung server.
+              if (!plan.isSwitch && _bundle == null && _promo == null) {
+                return _body(plan, price, null, _current(c), busy: false);
               }
-              final quote = ref.watch(switchQuoteProvider((plan.id, price.id)));
+              final key = (plan.id, price.id, _bundle?.id, _promo);
+              final quote = ref.watch(checkoutQuoteProvider(key));
               return switch (quote) {
-                AsyncData(value: final SwitchQuoted q) =>
-                  _body(plan, price, q, _current(c)),
-                AsyncData(value: SwitchRefused(:final message)) => _Message(
+                AsyncData(value: final CheckoutQuoted q) => () {
+                    _last = q;
+                    return _body(plan, price, q, _current(c), busy: false);
+                  }(),
+                AsyncData(value: CheckoutRefused(:final message)) => _Message(
                     text: _sentence(message),
                     action: 'Lihat paket lain',
                     onAction: () => context.go('/club/plans')),
+                AsyncLoading() when _last != null =>
+                  _body(plan, price, _last, _current(c), busy: true),
                 AsyncLoading() =>
                   const Center(child: CircularProgressIndicator()),
                 _ => _Message(
                     text: 'Rincian harga gagal dimuat.',
                     action: 'Coba lagi',
-                    onAction: () => ref
-                        .invalidate(switchQuoteProvider((plan.id, price.id)))),
+                    onAction: () => ref.invalidate(checkoutQuoteProvider(key))),
               };
             }(),
           AsyncLoading() => const Center(child: CircularProgressIndicator()),
@@ -109,12 +145,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage>
       : '${s[0].toUpperCase()}${s.substring(1)}${s.endsWith('.') ? '' : '.'}';
 
   Widget _body(
-      ClubPlan plan, PlanPrice price, SwitchQuoted? quote, String? current) {
-    final total = quote?.total ?? price.finalPrice;
+      ClubPlan plan, PlanPrice price, CheckoutQuoted? q, String? current,
+      {required bool busy}) {
+    final bundle = _bundle;
+    final total = q?.total ?? price.finalPrice;
     final c = channel;
     final fee = adminFeeFor(ref, c);
     final usable = c != null && c.allows(total + fee);
-    final credit = quote?.credit ?? 0;
+    final discount = q?.discount ?? 0;
+    final credit = q?.credit ?? 0;
+    final query =
+        PromoQuery(planId: plan.id, durationId: price.id, bundleId: bundle?.id);
     return Column(
       children: [
         Expanded(
@@ -122,6 +163,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage>
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               _Summary(plan: plan, price: price, current: current),
+              const SizedBox(height: 22),
+              _TokenAddOn(bundle: bundle, onTap: _pickBundle),
               const SizedBox(height: 22),
               PaymentMethodPicker(
                 total: total,
@@ -131,24 +174,189 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage>
                 phoneError: phoneError,
                 onPhoneChanged: onPhoneChanged,
               ),
+              const SizedBox(height: 22),
+              PromoRow(
+                query: query,
+                code: _promo,
+                discount: discount,
+                error: busy ? '' : q?.promoError ?? '',
+                onPick: () => _pickPromo(query),
+                onRemove: () => setState(() => _promo = null),
+              ),
             ],
           ),
         ),
         PaymentTotalBar(
           lines: [
-            ('Harga paket', rupiah(quote?.price ?? price.finalPrice)),
+            ('Harga paket', rupiah(q?.price ?? price.finalPrice)),
+            if (bundle != null)
+              (
+                'Top up ${thousands(bundle.tokens)} token',
+                rupiah(q?.tokenPrice ?? bundle.price)
+              ),
+            if (discount > 0)
+              ('Diskon (${q!.promoCode})', '−${rupiah(discount)}'),
             if (credit > 0)
               (
-                'Kredit sisa paket (${quote?.remainingDays ?? 0} hari)',
+                'Kredit sisa paket (${q?.remainingDays ?? 0} hari)',
                 '−${rupiah(credit)}'
               ),
           ],
           total: total,
           fee: fee,
+          saving: discount + credit,
+          busy: busy,
           paying: _paying,
-          onPay: usable && !_paying ? () => _pay(plan, price) : null,
+          onPay: usable && !_paying ? () => _pay(plan, price, q) : null,
         ),
       ],
+    );
+  }
+}
+
+/// "Top up Token" di checkout: tambah token di luar alokasi paket.
+class _TokenAddOn extends StatelessWidget {
+  const _TokenAddOn({required this.bundle, required this.onTap});
+  final TokenBundle? bundle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = bundle;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Top up Token',
+            style: _text.copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 2),
+        Text('Tambahkan token di luar alokasi plan (opsional).',
+            style: _text.copyWith(fontSize: 13, color: AuthColors.body)),
+        const SizedBox(height: 10),
+        Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+                color: b == null ? AuthColors.line : AuthColors.blue),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const TokenIcon(size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                        b == null
+                            ? 'Tanpa top up token'
+                            : '${b.name} — ${thousands(b.tokens)} token',
+                        style: _text.copyWith(
+                            fontSize: 14, fontWeight: FontWeight.w600)),
+                  ),
+                  if (b != null)
+                    Text(rupiah(b.price),
+                        style: _text.copyWith(
+                            fontSize: 13, color: AuthColors.body)),
+                  const Icon(Icons.chevron_right,
+                      size: 22, color: AuthColors.body),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pilih paket token untuk ikut dibeli. Mengembalikan (paket,) — (null,)
+/// berarti tanpa top up token.
+class _BundleSheet extends ConsumerWidget {
+  const _BundleSheet({required this.selected});
+  final TokenBundle? selected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final options = ref.watch(tokenOptionsProvider);
+    void pick(TokenBundle? b) => Navigator.of(context).pop((b,));
+    Widget tile(TokenBundle? b) {
+      final on = b?.id == selected?.id;
+      return ListTile(
+        onTap: () => pick(b),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        leading: Icon(
+            on ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+            color: on ? AuthColors.blue : AuthColors.body),
+        title: Text(
+            b == null
+                ? 'Tanpa top up token'
+                : '${b.name} — ${thousands(b.tokens)} token',
+            style: _text.copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+        subtitle: b == null
+            ? null
+            : Text('${rupiah(b.pricePerToken)} / token',
+                style: _text.copyWith(fontSize: 12, color: AuthColors.body)),
+        trailing: b == null
+            ? null
+            : Text(rupiah(b.price),
+                style:
+                    _text.copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Pilih Paket Top up Token',
+                      style: _text.copyWith(
+                          fontSize: 18, fontWeight: FontWeight.w700)),
+                ),
+                IconButton(
+                  tooltip: 'Tutup',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            Flexible(
+              child: switch (options) {
+                AsyncData(value: final TokenOptions o) => ListView(
+                    shrinkWrap: true,
+                    children: [
+                      tile(null),
+                      for (final b in o.bundles) tile(b),
+                    ],
+                  ),
+                AsyncLoading() => const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                _ => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Paket token gagal dimuat.',
+                          style: _text.copyWith(fontSize: 14)),
+                      TextButton(
+                          onPressed: () => ref.invalidate(tokenOptionsProvider),
+                          child: const Text('Coba lagi')),
+                    ],
+                  ),
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

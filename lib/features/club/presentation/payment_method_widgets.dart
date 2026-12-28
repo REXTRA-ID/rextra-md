@@ -212,6 +212,30 @@ class _Channels extends StatelessWidget {
 }
 
 /// Rincian harga, total, dan tombol Bayar di bawah layar.
+/// Tombol utama halaman Club: biru, dan abu-abu yang tetap terbaca saat
+/// nonaktif. [color] untuk aksi lain, mis. merah untuk membatalkan.
+ButtonStyle clubButtonStyle(
+        {Color color = AuthColors.blue, double height = 50}) =>
+    FilledButton.styleFrom(
+      backgroundColor: color,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: const Color(0xFFE4E7EE),
+      disabledForegroundColor: AuthColors.body,
+      minimumSize: Size.fromHeight(height),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: height < 44 ? 13 : 15,
+          fontWeight: FontWeight.w600),
+    );
+
+const _saveGreen = Color(0xFF17803D);
+
+/// Merah aksi membatalkan; lebih gelap dari AuthColors.error agar teks
+/// putih di atasnya tetap terbaca (kontras di atas 4,5:1).
+const dangerRed = Color(0xFFC62828);
+
 class PaymentTotalBar extends StatelessWidget {
   const PaymentTotalBar(
       {super.key,
@@ -219,10 +243,19 @@ class PaymentTotalBar extends StatelessWidget {
       required this.total,
       required this.fee,
       required this.paying,
-      required this.onPay});
+      required this.onPay,
+      this.saving = 0,
+      this.busy = false});
 
   /// Baris rincian sebelum biaya admin, mis. ('Harga paket', 'Rp30.000').
+  /// Nilai yang diawali "−" adalah potongan dan ditulis hijau.
   final List<(String, String)> lines;
+
+  /// Potongan promo dan kredit; bila ada, tampil "Kamu hemat ...".
+  final int saving;
+
+  /// Total sedang dihitung ulang: nominal belum pasti.
+  final bool busy;
 
   /// Total sebelum biaya admin.
   final int total;
@@ -248,7 +281,8 @@ class PaymentTotalBar extends StatelessWidget {
               Text(value,
                   style: _text.copyWith(
                       fontSize: bold ? 16 : 13,
-                      fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
+                      fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                      color: value.startsWith('−') ? _saveGreen : null)),
             ],
           ),
         );
@@ -262,25 +296,30 @@ class PaymentTotalBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (saving > 0 && !busy)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE9F7EE),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text('Kamu hemat ${rupiah(saving)} di transaksi ini',
+                  style: _text.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _saveGreen)),
+            ),
           for (final (label, value) in lines) row(label, value),
           if (fee > 0) row('Biaya admin', rupiah(fee)),
-          row('Total', rupiah(total + fee), bold: true),
+          busy
+              ? row('Total', 'Menghitung…', bold: true)
+              : row('Total', rupiah(total + fee), bold: true),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: onPay,
-            style: FilledButton.styleFrom(
-              backgroundColor: AuthColors.blue,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: const Color(0xFFE4E7EE),
-              disabledForegroundColor: AuthColors.body,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              textStyle: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600),
-            ),
+            onPressed: busy ? null : onPay,
+            style: clubButtonStyle(),
             child: paying
                 ? const SizedBox(
                     width: 22,
