@@ -258,6 +258,7 @@ class _ActivityTable extends StatelessWidget {
                       onPressed: () => onDetail(a),
                       style: FilledButton.styleFrom(
                         backgroundColor: AuthColors.blue,
+                        foregroundColor: Colors.white,
                         minimumSize: const Size(0, 36),
                         padding: EdgeInsets.zero,
                         shape: RoundedRectangleBorder(

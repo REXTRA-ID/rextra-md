@@ -80,6 +80,10 @@ void main() {
           findsOneWidget);
       expect(find.byKey(const Key('intro-step')), findsNWidgets(4));
       expect(find.text('Lewati'), findsOneWidget);
+      // White label on the blue button; the app theme would make it blue.
+      final cta = tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Lanjutkan'));
+      expect(cta.style?.foregroundColor?.resolve({}), Colors.white);
       await _tap(tester, 'Lanjutkan');
       expect(
           find.text('REXTRA CLUB hadir dengan tiga pilihan paket membership'),

@@ -188,6 +188,7 @@ class _ClubIntroPageState extends State<ClubIntroPage> {
                         onPressed: last ? widget.onDone : () => _go(_index + 1),
                         style: FilledButton.styleFrom(
                           backgroundColor: AuthColors.blue,
+                          foregroundColor: Colors.white,
                           minimumSize: const Size(0, 48),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),

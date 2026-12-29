@@ -109,6 +109,11 @@ void main() {
     expect(find.text('Nama Kegiatan'), findsOneWidget);
     expect(find.text('HMSI ITS 2024'), findsOneWidget);
     expect(find.text('Organisasi Intra Kampus'), findsOneWidget);
+    // The app theme gives FilledButton blue text; on this blue button the
+    // label must be set to white or it disappears.
+    final detail = tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Detail'));
+    expect(detail.style?.foregroundColor?.resolve({}), Colors.white);
   });
 
   testWidgets('tambah semester mengirim semester + status lalu membuka detail',
