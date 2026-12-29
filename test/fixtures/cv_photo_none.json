@@ -1,0 +1,12 @@
+{
+  "data": {
+    "has_photo": false,
+    "checks": {
+      "formal": false,
+      "plain_background": false,
+      "not_selfie": false
+    }
+  },
+  "message": "ok",
+  "success": true
+}

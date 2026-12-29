@@ -39,6 +39,12 @@ class FakeAdapter implements HttpClientAdapter {
         },
       );
     }
+    if (reply.body is Uint8List) {
+      return ResponseBody.fromBytes(reply.body as Uint8List, reply.status,
+          headers: {
+            Headers.contentTypeHeader: ['image/jpeg'],
+          });
+    }
     final text =
         reply.body is String ? reply.body as String : jsonEncode(reply.body);
     return ResponseBody.fromString(
@@ -57,6 +63,10 @@ class FakeAdapter implements HttpClientAdapter {
 /// Reads test/fixtures/<name> (real responses captured from the backend).
 Object? fixture(String name) =>
     jsonDecode(File('test/fixtures/$name').readAsStringSync());
+
+/// Reads binary test/fixtures/<name>, e.g. a photo.
+Uint8List fixtureBytes(String name) =>
+    File('test/fixtures/$name').readAsBytesSync();
 
 Dio fakeDio(FakeAdapter adapter) => Dio(
       BaseOptions(baseUrl: 'http://test/api/v1', validateStatus: (_) => true),

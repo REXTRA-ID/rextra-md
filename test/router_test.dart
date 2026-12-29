@@ -25,6 +25,7 @@ void main() {
       '/profil/tautan',
       '/cv',
       '/cv/buat',
+      '/cv/foto',
       '/cv/:id',
     ]) {
       expect(paths, contains(p));

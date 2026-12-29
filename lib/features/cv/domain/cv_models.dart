@@ -256,11 +256,20 @@ class CvLayout {
       );
 }
 
+/// Varian unduhan dari draf yang sama (spec 5.1).
+const cvVariantAts = 'ats';
+const cvVariantProfessional = 'professional';
+
 class CvDocument {
   final String id, title, language, targetPosition;
   final DateTime? updatedAt;
   final CvContent content;
+
+  /// Tata letak CV ATS.
   final CvLayout layout;
+
+  /// Tata letak CV Profesional; sama dengan [layout] bila server lama.
+  final CvLayout layoutProfessional;
   const CvDocument({
     required this.id,
     required this.title,
@@ -268,8 +277,12 @@ class CvDocument {
     required this.targetPosition,
     required this.content,
     this.layout = const CvLayout(),
+    this.layoutProfessional = const CvLayout(),
     this.updatedAt,
   });
+
+  CvLayout layoutFor(String variant) =>
+      variant == cvVariantProfessional ? layoutProfessional : layout;
   factory CvDocument.fromJson(Map j) => CvDocument(
         id: _s(j['id']),
         title: _s(j['title']),
@@ -278,6 +291,41 @@ class CvDocument {
         updatedAt: DateTime.tryParse(_s(j['updated_at']))?.toLocal(),
         content: CvContent.fromJson(j['content'] is Map ? j['content'] : {}),
         layout: CvLayout.fromJson(j['layout'] is Map ? j['layout'] : {}),
+        layoutProfessional: CvLayout.fromJson(
+            _map(_map(j['layouts'])[cvVariantProfessional] ?? j['layout'])),
+      );
+}
+
+Map _map(Object? v) => v is Map ? v : const {};
+
+/// Daftar centang foto (spec 5.2): jawaban pengguna sendiri.
+class CvPhotoChecks {
+  final bool formal, plainBackground, notSelfie;
+  const CvPhotoChecks(
+      {this.formal = false,
+      this.plainBackground = false,
+      this.notSelfie = false});
+  bool get all => formal && plainBackground && notSelfie;
+  factory CvPhotoChecks.fromJson(Map j) => CvPhotoChecks(
+        formal: j['formal'] == true,
+        plainBackground: j['plain_background'] == true,
+        notSelfie: j['not_selfie'] == true,
+      );
+  Map<String, String> toFields() => {
+        'formal': '$formal',
+        'plain_background': '$plainBackground',
+        'not_selfie': '$notSelfie',
+      };
+}
+
+class CvPhotoInfo {
+  final bool hasPhoto;
+  final CvPhotoChecks checks;
+  const CvPhotoInfo(
+      {this.hasPhoto = false, this.checks = const CvPhotoChecks()});
+  factory CvPhotoInfo.fromJson(Map j) => CvPhotoInfo(
+        hasPhoto: j['has_photo'] == true,
+        checks: CvPhotoChecks.fromJson(_map(j['checks'])),
       );
 }
 

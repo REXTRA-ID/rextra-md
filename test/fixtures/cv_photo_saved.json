@@ -1,0 +1,15 @@
+{
+  "data": {
+    "has_photo": true,
+    "width": 600,
+    "height": 800,
+    "checks": {
+      "formal": true,
+      "plain_background": true,
+      "not_selfie": false
+    },
+    "updated_at": "2026-12-29T11:52:42.255899Z"
+  },
+  "message": "ok",
+  "success": true
+}

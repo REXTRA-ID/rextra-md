@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,6 +16,8 @@ class CvException implements Exception {
   const CvException(this.status, this.code, this.message, {this.balance = 0});
 
   bool get insufficientTokens => code == 'insufficient_tokens';
+
+  bool get photoRequired => code == 'photo_required';
 
   /// Permintaan mungkin sudah sampai ke server: coba lagi dengan
   /// request_id yang sama supaya token tidak terpotong dua kali.
@@ -94,11 +98,53 @@ class CvRepository {
         fallback: 'CV belum bisa dihapus.');
   }
 
-  /// Tautan unduh PDF yang berlaku sebentar.
-  Future<String> pdfLink(String id) async {
-    final body = await _send(() => _dio.post('$_base/$id/pdf-link'),
+  /// Tautan unduh PDF yang berlaku sebentar, untuk satu varian.
+  Future<String> pdfLink(String id, {String variant = cvVariantAts}) async {
+    final body = await _send(
+        () => _dio.post('$_base/$id/pdf-link', data: {'variant': variant}),
         fallback: 'PDF belum bisa dibuat. Coba lagi.');
     return '${(body['data'] as Map)['url']}';
+  }
+
+  static const _photo = '/cv-photo';
+
+  Future<CvPhotoInfo> photoInfo() async {
+    final body = await _send(() => _dio.get(_photo),
+        fallback: 'Foto belum bisa dimuat.');
+    return CvPhotoInfo.fromJson(body['data'] is Map ? body['data'] : {});
+  }
+
+  /// JPEG foto yang tersimpan, atau null bila belum ada.
+  Future<Uint8List?> photoBytes() async {
+    final Response res;
+    try {
+      res = await _dio.get('$_photo/image',
+          options: Options(responseType: ResponseType.bytes));
+    } on DioException {
+      throw const CvException(0, 'connection', 'Koneksi terputus. Coba lagi.');
+    }
+    if (res.statusCode == 404) return null;
+    if ((res.statusCode ?? 0) >= 400 || res.data is! List<int>) {
+      throw const CvException(500, 'server_error', 'Foto belum bisa dimuat.');
+    }
+    return Uint8List.fromList(res.data as List<int>);
+  }
+
+  /// Mengunggah foto yang sudah dipotong (PNG 600×800) dan daftar centangnya.
+  Future<CvPhotoInfo> uploadPhoto(Uint8List png, CvPhotoChecks checks) async {
+    final form = FormData.fromMap({
+      ...checks.toFields(),
+      'photo': MultipartFile.fromBytes(png,
+          filename: 'foto.png', contentType: DioMediaType('image', 'png')),
+    });
+    final body = await _send(() => _dio.put(_photo, data: form),
+        fallback: 'Foto belum bisa disimpan. Coba lagi.');
+    return CvPhotoInfo.fromJson(body['data'] is Map ? body['data'] : {});
+  }
+
+  Future<void> deletePhoto() async {
+    await _send(() => _dio.delete(_photo),
+        fallback: 'Foto belum bisa dihapus.');
   }
 }
 

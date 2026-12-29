@@ -1,0 +1,7 @@
+{
+  "data": null,
+  "error": "photo_required",
+  "error_code": "E409",
+  "message": "Tambahkan foto dulu untuk CV Profesional.",
+  "success": false
+}

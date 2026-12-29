@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/external_link.dart';
 import '../../../core/utils/nav_utils.dart';
@@ -28,6 +29,9 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
   bool _saving = false;
   bool _downloading = false;
 
+  /// null = belum diketahui (gagal dimuat); server tetap memeriksa.
+  CvPhotoInfo? _photo;
+
   final _title = TextEditingController();
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -46,6 +50,16 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
       c.addListener(_markDirty);
     }
     _load();
+    _loadPhoto();
+  }
+
+  Future<void> _loadPhoto() async {
+    try {
+      final info = await ref.read(cvRepositoryProvider).photoInfo();
+      if (mounted) setState(() => _photo = info);
+    } on CvException {
+      if (mounted) setState(() => _photo = null);
+    }
   }
 
   @override
@@ -151,10 +165,26 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
   }
 
   Future<void> _download() async {
+    final variant = await _chooseVariant();
+    if (variant == null || !mounted) return;
+    if (variant == cvVariantProfessional &&
+        _photo?.hasPhoto == false &&
+        !await _addPhoto()) {
+      return;
+    }
     setState(() => _downloading = true);
     try {
       if (_dirty && !await _save(toast: false)) return;
-      final url = await ref.read(cvRepositoryProvider).pdfLink(widget.id);
+      final repo = ref.read(cvRepositoryProvider);
+      String url;
+      try {
+        url = await repo.pdfLink(widget.id, variant: variant);
+      } on CvException catch (e) {
+        if (!e.photoRequired) rethrow;
+        // The photo was removed elsewhere: ask for one, then try again.
+        if (!await _addPhoto()) return;
+        url = await repo.pdfLink(widget.id, variant: variant);
+      }
       final opened = await ref.read(openExternalProvider)(Uri.parse(url));
       if (!opened) _snack('PDF belum bisa dibuka. Coba lagi.');
     } on CvException catch (e) {
@@ -162,6 +192,77 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
     } finally {
       if (mounted) setState(() => _downloading = false);
     }
+  }
+
+  /// Membuka halaman foto. true bila foto tersimpan.
+  Future<bool> _addPhoto() async {
+    final saved = await context.push<bool>('/cv/foto');
+    if (!mounted) return false;
+    if (saved == true) {
+      setState(() => _photo = const CvPhotoInfo(hasPhoto: true));
+      return true;
+    }
+    _loadPhoto();
+    return false;
+  }
+
+  Future<String?> _chooseVariant() {
+    final doc = _doc!;
+    String pages(CvLayout l) => [
+          '${l.pages} halaman',
+          if (l.trimmed.isNotEmpty) '${l.trimmed.length} kegiatan tidak muat',
+        ].join(' · ');
+    final photo = switch (_photo?.hasPhoto) {
+      true => 'Memakai foto tersimpan',
+      false => 'Perlu foto: kamu diminta menambahkannya dulu',
+      null => null,
+    };
+    return showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Unduh sebagai',
+                  style: poppins.copyWith(
+                      fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text('Isinya sama. Mengganti varian dan mengunduh ulang gratis.',
+                  style: poppins.copyWith(
+                      fontSize: 13, height: 1.45, color: AuthColors.body)),
+              const SizedBox(height: 14),
+              _VariantOption(
+                key: const Key('cv-variant-ats'),
+                icon: Icons.description_outlined,
+                title: 'CV ATS',
+                message:
+                    'Pakai untuk melamar lewat portal atau situs lowongan.',
+                notes: [pages(doc.layoutFor(cvVariantAts))],
+                onTap: () => Navigator.pop(ctx, cvVariantAts),
+              ),
+              const SizedBox(height: 10),
+              _VariantOption(
+                key: const Key('cv-variant-professional'),
+                icon: Icons.portrait_outlined,
+                title: 'CV Profesional',
+                message:
+                    'Pakai jika lowongan meminta foto atau untuk dikirim langsung lewat email.',
+                notes: [
+                  pages(doc.layoutFor(cvVariantProfessional)),
+                  if (photo != null) photo,
+                ],
+                onTap: () => Navigator.pop(ctx, cvVariantProfessional),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _snack(String text) {
@@ -601,5 +702,65 @@ class _Notice extends StatelessWidget {
               child: Text(text,
                   style: poppins.copyWith(fontSize: 13, height: 1.5))),
         ]),
+      );
+}
+
+class _VariantOption extends StatelessWidget {
+  const _VariantOption({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.notes,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title, message;
+  final List<String> notes;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFFD5DAE1)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(icon, color: AuthColors.blue),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: poppins.copyWith(
+                            fontSize: 15, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(message,
+                        style: poppins.copyWith(
+                            fontSize: 13,
+                            height: 1.45,
+                            color: AuthColors.body)),
+                    for (final n in notes) ...[
+                      const SizedBox(height: 4),
+                      Text(n,
+                          style: poppins.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AuthColors.ink)),
+                    ],
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AuthColors.body),
+            ]),
+          ),
+        ),
       );
 }

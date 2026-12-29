@@ -1,0 +1,7 @@
+{
+  "data": null,
+  "error": "photo_ratio",
+  "error_code": "E422",
+  "message": "Foto harus dipotong dengan rasio 3:4.",
+  "success": false
+}

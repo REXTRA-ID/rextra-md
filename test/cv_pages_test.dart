@@ -140,6 +140,11 @@ List<Map> _posts(FakeAdapter a) => [
           a.bodies[i] as Map
     ];
 
+List<Object?> _linkBodies(FakeAdapter a) => [
+      for (var i = 0; i < a.requests.length; i++)
+        if (a.requests[i].path.endsWith('/pdf-link')) a.bodies[i]
+    ];
+
 Future<void> _tapText(WidgetTester tester, String text) async {
   await tester.ensureVisible(find.text(text).last);
   await tester.tap(find.text(text).last);
@@ -161,8 +166,22 @@ void main() {
       expect(find.textContaining('5 token per draf'), findsOneWidget);
       expect(find.text('Buat CV Baru'), findsOneWidget);
       expect(find.text('Data Analyst'), findsOneWidget);
-      expect(
-          find.textContaining('CV ATS · Indonesia · Diubah'), findsOneWidget);
+      expect(find.textContaining('ATS & Profesional · Indonesia · Diubah'),
+          findsOneWidget);
+    });
+
+    testWidgets('Achiever: buka pengaturan foto CV Profesional',
+        (tester) async {
+      await _pump(
+          tester,
+          {
+            'GET /cv-documents': FakeReply(200, fixture('cv_list.json')),
+            'GET /cv-photo': FakeReply(200, fixture('cv_photo_none.json')),
+          },
+          location: '/cv');
+      await tester.tap(find.byKey(const Key('cv-photo-entry')));
+      await tester.pumpAndSettle();
+      expect(find.text('Foto CV'), findsOneWidget);
     });
 
     testWidgets('riwayat kosong dan riwayat gagal dimuat', (tester) async {
@@ -301,6 +320,7 @@ void main() {
               FakeReply(200, fixture('cv_document_updated.json')),
           'POST /cv-documents/$_docId/pdf-link':
               FakeReply(200, fixture('cv_pdf_link.json')),
+          'GET /cv-photo': FakeReply(200, fixture('cv_photo_none.json')),
         };
 
     testWidgets('memuat draf: batas halaman, pertanyaan AI, poin',
@@ -338,13 +358,101 @@ void main() {
       expect(find.text('CV tersimpan'), findsOneWidget);
     });
 
-    testWidgets('unduh PDF membuka tautan bertanda tangan', (tester) async {
+    testWidgets('unduh PDF: pilih CV ATS, tautan varian ats dibuka',
+        (tester) async {
       final opened = _Opened();
-      await _pump(tester, editorReplies(),
+      final adapter = await _pump(tester, editorReplies(),
           location: '/cv/$_docId', opened: opened);
       await _tapText(tester, 'Unduh PDF');
+      expect(find.text('Pakai untuk melamar lewat portal atau situs lowongan.'),
+          findsOneWidget);
+      expect(
+          find.text(
+              'Pakai jika lowongan meminta foto atau untuk dikirim langsung lewat email.'),
+          findsOneWidget);
+      await tester.tap(find.byKey(const Key('cv-variant-ats')));
+      await tester.pumpAndSettle();
+      expect(_linkBodies(adapter), [
+        {'variant': 'ats'}
+      ]);
       expect(
           opened.uris.single.toString(), contains('/cv-documents/pdf?token='));
+    });
+
+    group('CV Profesional', () {
+      final layouts = fixture('cv_document_layouts.json') as Map;
+      final id = (layouts['data'] as Map)['id'] as String;
+      Map<String, FakeReply> replies(String photo) => {
+            'GET /cv-documents/$id': FakeReply(200, layouts),
+            'POST /cv-documents/$id/pdf-link':
+                FakeReply(200, fixture('cv_pdf_link_pro.json')),
+            'GET /cv-photo': FakeReply(200, fixture(photo)),
+          };
+
+      testWidgets('foto tersimpan: varian professional, halaman per varian',
+          (tester) async {
+        final opened = _Opened();
+        final adapter = await _pump(tester, replies('cv_photo_saved.json'),
+            location: '/cv/$id', opened: opened);
+        await _tapText(tester, 'Unduh PDF');
+        expect(find.byKey(const Key('cv-variant-ats')), findsOneWidget);
+        expect(find.text('2 halaman'), findsOneWidget);
+        expect(find.text('2 halaman · 1 kegiatan tidak muat'), findsOneWidget);
+        expect(find.text('Memakai foto tersimpan'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('cv-variant-professional')));
+        await tester.pumpAndSettle();
+        expect(_linkBodies(adapter), [
+          {'variant': 'professional'}
+        ]);
+        expect(opened.uris, hasLength(1));
+      });
+
+      testWidgets('belum ada foto: ke halaman foto dulu, belum minta tautan',
+          (tester) async {
+        final adapter = await _pump(tester, replies('cv_photo_none.json'),
+            location: '/cv/$id');
+        await _tapText(tester, 'Unduh PDF');
+        expect(find.text('Perlu foto: kamu diminta menambahkannya dulu'),
+            findsOneWidget);
+        await tester.tap(find.byKey(const Key('cv-variant-professional')));
+        await tester.pumpAndSettle();
+        expect(find.text('Foto CV'), findsOneWidget);
+        expect(_linkBodies(adapter), isEmpty);
+      });
+
+      testWidgets('server menjawab photo_required: ke halaman foto',
+          (tester) async {
+        final adapter = await _pump(
+            tester,
+            {
+              ...replies('cv_photo_saved.json'),
+              'POST /cv-documents/$id/pdf-link':
+                  FakeReply(409, fixture('cv_photo_required.json')),
+            },
+            location: '/cv/$id');
+        await _tapText(tester, 'Unduh PDF');
+        await tester.tap(find.byKey(const Key('cv-variant-professional')));
+        await tester.pumpAndSettle();
+        expect(_linkBodies(adapter), hasLength(1));
+        expect(find.text('Foto CV'), findsOneWidget);
+      });
+
+      testWidgets('info foto gagal dimuat: unduh ATS tetap bisa',
+          (tester) async {
+        final opened = _Opened();
+        await _pump(
+            tester,
+            {
+              ...replies('cv_photo_saved.json'),
+              'GET /cv-photo': const FakeReply(500, {'success': false}),
+            },
+            location: '/cv/$id',
+            opened: opened);
+        await _tapText(tester, 'Unduh PDF');
+        await tester.tap(find.byKey(const Key('cv-variant-ats')));
+        await tester.pumpAndSettle();
+        expect(opened.uris, hasLength(1));
+      });
     });
 
     testWidgets('simpan ditolak: pesan server tampil', (tester) async {

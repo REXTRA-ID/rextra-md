@@ -97,14 +97,14 @@ class _CvHomePageState extends ConsumerState<CvHomePage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
         children: [
-          Text('CV ATS dari datamu sendiri',
+          Text('CV dari datamu sendiri',
               style:
                   poppins.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
             'REXTRA AI menyusun draf dari Portofolio, Jejak Studi, dan '
-            'Tautan Profesional. Kamu memeriksa dan mengedit drafnya sebelum '
-            'diunduh sebagai PDF.',
+            'Tautan Profesional. Kamu memeriksa dan mengedit drafnya, lalu '
+            'mengunduhnya sebagai CV ATS atau CV Profesional dengan foto.',
             style: poppins.copyWith(
                 fontSize: 13, height: 1.5, color: AuthColors.body),
           ),
@@ -118,6 +118,30 @@ class _CvHomePageState extends ConsumerState<CvHomePage> {
           const SizedBox(height: 16),
           AuthPrimaryButton(
               label: 'Buat CV Baru', onPressed: () => _open('/cv/buat')),
+          const SizedBox(height: 12),
+          Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Color(0xFFE3E6EB)),
+            ),
+            child: ListTile(
+              key: const Key('cv-photo-entry'),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+              leading:
+                  const Icon(Icons.portrait_outlined, color: AuthColors.blue),
+              title: Text('Foto untuk CV Profesional',
+                  style: poppins.copyWith(
+                      fontSize: 14, fontWeight: FontWeight.w600)),
+              subtitle: Text(
+                  'Foto formal dengan jas, dipakai di setiap CV Profesional.',
+                  style: poppins.copyWith(
+                      fontSize: 12, height: 1.4, color: AuthColors.body)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/cv/foto'),
+            ),
+          ),
           const SizedBox(height: 28),
           Text('Riwayat CV',
               style:
@@ -197,7 +221,7 @@ class _CvTile extends StatelessWidget {
                             fontSize: 15, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(
-                        'CV ATS · ${cvLanguageLabel(cv.language)} · Diubah ${cvDate(cv.updatedAt)}',
+                        'ATS & Profesional · ${cvLanguageLabel(cv.language)} · Diubah ${cvDate(cv.updatedAt)}',
                         style: poppins.copyWith(
                             fontSize: 12.5, color: AuthColors.body)),
                   ],

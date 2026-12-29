@@ -47,5 +47,9 @@
 		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSCameraUsageDescription</key>
+		<string>Kamera dipakai untuk mengambil foto formal untuk CV Profesional.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Galeri dipakai untuk memilih foto formal untuk CV Profesional.</string>
 	</dict>
 </plist>
