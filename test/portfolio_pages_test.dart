@@ -37,6 +37,8 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     ...portfolioRoutes,
     GoRoute(
         path: '/home', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+    GoRoute(
+        path: '/cv', builder: (_, __) => const Scaffold(body: Text('CV PAGE'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -60,18 +62,35 @@ Future<void> _pick(WidgetTester tester, String key, String option) async {
 }
 
 void main() {
-  testWidgets('tab kosong: empty state, CV ATS segera hadir, tombol tambah',
+  testWidgets('tab kosong: empty state, CV Generator terkunci, tombol tambah',
       (tester) async {
     await _pump(tester, {
       'GET /portfolio/semesters':
           const FakeReply(200, {'success': true, 'data': []}),
     });
     expect(find.text('Portofolio Masih Kosong'), findsOneWidget);
-    expect(find.text('Hasil CV ATS Profesional'), findsOneWidget);
-    expect(find.textContaining('Segera hadir'), findsWidgets);
+    expect(find.text('CV ATS dari Portofolio'), findsOneWidget);
+    expect(find.text('Terbuka setelah kamu menjadi Achiever.'), findsOneWidget);
+    expect(find.text('Lihat syaratnya'), findsOneWidget);
+    expect(find.textContaining('Segera hadir'), findsNothing);
     await tester.tap(find.text('Tambah Portofolio'));
     await tester.pumpAndSettle();
     expect(find.text('Status Portofolio'), findsOneWidget);
+  });
+
+  testWidgets('Achiever: kartu membuka CV Generator', (tester) async {
+    await _pump(
+        tester,
+        {
+          'GET /portfolio/semesters':
+              const FakeReply(200, {'success': true, 'data': []}),
+        },
+        persona: personaState(PersonaType.achiever));
+    expect(find.text('5 token per draf. Mengedit dan mengunduh ulang gratis.'),
+        findsOneWidget);
+    await tester.tap(find.byKey(const Key('open-cv')));
+    await tester.pumpAndSettle();
+    expect(find.text('CV PAGE'), findsOneWidget);
   });
 
   testWidgets('tab berisi: kartu semester membuka detail dengan tabel',

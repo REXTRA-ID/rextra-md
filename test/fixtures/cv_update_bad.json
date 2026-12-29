@@ -1,0 +1,7 @@
+{
+  "data": null,
+  "error": "invalid_request",
+  "error_code": "E400",
+  "message": "Data CV tidak valid: tautan 1",
+  "success": false
+}

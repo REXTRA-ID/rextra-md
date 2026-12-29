@@ -23,6 +23,9 @@ void main() {
       '/club/checkout',
       '/club/payment/:id',
       '/profil/tautan',
+      '/cv',
+      '/cv/buat',
+      '/cv/:id',
     ]) {
       expect(paths, contains(p));
     }

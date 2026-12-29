@@ -241,7 +241,7 @@ class _TautanPageState extends ConsumerState<TautanPage> {
                       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                       children: [
                         Text(
-                            'Tautan ini akan dipakai di CV Generator REXTRA (segera hadir). CV memuat '
+                            'Tautan ini dipakai di CV Generator REXTRA. CV memuat '
                             'maksimal $cvLinkLimit tautan, diambil dari yang '
                             'paling atas. Kosongkan yang tidak dipakai.',
                             style: poppins.copyWith(

@@ -1,0 +1,468 @@
+{
+  "data": {
+    "id": "247cf61c-69dc-4456-badd-7d0c673abac3",
+    "user_id": "f130c9ef-c105-48ff-a25e-65b776af61d2",
+    "title": "Data Analyst",
+    "language": "id",
+    "target_position": "Data Analyst",
+    "content": {
+      "contact": {
+        "name": "Sari QA Pratama",
+        "email": "qa-e2e-cvats-a-1798542932@example.com",
+        "phone": "081200000000",
+        "city": "Yogyakarta"
+      },
+      "links": [
+        {
+          "platform": "linkedin",
+          "label": "LinkedIn",
+          "url": "https://www.linkedin.com/in/sari-qa"
+        },
+        {
+          "platform": "github",
+          "label": "GitHub",
+          "url": "https://github.com/sari-qa"
+        },
+        {
+          "platform": "portfolio",
+          "label": "Portofolio",
+          "url": "https://sariqa.my.id"
+        }
+      ],
+      "summary": {
+        "suggestion": "Mahasiswa S1 Statistika yang menargetkan posisi Data Analyst.",
+        "text": "Mahasiswa S1 Statistika yang menargetkan posisi Data Analyst."
+      },
+      "education": [
+        {
+          "level": "S1",
+          "institution": "Universitas Gadjah Mada",
+          "program": "Statistika",
+          "start": "2022-08",
+          "end": "2026-08",
+          "ongoing": true,
+          "gpa": "3,61"
+        }
+      ],
+      "items": [
+        {
+          "activity_id": "89739433-ada6-4aec-9733-06349032b585",
+          "category": "Magang",
+          "section": "experience",
+          "title": "Data Analyst Intern",
+          "name": "Magang Analis Data",
+          "organization": "PT QAE2E Retail",
+          "location": "Yogyakarta",
+          "start": "2026-02",
+          "end": "2026-07",
+          "proof_link": "",
+          "original": "Membersihkan data penjualan 12.000 baris dengan Python dan SQL. Membuat dashboard Looker Studio untuk tim penjualan.\nDashboard dipakai 3 tim setiap minggu; waktu laporan turun dari 2 hari menjadi 3 jam.",
+          "suggestion": [
+            "Memimpin magang analis data sebagai data analyst intern",
+            "Membersihkan data penjualan 12.000 baris dengan Python dan SQL",
+            "Dashboard dipakai 3 tim setiap minggu"
+          ],
+          "bullets": [
+            "Memimpin magang analis data sebagai data analyst intern",
+            "Membersihkan data penjualan 12.000 baris dengan Python dan SQL",
+            "Dashboard dipakai 3 tim setiap minggu"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "4bef5c7f-299b-4dc6-9506-24bbd3cb73fd",
+          "category": "Lomba",
+          "section": "project",
+          "title": "Ketua Tim",
+          "name": "Lomba Analisis Data Nasional",
+          "organization": "QAE2E Org",
+          "location": "Yogyakarta",
+          "start": "2025-09",
+          "end": "2025-10",
+          "proof_link": "",
+          "original": "Menganalisis data transportasi publik dan menyusun rekomendasi kebijakan.\nJuara 2 dari 85 tim.",
+          "suggestion": [
+            "Memimpin lomba analisis data nasional sebagai ketua tim",
+            "Menganalisis data transportasi publik dan menyusun rekomendasi kebijakan",
+            "Juara 2 dari 85 tim"
+          ],
+          "bullets": [
+            "Memimpin lomba analisis data nasional sebagai ketua tim",
+            "Menganalisis data transportasi publik dan menyusun rekomendasi kebijakan",
+            "Juara 2 dari 85 tim"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "f4d85c88-b804-4563-b1ff-aee8387d7ba4",
+          "category": "Studi Independen",
+          "section": "experience",
+          "title": "Peserta",
+          "name": "Studi Independen Data Science",
+          "organization": "QAE2E Academy",
+          "location": "",
+          "start": "2025-08",
+          "end": "2025-12",
+          "proof_link": "https://github.com/sari-qa/churn",
+          "original": "Belajar machine learning dan membuat proyek akhir prediksi churn pelanggan.\nLulus dengan nilai A; proyek akhir masuk 10 besar dari 120 peserta.",
+          "suggestion": [
+            "Memimpin studi independen data science sebagai peserta",
+            "Belajar machine learning dan membuat proyek akhir prediksi churn pelanggan",
+            "Lulus dengan nilai A"
+          ],
+          "bullets": [
+            "Memimpin studi independen data science sebagai peserta",
+            "Belajar machine learning dan membuat proyek akhir prediksi churn pelanggan",
+            "Lulus dengan nilai A"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "f82441d8-debc-4c84-8ce1-98fd0f8c01f6",
+          "category": "Proyek",
+          "section": "project",
+          "title": "Pengembang",
+          "name": "Proyek Analisis Sentimen",
+          "organization": "",
+          "location": "Yogyakarta",
+          "start": "2025-06",
+          "end": "2025-07",
+          "proof_link": "",
+          "original": "Mengklasifikasi sentimen ulasan aplikasi dengan Python.\nAkurasi model 87%.",
+          "suggestion": [
+            "Memimpin proyek analisis sentimen sebagai pengembang",
+            "Mengklasifikasi sentimen ulasan aplikasi dengan Python",
+            "Akurasi model 87%"
+          ],
+          "bullets": [
+            "Memimpin proyek analisis sentimen sebagai pengembang",
+            "Mengklasifikasi sentimen ulasan aplikasi dengan Python",
+            "Akurasi model 87%"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "35a0e21f-967e-4090-a0be-25fce67c6195",
+          "category": "Proyek",
+          "section": "project",
+          "title": "Pembuat",
+          "name": "Dashboard Keuangan Himpunan",
+          "organization": "Himpunan Statistika",
+          "location": "",
+          "start": "2025-03",
+          "end": "2025-05",
+          "proof_link": "",
+          "original": "Membuat dashboard arus kas himpunan dengan Google Sheets dan Apps Script.\nBendahara tidak lagi merekap manual.",
+          "suggestion": [
+            "Memimpin dashboard keuangan himpunan sebagai pembuat",
+            "Membuat dashboard arus kas himpunan dengan Google Sheets dan Apps Script",
+            "Bendahara tidak lagi merekap manual"
+          ],
+          "bullets": [
+            "Memimpin dashboard keuangan himpunan sebagai pembuat",
+            "Membuat dashboard arus kas himpunan dengan Google Sheets dan Apps Script",
+            "Bendahara tidak lagi merekap manual"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "80a82d9b-6c9b-4cc0-95be-9b1274927435",
+          "category": "Sertifikasi",
+          "section": "certification",
+          "title": "Peserta",
+          "name": "Sertifikasi Google Data Analytics",
+          "organization": "Google",
+          "location": "",
+          "start": "2025-01",
+          "end": "2025-03",
+          "proof_link": "",
+          "original": "Menyelesaikan 8 kursus analisis data.\nSertifikat profesional.",
+          "suggestion": [
+            "Memimpin sertifikasi google data analytics sebagai peserta",
+            "Menyelesaikan 8 kursus analisis data",
+            "Sertifikat profesional"
+          ],
+          "bullets": [
+            "Memimpin sertifikasi google data analytics sebagai peserta",
+            "Menyelesaikan 8 kursus analisis data",
+            "Sertifikat profesional"
+          ],
+          "relevant": false,
+          "included": true
+        },
+        {
+          "activity_id": "c21d577f-8acb-4d6e-a711-648a358c38ba",
+          "category": "Magang",
+          "section": "experience",
+          "title": "Research Intern",
+          "name": "Magang Riset Pasar",
+          "organization": "QAE2E Consulting",
+          "location": "",
+          "start": "2024-12",
+          "end": "2025-02",
+          "proof_link": "",
+          "original": "Mengumpulkan dan mengolah data survei pasar.\nLaporan dipakai klien untuk menentukan harga.",
+          "suggestion": [
+            "Memimpin magang riset pasar sebagai research intern",
+            "Mengumpulkan dan mengolah data survei pasar",
+            "Laporan dipakai klien untuk menentukan harga"
+          ],
+          "bullets": [
+            "Memimpin magang riset pasar sebagai research intern",
+            "Mengumpulkan dan mengolah data survei pasar",
+            "Laporan dipakai klien untuk menentukan harga"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "4aa076db-cc91-4d78-b04b-519dd6abd0e6",
+          "category": "Proyek",
+          "section": "project",
+          "title": "Pengembang",
+          "name": "Proyek Prediksi Harga Rumah",
+          "organization": "",
+          "location": "",
+          "start": "2024-10",
+          "end": "2024-12",
+          "proof_link": "",
+          "original": "Membangun model regresi untuk memprediksi harga rumah di Yogyakarta.",
+          "suggestion": [
+            "Memimpin proyek prediksi harga rumah sebagai pengembang",
+            "Membangun model regresi untuk memprediksi harga rumah di Yogyakarta"
+          ],
+          "bullets": [
+            "Memimpin proyek prediksi harga rumah sebagai pengembang",
+            "Membangun model regresi untuk memprediksi harga rumah di Yogyakarta"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "5cc4bce7-311f-4e75-b555-0840abd3c514",
+          "category": "Kepanitiaan",
+          "section": "organization",
+          "title": "Koordinator Acara",
+          "name": "Kepanitiaan Data Fest",
+          "organization": "BEM QAE2E",
+          "location": "",
+          "start": "2024-08",
+          "end": "2024-09",
+          "proof_link": "",
+          "original": "Mengatur jadwal pembicara dan alur acara.\nAcara dihadiri 450 peserta.",
+          "suggestion": [
+            "Memimpin kepanitiaan data fest sebagai koordinator acara",
+            "Mengatur jadwal pembicara dan alur acara",
+            "Acara dihadiri 450 peserta"
+          ],
+          "bullets": [
+            "Memimpin kepanitiaan data fest sebagai koordinator acara",
+            "Mengatur jadwal pembicara dan alur acara",
+            "Acara dihadiri 450 peserta"
+          ],
+          "relevant": false,
+          "included": true
+        },
+        {
+          "activity_id": "cab8ab39-dd0b-4351-80bc-656e68d3f7ee",
+          "category": "Kursus / Pelatihan",
+          "section": "certification",
+          "title": "Peserta",
+          "name": "Kursus SQL Lanjutan",
+          "organization": "QAE2E Academy",
+          "location": "",
+          "start": "2024-06",
+          "end": "2024-07",
+          "proof_link": "",
+          "original": "Belajar window function dan optimasi query.",
+          "suggestion": [
+            "Memimpin kursus sql lanjutan sebagai peserta",
+            "Belajar window function dan optimasi query"
+          ],
+          "bullets": [
+            "Memimpin kursus sql lanjutan sebagai peserta",
+            "Belajar window function dan optimasi query"
+          ],
+          "relevant": false,
+          "included": true
+        },
+        {
+          "activity_id": "71ac9972-6f88-4f8d-8b2e-0912d2e176c4",
+          "category": "Lomba",
+          "section": "project",
+          "title": "Anggota Tim",
+          "name": "Lomba Business Case",
+          "organization": "QAE2E Univ",
+          "location": "",
+          "start": "2024-04",
+          "end": "2024-05",
+          "proof_link": "",
+          "original": "Menyusun strategi pemasaran untuk UMKM.\nFinalis.",
+          "suggestion": [
+            "Memimpin lomba business case sebagai anggota tim",
+            "Menyusun strategi pemasaran untuk UMKM",
+            "Finalis"
+          ],
+          "bullets": [
+            "Memimpin lomba business case sebagai anggota tim",
+            "Menyusun strategi pemasaran untuk UMKM",
+            "Finalis"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "d3be1ad5-165b-4b5d-a19d-1963806e4fb6",
+          "category": "Organisasi Intra Kampus",
+          "section": "organization",
+          "title": "Staf Riset",
+          "name": "Himpunan Mahasiswa Statistika",
+          "organization": "Himpunan Statistika",
+          "location": "Yogyakarta",
+          "start": "2024-02",
+          "end": "2025-01",
+          "proof_link": "",
+          "original": "Menyusun survei kepuasan mahasiswa dan mengolah hasilnya.\nSurvei diisi 300 responden.",
+          "suggestion": [
+            "Memimpin himpunan mahasiswa statistika sebagai staf riset",
+            "Menyusun survei kepuasan mahasiswa dan mengolah hasilnya",
+            "Survei diisi 300 responden"
+          ],
+          "bullets": [
+            "Memimpin himpunan mahasiswa statistika sebagai staf riset",
+            "Menyusun survei kepuasan mahasiswa dan mengolah hasilnya",
+            "Survei diisi 300 responden"
+          ],
+          "relevant": false,
+          "included": true
+        },
+        {
+          "activity_id": "50cc207f-0bf0-4c23-ba12-e2581a43b614",
+          "category": "Relawan",
+          "section": "organization",
+          "title": "Pengajar",
+          "name": "Relawan Mengajar",
+          "organization": "QAE2E Peduli",
+          "location": "Yogyakarta",
+          "start": "2023-11",
+          "end": "2024-01",
+          "proof_link": "",
+          "original": "Mengajar matematika dasar untuk siswa SD.\nMengajar 25 siswa setiap Sabtu.",
+          "suggestion": [
+            "Memimpin relawan mengajar sebagai pengajar",
+            "Mengajar matematika dasar untuk siswa SD",
+            "Mengajar 25 siswa setiap Sabtu"
+          ],
+          "bullets": [
+            "Memimpin relawan mengajar sebagai pengajar",
+            "Mengajar matematika dasar untuk siswa SD",
+            "Mengajar 25 siswa setiap Sabtu"
+          ],
+          "relevant": false,
+          "included": true
+        },
+        {
+          "activity_id": "a0028614-c4fe-42a0-8151-aaf17ff65eb2",
+          "category": "Organisasi Ekstra Kampus",
+          "section": "organization",
+          "title": "Anggota",
+          "name": "Organisasi Pecinta Alam",
+          "organization": "QAE2E Mapala",
+          "location": "",
+          "start": "2023-09",
+          "end": "2024-08",
+          "proof_link": "",
+          "original": "Mengikuti pendakian dan kegiatan konservasi.",
+          "suggestion": [
+            "Memimpin organisasi pecinta alam sebagai anggota",
+            "Mengikuti pendakian dan kegiatan konservasi"
+          ],
+          "bullets": [
+            "Memimpin organisasi pecinta alam sebagai anggota",
+            "Mengikuti pendakian dan kegiatan konservasi"
+          ],
+          "relevant": false,
+          "included": true
+        },
+        {
+          "activity_id": "fb631d61-17a8-4579-ad74-1ffb1c10c071",
+          "category": "Kursus / Pelatihan",
+          "section": "certification",
+          "title": "Peserta",
+          "name": "Kursus Visualisasi Data",
+          "organization": "QAE2E Academy",
+          "location": "",
+          "start": "2023-07",
+          "end": "2023-08",
+          "proof_link": "",
+          "original": "Belajar Tableau dan prinsip visualisasi.",
+          "suggestion": [
+            "Memimpin kursus visualisasi data sebagai peserta",
+            "Belajar Tableau dan prinsip visualisasi"
+          ],
+          "bullets": [
+            "Memimpin kursus visualisasi data sebagai peserta",
+            "Belajar Tableau dan prinsip visualisasi"
+          ],
+          "relevant": false,
+          "included": true
+        }
+      ],
+      "skills": {
+        "hard": [
+          "SQL",
+          "Analisis Data"
+        ],
+        "tools": [
+          "Microsoft Excel"
+        ],
+        "soft": [
+          "Public Speaking"
+        ]
+      },
+      "languages": [
+        {
+          "name": "Bahasa Indonesia",
+          "level": "Penutur asli"
+        },
+        {
+          "name": "Bahasa Inggris",
+          "level": "Menengah"
+        }
+      ],
+      "questions": [
+        {
+          "activity_id": "4aa076db-cc91-4d78-b04b-519dd6abd0e6",
+          "question": "Apa hasil terukur dari kegiatan ini?"
+        },
+        {
+          "activity_id": "cab8ab39-dd0b-4351-80bc-656e68d3f7ee",
+          "question": "Apa hasil terukur dari kegiatan ini?"
+        },
+        {
+          "activity_id": "a0028614-c4fe-42a0-8151-aaf17ff65eb2",
+          "question": "Apa hasil terukur dari kegiatan ini?"
+        },
+        {
+          "activity_id": "fb631d61-17a8-4579-ad74-1ffb1c10c071",
+          "question": "Apa hasil terukur dari kegiatan ini?"
+        }
+      ]
+    },
+    "created_at": "2026-12-29T11:15:34.222401015Z",
+    "updated_at": "2026-12-29T11:15:34.222401015Z",
+    "layout": {
+      "pages_allowed": 2,
+      "pages": 2,
+      "bullets_cut": false,
+      "trimmed": []
+    }
+  },
+  "message": "ok",
+  "success": true
+}

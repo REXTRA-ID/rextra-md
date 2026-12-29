@@ -238,7 +238,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         const SizedBox(height: 4),
         Text(
             'HRD memeriksa nama organisasi dan bukti kegiatan. Isian ini '
-            'akan dipakai CV Generator REXTRA (segera hadir).',
+            'dipakai CV Generator REXTRA.',
             style: poppins.copyWith(fontSize: 13, color: AuthColors.body)),
         _gap(),
         _text('Organisasi / Penyelenggara', 'organization', organizationC,

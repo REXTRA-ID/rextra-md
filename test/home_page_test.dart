@@ -319,7 +319,7 @@ void main() {
     await tester.tap(find.text('Portofolio'));
     await tester.pumpAndSettle();
     expect(find.text('Semester 3'), findsOneWidget);
-    expect(find.text('Hasil CV ATS Profesional'), findsOneWidget);
+    expect(find.text('CV ATS dari Portofolio'), findsOneWidget);
   });
 
   testWidgets('navbar: tab aktif ditandai dan bisa diganti', (tester) async {

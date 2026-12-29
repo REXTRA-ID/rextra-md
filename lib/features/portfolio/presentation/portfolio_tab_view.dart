@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../cv/domain/cv_models.dart';
+import '../../persona/domain/persona_models.dart';
 import '../../persona/presentation/persona_missions.dart';
+import '../../persona/presentation/providers/persona_provider.dart';
 import '../data/portfolio_repository.dart';
 import 'portfolio_widgets.dart';
 
-/// Tab Portofolio di Beranda: kartu CV ATS (segera hadir) dan daftar
+/// Tab Portofolio di Beranda: kartu CV Generator dan daftar
 /// portofolio per semester.
 class PortfolioTabView extends ConsumerStatefulWidget {
   const PortfolioTabView({super.key});
@@ -112,13 +115,15 @@ class _PortfolioTabViewState extends ConsumerState<PortfolioTabView> {
   }
 }
 
-/// Fitur AI belum tersedia: kartu memberi tahu apa yang akan datang tanpa
-/// skor atau CV contoh.
-class _CvAtsCard extends StatelessWidget {
+/// Pintu masuk CV Generator. Terbuka untuk Achiever; persona lain melihat
+/// syaratnya.
+class _CvAtsCard extends ConsumerWidget {
   const _CvAtsCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final achiever =
+        ref.watch(personaProvider).finalPersona == PersonaType.achiever;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
@@ -133,42 +138,45 @@ class _CvAtsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Hasil CV ATS Profesional',
-                    style: poppins.copyWith(
-                        fontSize: 17, fontWeight: FontWeight.w700)),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F0FF),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text('Segera hadir',
-                    style: poppins.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AuthColors.blue)),
-              ),
-            ],
-          ),
+          Text('CV ATS dari Portofolio',
+              style:
+                  poppins.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(
-            'REXTRA AI akan menyusun CV ATS dari item portofolio yang paling '
-            'relevan dengan tujuan kariermu, lengkap dengan skor kualitas, '
-            'pratinjau, dan unduhan CV.',
+            'REXTRA AI menyusun draf CV ATS dari portofolio, Jejak Studi, dan '
+            'tautan profesionalmu. Kamu mengedit drafnya lalu mengunduh PDF.',
             style: poppins.copyWith(
                 fontSize: 13, height: 1.55, color: AuthColors.body),
           ),
+          const SizedBox(height: 8),
+          Text(
+            achiever
+                ? '$cvDraftCost token per draf. Mengedit dan mengunduh ulang gratis.'
+                : 'Terbuka setelah kamu menjadi Achiever.',
+            style: poppins.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AuthColors.ink),
+          ),
           const SizedBox(height: 12),
-          Text('Sambil menunggu, lengkapi portofoliomu di bawah.',
-              style: poppins.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AuthColors.ink)),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              key: const Key('open-cv'),
+              onPressed: () => context.push('/cv'),
+              icon: Icon(
+                  achiever ? Icons.description_outlined : Icons.lock_outline,
+                  size: 18),
+              label: Text(achiever ? 'Buka CV Generator' : 'Lihat syaratnya'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AuthColors.blue,
+                side: const BorderSide(color: AuthColors.blue),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ),
         ],
       ),
     );
