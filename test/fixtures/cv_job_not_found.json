@@ -1,0 +1,7 @@
+{
+  "data": null,
+  "error": "job_not_found",
+  "error_code": "E422",
+  "message": "Syarat lowongan tidak ditemukan di teks ini. Jatah cekmu tidak berkurang. Tempel bagian kualifikasi atau persyaratannya.",
+  "success": false
+}

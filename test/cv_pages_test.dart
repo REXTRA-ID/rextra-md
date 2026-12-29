@@ -345,6 +345,9 @@ void main() {
           find.byKey(const Key('cv-bullet-0-0')), 'Menyusun laporan mingguan');
       final firstId = ((_created()['data'] as Map)['content']['items']
           as List)[1]['activity_id'];
+      await tester.scrollUntilVisible(
+          find.byKey(Key('cv-include-$firstId')), 200,
+          scrollable: find.byType(Scrollable).first);
       await tester.ensureVisible(find.byKey(Key('cv-include-$firstId')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key('cv-include-$firstId')));

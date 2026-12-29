@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../domain/cv_job.dart';
 import '../domain/cv_models.dart';
 import '../domain/cv_quality.dart';
 
@@ -112,6 +113,36 @@ class CvRepository {
         offline: 'Koneksi terputus. Penilaian mungkin tetap berjalan. '
             'Buka lagi halaman ini sebentar lagi untuk melihat hasilnya.');
     return CvQuality.fromJson(body['data'] as Map);
+  }
+
+  /// Lowongan yang sudah dicocokkan dengan draf ini dan sisa jatahnya.
+  Future<CvJobChecks> jobChecks(String id) async {
+    final body = await _send(() => _dio.get('$_base/$id/job-checks'),
+        fallback: 'Cek lowongan belum bisa dimuat.');
+    return CvJobChecks.fromJson(body['data'] as Map);
+  }
+
+  /// Membaca teks lowongan dengan AI. Gratis, memakai satu jatah draf ini;
+  /// [requestId] yang sama tidak memakai jatah dua kali.
+  Future<CvJobFit> checkJob(String id, String requestId, String text) async {
+    final body = await _send(
+        () => _dio.post('$_base/$id/job-checks',
+            data: {'request_id': requestId, 'text': text},
+            options: Options(
+                receiveTimeout: draftTimeout, sendTimeout: draftTimeout)),
+        fallback: 'Lowongan belum bisa dibaca. Coba lagi sebentar.',
+        offline:
+            'Koneksi terputus. Coba lagi; jatah hanya terpakai sekali untuk teks yang sama.');
+    return CvJobFit.fromJson(body['data'] as Map);
+  }
+
+  /// Hasil terhadap isi CV saat ini. Gratis.
+  Future<CvJobFit> jobFit(String id, String checkId, {int position = 0}) async {
+    final body = await _send(
+        () => _dio.get('$_base/$id/job-checks/$checkId',
+            queryParameters: {'position': position}),
+        fallback: 'Hasil cek lowongan belum bisa dimuat.');
+    return CvJobFit.fromJson(body['data'] as Map);
   }
 
   Future<CvDocument> get(String id) async {

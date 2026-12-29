@@ -205,14 +205,16 @@ class CvContent {
     this.questions = const [],
   });
 
-  CvContent copyWith({String? summary, List<CvItem>? items}) => CvContent(
+  CvContent copyWith(
+          {String? summary, List<CvItem>? items, CvSkills? skills}) =>
+      CvContent(
         contact: contact,
         links: links,
         summarySuggestion: summarySuggestion,
         summary: summary ?? this.summary,
         education: education,
         items: items ?? this.items,
-        skills: skills,
+        skills: skills ?? this.skills,
         languages: languages,
         questions: questions,
       );

@@ -12,7 +12,6 @@ import '../domain/cv_models.dart';
 import 'cv_format.dart';
 
 const _maxBullets = 6;
-const _maxSkills = 20;
 
 /// Meninjau dan mengedit draf CV. Teks AI hanya saran: pengguna bisa
 /// memakai teks asli, mengubah poin, atau mengeluarkan kegiatan dari CV.
@@ -188,11 +187,11 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
     }
   }
 
-  /// Halaman kualitas menilai draf yang tersimpan, jadi simpan dulu.
-  Future<void> _openQuality() async {
+  /// Membuka halaman yang menilai draf tersimpan, jadi simpan dulu.
+  Future<void> _openCheck(String page) async {
     if (_dirty && !await _save(toast: false)) return;
     if (!mounted) return;
-    final changed = await context.push<bool>('/cv/${widget.id}/kualitas');
+    final changed = await context.push<bool>('/cv/${widget.id}/$page');
     if (changed != true || !mounted) return;
     // A stale form must not overwrite the applied suggestions.
     setState(() => _doc = null);
@@ -202,24 +201,13 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
   void _addSkill() {
     final v = _skill.text.trim();
     if (v.isEmpty) return;
-    final all = [..._skills.hard, ..._skills.tools, ..._skills.soft];
-    if (all.any((s) => s.toLowerCase() == v.toLowerCase())) {
-      _skill.clear();
-      _snack('$v sudah ada di daftar skill.');
-      return;
-    }
-    final next = groupSkills([v]);
-    final skills = CvSkills(
-        hard: [..._skills.hard, ...next.hard],
-        tools: [..._skills.tools, ...next.tools],
-        soft: [..._skills.soft, ...next.soft]);
-    if ([skills.hard, skills.tools, skills.soft]
-        .any((l) => l.length > _maxSkills)) {
-      _snack('Skill maksimal $_maxSkills per kelompok.');
+    final added = addCvSkill(_skills, v);
+    if (added.skills == null) {
+      _snack(added.problem!);
       return;
     }
     setState(() {
-      _skills = skills;
+      _skills = added.skills!;
       _skill.clear();
       _dirty = true;
     });
@@ -478,7 +466,24 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
               key: const Key('cv-quality-entry'),
               icon: Icons.fact_check_outlined,
               label: 'Cek kualitas CV',
-              onPressed: _saving || _downloading ? null : _openQuality),
+              onPressed: _saving || _downloading
+                  ? null
+                  : () => _openCheck('kualitas')),
+          const SizedBox(height: 6),
+        ]),
+        _Card(title: 'Cocokkan dengan lowongan', children: [
+          Text(
+              'Tempel teks lowongan untuk melihat syarat yang sudah dan belum terlihat di CV ini. Gratis untuk 3 lowongan per draf.',
+              style: poppins.copyWith(
+                  fontSize: 13, height: 1.5, color: AuthColors.body)),
+          const SizedBox(height: 10),
+          PortfolioOutlineButton(
+              key: const Key('cv-job-entry'),
+              icon: Icons.work_outline_rounded,
+              label: 'Cek kecocokan',
+              onPressed: _saving || _downloading
+                  ? null
+                  : () => _openCheck('lowongan')),
           const SizedBox(height: 6),
         ]),
         _Card(title: 'Judul CV', children: [

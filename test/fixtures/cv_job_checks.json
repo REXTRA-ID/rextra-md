@@ -1,0 +1,35 @@
+{
+  "data": {
+    "checks": [
+      {
+        "id": "ee50c7fc-9dd2-46c0-8ee7-9a75271df0c7",
+        "company": "PT Contoh Digital",
+        "positions": [
+          "Data Analyst Intern"
+        ],
+        "created_at": "2026-12-29T16:21:19.417633Z"
+      },
+      {
+        "id": "aebd9818-1ddf-4c75-9bce-343ba4a41b08",
+        "company": "",
+        "positions": [
+          "Data Analyst",
+          "Copywriter"
+        ],
+        "created_at": "2026-12-29T16:21:19.335956Z"
+      },
+      {
+        "id": "24b4c9aa-30a5-4dcb-bee5-a875e668ae6b",
+        "company": "PT Contoh Digital",
+        "positions": [
+          "Data Analyst Intern"
+        ],
+        "created_at": "2026-12-29T16:21:19.248168Z"
+      }
+    ],
+    "checks_left": 0,
+    "check_limit": 3
+  },
+  "message": "ok",
+  "success": true
+}

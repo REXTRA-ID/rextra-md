@@ -1,0 +1,134 @@
+{
+  "data": {
+    "id": "24b4c9aa-30a5-4dcb-bee5-a875e668ae6b",
+    "created_at": "2026-12-29T16:21:19.248168Z",
+    "company": "PT Contoh Digital",
+    "positions": [
+      "Data Analyst Intern"
+    ],
+    "position": 0,
+    "requirements": [
+      {
+        "label": "SQL",
+        "quote": "Menguasai SQL",
+        "kind": "tool",
+        "preferred": false,
+        "status": "in_cv",
+        "evidence": "",
+        "source": "",
+        "activity_id": "",
+        "hint": "Baru ada di daftar skill. Kuatkan dengan menulis pemakaiannya di poin kegiatan."
+      },
+      {
+        "label": "Python",
+        "quote": "Python",
+        "kind": "tool",
+        "preferred": false,
+        "status": "in_portfolio",
+        "evidence": "Membersihkan 12.000 baris data dengan Python",
+        "source": "Data Analyst Intern",
+        "activity_id": "0d65a387-65c4-49f1-9fa4-6d487aa04ab4",
+        "hint": "Ada di teks asli kegiatan ini, tetapi belum disebut di poin CV-mu."
+      },
+      {
+        "label": "Tableau atau Looker Studio",
+        "quote": "Tableau atau Looker Studio",
+        "kind": "tool",
+        "preferred": false,
+        "status": "in_cv",
+        "evidence": "Menyusun dashboard penjualan dengan Looker Studio",
+        "source": "Data Analyst Intern",
+        "activity_id": "0d65a387-65c4-49f1-9fa4-6d487aa04ab4",
+        "hint": ""
+      },
+      {
+        "label": "A/B testing",
+        "quote": "melakukan A/B testing",
+        "kind": "skill",
+        "preferred": false,
+        "status": "missing",
+        "evidence": "",
+        "source": "",
+        "activity_id": "",
+        "hint": ""
+      },
+      {
+        "label": "Riset pasar",
+        "quote": "riset pasar",
+        "kind": "skill",
+        "preferred": false,
+        "status": "in_portfolio",
+        "evidence": "Melakukan riset pasar untuk 5 usaha kampus",
+        "source": "Peneliti",
+        "activity_id": "a9d435c2-386f-4911-8d6b-cf8702d19171",
+        "hint": "Kegiatan ini tidak dimasukkan ke CV. Nyalakan di editor."
+      },
+      {
+        "label": "Mahasiswa aktif S1",
+        "quote": "Mahasiswa aktif S1 semua jurusan",
+        "kind": "education",
+        "preferred": false,
+        "status": "in_cv",
+        "evidence": "S1 Statistika",
+        "source": "Pendidikan",
+        "activity_id": "",
+        "hint": ""
+      },
+      {
+        "label": "Bahasa Inggris",
+        "quote": "Bahasa Inggris aktif",
+        "kind": "language",
+        "preferred": false,
+        "status": "in_cv",
+        "evidence": "Bahasa Inggris (Aktif)",
+        "source": "Bahasa",
+        "activity_id": "",
+        "hint": ""
+      },
+      {
+        "label": "Kerja tim",
+        "quote": "Mampu bekerja dalam tim",
+        "kind": "other",
+        "preferred": false,
+        "status": "self",
+        "evidence": "",
+        "source": "",
+        "activity_id": "",
+        "hint": ""
+      },
+      {
+        "label": "Penempatan Surabaya",
+        "quote": "Bersedia ditempatkan di Surabaya",
+        "kind": "other",
+        "preferred": false,
+        "status": "self",
+        "evidence": "",
+        "source": "",
+        "activity_id": "",
+        "hint": ""
+      },
+      {
+        "label": "dbt",
+        "quote": "dbt",
+        "kind": "tool",
+        "preferred": true,
+        "status": "missing",
+        "evidence": "",
+        "source": "",
+        "activity_id": "",
+        "hint": ""
+      }
+    ],
+    "met": 4,
+    "total": 8,
+    "enough": true,
+    "asks_payment": false,
+    "language": "id",
+    "language_differs": false,
+    "ad_text": "PT Contoh Digital membuka lowongan Data Analyst Intern.\nKualifikasi:\n- Mahasiswa aktif S1 semua jurusan\n- Menguasai SQL dan Python\n- Tableau atau Looker Studio\n- Pernah melakukan A/B testing dan riset pasar\n- Bahasa Inggris aktif\n- Mampu bekerja dalam tim\n- Bersedia ditempatkan di Surabaya\nNilai tambah: dbt\nKirim CV ke hrd@contoh.id atau WA 0812-9999-8888.",
+    "checks_left": 2,
+    "check_limit": 3
+  },
+  "message": "ok",
+  "success": true
+}

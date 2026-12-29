@@ -55,3 +55,27 @@ CvSkills groupSkills(Iterable<String> picked) => CvSkills(
           if (_softSkills.contains(s)) s
       ],
     );
+
+/// Skill per kelompok, sama dengan batas backend.
+const cvMaxSkills = 20;
+
+/// Menambah satu skill. `problem` terisi bila tidak bisa ditambahkan. [tool]
+/// menaruh skill yang belum dikenal di kelompok Tools.
+({CvSkills? skills, String? problem}) addCvSkill(CvSkills s, String name,
+    {bool tool = false}) {
+  final v = name.trim();
+  if ([...s.hard, ...s.tools, ...s.soft]
+      .any((x) => x.toLowerCase() == v.toLowerCase())) {
+    return (skills: null, problem: '$v sudah ada di daftar skill.');
+  }
+  var next = groupSkills([v]);
+  if (tool && next.hard.isNotEmpty) next = CvSkills(tools: [v]);
+  final out = CvSkills(
+      hard: [...s.hard, ...next.hard],
+      tools: [...s.tools, ...next.tools],
+      soft: [...s.soft, ...next.soft]);
+  if ([out.hard, out.tools, out.soft].any((l) => l.length > cvMaxSkills)) {
+    return (skills: null, problem: 'Skill maksimal $cvMaxSkills per kelompok.');
+  }
+  return (skills: out, problem: null);
+}

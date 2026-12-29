@@ -9,6 +9,9 @@ class FakeReply {
   final int status;
   final Object? body;
   const FakeReply(this.status, this.body);
+
+  /// Koneksi putus sebelum ada jawaban.
+  const FakeReply.offline() : this(0, null);
 }
 
 /// Answers Dio requests from a table keyed by `METHOD /path` (no query) and
@@ -34,6 +37,7 @@ class FakeAdapter implements HttpClientAdapter {
     final key = '${options.method} ${options.path}';
     final reply = replies[key];
     if (delay > Duration.zero) await Future<void>.delayed(delay);
+    if (reply?.status == 0) throw const SocketException('offline');
     if (reply == null) {
       return ResponseBody.fromString(
         jsonEncode({'message': 'no fake reply for $key'}),

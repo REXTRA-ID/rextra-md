@@ -1,0 +1,136 @@
+{
+  "data": {
+    "id": "a6a657a9-2ca5-437f-8b78-7de6f896f8b4",
+    "user_id": "68123937-ed2c-49af-b774-c7164d92edf6",
+    "title": "CV Data Analyst",
+    "language": "id",
+    "target_position": "Data Analyst",
+    "content": {
+      "contact": {
+        "name": "Uji Lowongan",
+        "email": "qa-e2e-job1798561276@example.com",
+        "phone": "0812",
+        "city": "Bandung"
+      },
+      "links": [],
+      "summary": {
+        "suggestion": "Mahasiswa Statistika yang menuju posisi Data Analyst. Menyusun dashboard penjualan dengan Looker Studio.",
+        "text": "Mahasiswa Statistika yang menuju posisi Data Analyst. Menyusun dashboard penjualan dengan Looker Studio."
+      },
+      "education": [
+        {
+          "level": "S1",
+          "institution": "Universitas Uji",
+          "program": "Statistika",
+          "start": "2023-08",
+          "end": "2027-07",
+          "ongoing": true,
+          "gpa": "3,61"
+        }
+      ],
+      "items": [
+        {
+          "activity_id": "0d65a387-65c4-49f1-9fa4-6d487aa04ab4",
+          "category": "Magang",
+          "section": "experience",
+          "title": "Data Analyst Intern",
+          "name": "Magang Analis Data",
+          "organization": "PT QAE2E",
+          "location": "",
+          "start": "2025-07",
+          "end": "",
+          "proof_link": "",
+          "original": "Menyusun dashboard penjualan dengan Looker Studio. Membersihkan 12.000 baris data dengan Python\nDipakai 3 tim",
+          "suggestion": [
+            "Menyusun dashboard penjualan dengan Looker Studio"
+          ],
+          "bullets": [
+            "Menyusun dashboard penjualan dengan Looker Studio"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "6302c625-2afe-4ef8-bc78-36fa73f163f9",
+          "category": "Lomba",
+          "section": "project",
+          "title": "Anggota Tim",
+          "name": "Lomba Analisis Data",
+          "organization": "PT QAE2E",
+          "location": "",
+          "start": "2025-03",
+          "end": "",
+          "proof_link": "",
+          "original": "Menganalisis data transportasi publik\nJuara 2 dari 85 tim",
+          "suggestion": [
+            "Menganalisis data transportasi publik"
+          ],
+          "bullets": [
+            "Menganalisis data transportasi publik"
+          ],
+          "relevant": true,
+          "included": true
+        },
+        {
+          "activity_id": "a9d435c2-386f-4911-8d6b-cf8702d19171",
+          "category": "Proyek",
+          "section": "project",
+          "title": "Peneliti",
+          "name": "Riset Usaha Kampus",
+          "organization": "PT QAE2E",
+          "location": "",
+          "start": "2024-09",
+          "end": "",
+          "proof_link": "",
+          "original": "Melakukan riset pasar untuk 5 usaha kampus\nLaporan dipakai kampus",
+          "suggestion": [
+            "Melakukan riset pasar untuk 5 usaha kampus"
+          ],
+          "bullets": [
+            "Melakukan riset pasar untuk 5 usaha kampus"
+          ],
+          "relevant": true,
+          "included": false
+        }
+      ],
+      "skills": {
+        "hard": [
+          "SQL"
+        ],
+        "tools": [],
+        "soft": []
+      },
+      "languages": [
+        {
+          "name": "Bahasa Inggris",
+          "level": "Aktif"
+        }
+      ],
+      "questions": []
+    },
+    "created_at": "2026-12-29T16:21:19.159446Z",
+    "updated_at": "2026-12-29T16:21:19.180734Z",
+    "layout": {
+      "pages_allowed": 1,
+      "pages": 1,
+      "bullets_cut": false,
+      "trimmed": []
+    },
+    "layouts": {
+      "ats": {
+        "pages_allowed": 1,
+        "pages": 1,
+        "bullets_cut": false,
+        "trimmed": []
+      },
+      "professional": {
+        "pages_allowed": 1,
+        "pages": 1,
+        "bullets_cut": false,
+        "trimmed": []
+      }
+    }
+  },
+  "message": "ok",
+  "success": true
+}

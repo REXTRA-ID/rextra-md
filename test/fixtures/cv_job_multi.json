@@ -1,0 +1,36 @@
+{
+  "data": {
+    "id": "aebd9818-1ddf-4c75-9bce-343ba4a41b08",
+    "created_at": "2026-12-29T16:21:19.335956Z",
+    "company": "",
+    "positions": [
+      "Data Analyst",
+      "Copywriter"
+    ],
+    "position": 0,
+    "requirements": [
+      {
+        "label": "SQL",
+        "quote": "SQL",
+        "kind": "tool",
+        "preferred": false,
+        "status": "in_cv",
+        "evidence": "",
+        "source": "",
+        "activity_id": "",
+        "hint": "Baru ada di daftar skill. Kuatkan dengan menulis pemakaiannya di poin kegiatan."
+      }
+    ],
+    "met": 1,
+    "total": 1,
+    "enough": true,
+    "asks_payment": true,
+    "language": "en",
+    "language_differs": true,
+    "ad_text": "MULTI lowongan Data Analyst (SQL) dan Copywriter (copywriting). Peserta wajib membayar biaya pendaftaran Rp150.000 sebelum interview.",
+    "checks_left": 1,
+    "check_limit": 3
+  },
+  "message": "ok",
+  "success": true
+}
