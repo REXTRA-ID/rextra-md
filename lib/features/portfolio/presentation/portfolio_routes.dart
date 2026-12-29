@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
 
+import '../../cv/presentation/quality_page.dart';
 import 'activity_detail_page.dart';
 import 'activity_form_page.dart';
+import 'activity_quality.dart';
 import 'add_semester_page.dart';
 import 'semester_detail_page.dart';
 
@@ -26,5 +28,10 @@ final portfolioRoutes = <RouteBase>[
   GoRoute(
     path: '/portofolio/kegiatan/:id/edit',
     builder: (_, s) => ActivityFormPage(activityId: s.pathParameters['id']),
+  ),
+  GoRoute(
+    path: '/portofolio/kegiatan/:id/kualitas',
+    builder: (_, s) =>
+        QualityPage(subject: ActivitySubject(s.pathParameters['id']!)),
   ),
 ];

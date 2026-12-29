@@ -84,19 +84,31 @@ class CvRepository {
   }
 
   /// Kualitas CV saat ini. Gratis; dihitung ulang setiap kali dibaca.
-  Future<CvQuality> quality(String id) async {
-    final body = await _send(() => _dio.get('$_base/$id/score'),
-        fallback: 'Kualitas CV belum bisa dimuat.');
+  Future<CvQuality> quality(String id) => _quality('$_base/$id/score');
+
+  /// Kualitas satu kegiatan Portofolio, juga untuk yang belum Achiever.
+  Future<CvQuality> activityQuality(String id) =>
+      _quality('/portfolio/activities/$id/quality');
+
+  Future<CvQuality> _quality(String path) async {
+    final body = await _send(() => _dio.get(path),
+        fallback: 'Kualitas belum bisa dimuat.');
     return CvQuality.fromJson(body['data'] as Map);
   }
 
   /// Meminta AI menilai tulisan. Memakai satu jatah draf ini.
-  Future<CvQuality> review(String id) async {
+  Future<CvQuality> review(String id) => _review('$_base/$id/score');
+
+  /// Meminta AI menilai satu kegiatan. Gratis, memakai satu jatah kegiatan.
+  Future<CvQuality> reviewActivity(String id) =>
+      _review('/portfolio/activities/$id/quality');
+
+  Future<CvQuality> _review(String path) async {
     final body = await _send(
-        () => _dio.post('$_base/$id/score',
+        () => _dio.post(path,
             options: Options(
                 receiveTimeout: draftTimeout, sendTimeout: draftTimeout)),
-        fallback: 'CV belum bisa dinilai. Coba lagi sebentar.',
+        fallback: 'Belum bisa dinilai. Coba lagi sebentar.',
         offline: 'Koneksi terputus. Penilaian mungkin tetap berjalan. '
             'Buka lagi halaman ini sebentar lagi untuk melihat hasilnya.');
     return CvQuality.fromJson(body['data'] as Map);

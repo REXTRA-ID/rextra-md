@@ -1,8 +1,5 @@
 import 'cv_models.dart';
 
-/// Jatah penilaian AI per draf, termasuk dalam biaya draf.
-const cvMaxReviews = 3;
-
 /// Satu hal yang bisa diperbaiki. [before] dan [suggestion] terisi bila
 /// teksnya bisa diganti langsung dari halaman kualitas.
 class CvIssue {
@@ -60,11 +57,20 @@ class CvCriterion {
 class CvQuality {
   final List<CvCriterion> criteria;
   final int reviewsLeft;
+
+  /// Jatah penilaian AI seluruhnya, ditentukan server.
+  final int reviewLimit;
   final DateTime? reviewedAt;
   const CvQuality(
-      {this.criteria = const [], this.reviewsLeft = 0, this.reviewedAt});
+      {this.criteria = const [],
+      this.reviewsLeft = 0,
+      this.reviewLimit = 3,
+      this.reviewedAt});
 
   int count(CvStatus s) => criteria.where((c) => c.status == s).length;
+
+  String get headline =>
+      '${count(CvStatus.good)} dari ${criteria.length} kriteria sudah baik';
 
   factory CvQuality.fromJson(Map j) => CvQuality(
         criteria: [
@@ -72,6 +78,7 @@ class CvQuality {
             CvCriterion.fromJson(c)
         ],
         reviewsLeft: (j['reviews_left'] as num?)?.toInt() ?? 0,
+        reviewLimit: (j['review_limit'] as num?)?.toInt() ?? 3,
         reviewedAt: DateTime.tryParse('${j['reviewed_at'] ?? ''}')?.toLocal(),
       );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/features/cv/data/cv_repository.dart';
 import 'package:rextra_app/features/persona/presentation/persona_missions.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
@@ -44,6 +45,8 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     overrides: [
       portfolioRepositoryProvider
           .overrideWithValue(PortfolioRepository(dio: fakeDio(adapter))),
+      cvRepositoryProvider
+          .overrideWithValue(CvRepository(dio: fakeDio(adapter))),
       ...missionOverrides(adapter,
           state: persona ?? personaState(PersonaType.builder)),
     ],
@@ -215,9 +218,7 @@ void main() {
     expect(find.text('Berhasil disimpan'), findsOneWidget);
   });
 
-  testWidgets(
-      'detail kegiatan: tanggal Indonesia, kualitas segera hadir, hapus',
-      (tester) async {
+  testWidgets('detail kegiatan: tanggal Indonesia, hapus', (tester) async {
     final adapter = await _pump(
         tester,
         {
@@ -235,7 +236,6 @@ void main() {
     expect(find.text('10 Jan 2024'), findsOneWidget);
     expect(find.text('16 Apr 2024'), findsOneWidget);
     expect(find.text('Staf'), findsOneWidget);
-    expect(find.textContaining('Segera hadir'), findsOneWidget);
     expect(find.text('Edit Detail Kegiatan'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Hapus Kegiatan'));

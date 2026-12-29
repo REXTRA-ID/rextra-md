@@ -1,0 +1,53 @@
+{
+  "data": {
+    "criteria": [
+      {
+        "key": "activities",
+        "title": "Aksi yang kamu lakukan",
+        "status": "improve",
+        "analysis": "Kalimatnya masih bisa diperkuat.",
+        "why": "HRD ingin tahu apa yang kamu kerjakan sendiri. Kata kerja yang jelas, misalnya \"Menyusun\" atau \"Menganalisis\", membuat peranmu mudah dipahami.",
+        "issues": [
+          {
+            "text": "Awali dengan kata kerja yang menunjukkan aksimu, misalnya \"Menyusun\" atau \"Menganalisis\".",
+            "activity_id": "",
+            "title": "",
+            "before": "",
+            "suggestion": ""
+          }
+        ]
+      },
+      {
+        "key": "outcomes",
+        "title": "Hasil dan dampak",
+        "status": "unchecked",
+        "analysis": "Sudah terisi. Kalimatnya belum dinilai AI.",
+        "why": "Hasil membedakan kamu dari orang lain dengan peran yang sama. Angka membantu, tetapi tulis hanya yang benar-benar terjadi.",
+        "issues": []
+      },
+      {
+        "key": "proof",
+        "title": "Bisa dicek HRD",
+        "status": "improve",
+        "analysis": "Belum ada keterangan yang bisa dicek.",
+        "why": "HRD memeriksa klaim di CV lewat nama organisasi atau tautan bukti, misalnya sertifikat atau hasil proyek.",
+        "issues": [
+          {
+            "text": "Nama organisasi atau perusahaan belum diisi.",
+            "activity_id": "",
+            "title": "",
+            "before": "",
+            "suggestion": ""
+          }
+        ]
+      }
+    ],
+    "good": 0,
+    "assessed": 2,
+    "reviews_left": 2,
+    "review_limit": 2,
+    "reviewed_at": null
+  },
+  "message": "ok",
+  "success": true
+}

@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "message": "success get portfolio activity",
+  "data": {
+    "id": "959cd431-05e7-40df-b2e7-a4539e7b62c3",
+    "semester_id": "f699d5cb-31a5-4514-be79-ec0cff9ee61c",
+    "name": "Magang Analis Data",
+    "category": "Magang",
+    "is_finished": true,
+    "start_date": "2026-02-01",
+    "end_date": "2026-07-31",
+    "role": "Data Analyst Intern",
+    "activities": "saya disini ikut bantu2 bikin dashboard penjualan pake Looker Studio sama bersihin data 12.000 baris pake python",
+    "outcomes": "Senang banget dapat pengalaman baru dan ilmu yang bermanfaat",
+    "organization": "",
+    "location": "Yogyakarta",
+    "proof_link": ""
+  }
+}

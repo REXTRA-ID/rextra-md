@@ -1,0 +1,61 @@
+{
+  "data": {
+    "criteria": [
+      {
+        "key": "activities",
+        "title": "Aksi yang kamu lakukan",
+        "status": "improve",
+        "analysis": "Kalimatnya masih bisa diperkuat.",
+        "why": "HRD ingin tahu apa yang kamu kerjakan sendiri. Kata kerja yang jelas, misalnya \"Menyusun\" atau \"Menganalisis\", membuat peranmu mudah dipahami.",
+        "issues": [
+          {
+            "text": "Gunakan bahasa formal dan hilangkan kata ganti orang pertama agar lebih profesional.",
+            "activity_id": "activities",
+            "title": "",
+            "before": "saya disini ikut bantu2 bikin dashboard penjualan pake Looker Studio sama bersihin data 12.000 baris pake python",
+            "suggestion": "Membangun dashboard penjualan menggunakan Looker Studio dan melakukan pembersihan data sebanyak 12.000 baris menggunakan Python."
+          }
+        ]
+      },
+      {
+        "key": "outcomes",
+        "title": "Hasil dan dampak",
+        "status": "improve",
+        "analysis": "Kalimatnya masih bisa diperkuat.",
+        "why": "Hasil membedakan kamu dari orang lain dengan peran yang sama. Angka membantu, tetapi tulis hanya yang benar-benar terjadi.",
+        "issues": [
+          {
+            "text": "Sebutkan hasil konkret atau dampak dari pekerjaanmu, bukan sekadar perasaan atau pengalaman pribadi.",
+            "activity_id": "outcomes",
+            "title": "",
+            "before": "Senang banget dapat pengalaman baru dan ilmu yang bermanfaat",
+            "suggestion": ""
+          }
+        ]
+      },
+      {
+        "key": "proof",
+        "title": "Bisa dicek HRD",
+        "status": "improve",
+        "analysis": "Belum ada keterangan yang bisa dicek.",
+        "why": "HRD memeriksa klaim di CV lewat nama organisasi atau tautan bukti, misalnya sertifikat atau hasil proyek.",
+        "issues": [
+          {
+            "text": "Nama organisasi atau perusahaan belum diisi.",
+            "activity_id": "",
+            "title": "",
+            "before": "",
+            "suggestion": ""
+          }
+        ]
+      }
+    ],
+    "good": 0,
+    "assessed": 3,
+    "reviews_left": 1,
+    "review_limit": 2,
+    "reviewed_at": "2026-12-29T15:36:44.585393Z"
+  },
+  "message": "ok",
+  "success": true
+}

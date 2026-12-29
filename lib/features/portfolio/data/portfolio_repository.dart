@@ -50,6 +50,21 @@ class ActivityInput {
     this.proofLink = '',
   });
 
+  ActivityInput copyWith({String? activities, String? outcomes}) =>
+      ActivityInput(
+        name: name,
+        category: category,
+        isFinished: isFinished,
+        startDate: startDate,
+        endDate: endDate,
+        role: role,
+        activities: activities ?? this.activities,
+        outcomes: outcomes ?? this.outcomes,
+        organization: organization,
+        location: location,
+        proofLink: proofLink,
+      );
+
   Map<String, dynamic> toJson() => {
         'name': name,
         'category': category,

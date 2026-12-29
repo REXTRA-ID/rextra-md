@@ -6,6 +6,7 @@ import '../../../core/utils/external_link.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/portfolio_repository.dart';
+import 'activity_quality.dart';
 import 'portfolio_widgets.dart';
 
 /// Detail Kegiatan: ringkasan satu item portofolio.
@@ -157,13 +158,14 @@ class _DetailCard extends StatelessWidget {
                   color:
                       done ? const Color(0xFF17803D) : const Color(0xFFB45309)),
               const SizedBox(width: 6),
-              Text(done ? 'Sudah selesai' : 'Sedang berjalan',
-                  style: poppins.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: done
-                          ? const Color(0xFF17803D)
-                          : const Color(0xFFB45309))),
+              Flexible(
+                  child: Text(done ? 'Sudah selesai' : 'Sedang berjalan',
+                      style: poppins.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: done
+                              ? const Color(0xFF17803D)
+                              : const Color(0xFFB45309)))),
             ],
           ),
           const SizedBox(height: 12),
@@ -220,8 +222,7 @@ class _DetailCard extends StatelessWidget {
           const SizedBox(height: 16),
           Text('Kualitas Item Portofolio', style: _label),
           const SizedBox(height: 4),
-          Text('Segera hadir: dinilai oleh REXTRA AI',
-              style: poppins.copyWith(fontSize: 14, color: AuthColors.body)),
+          ActivityQualitySummary(activityId: a.id),
         ],
       ),
     );

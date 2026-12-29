@@ -9,17 +9,86 @@ import '../domain/cv_models.dart';
 import '../domain/cv_quality.dart';
 import 'cv_format.dart';
 
-/// Kualitas CV per kriteria: cek otomatis yang gratis, ditambah penilaian
-/// tulisan oleh AI. Ditutup dengan `true` bila draf berubah.
-class CvQualityPage extends ConsumerStatefulWidget {
-  const CvQualityPage({super.key, required this.id});
+/// Apa yang dinilai: draf CV atau satu kegiatan Portofolio.
+abstract class QualitySubject {
+  const QualitySubject();
+
+  String get title;
+
+  /// Halaman asal, untuk tombol kembali tanpa tumpukan navigasi.
+  String get home;
+  String get editLabel;
+
+  /// Kriteria yang tidak bisa diperbaiki lewat [edit].
+  Set<String> get fixedElsewhere => const {};
+
+  String intro(int left, int limit);
+  String spent(int limit);
+
+  Future<CvQuality> load(WidgetRef ref);
+  Future<CvQuality> review(WidgetRef ref);
+
+  /// Mengganti satu teks. false bila teksnya sudah berubah.
+  Future<bool> replace(
+      WidgetRef ref, String target, String before, String after);
+
+  /// Membuka form isian. null berarti formnya halaman sebelumnya.
+  Future<void> Function(BuildContext context)? get edit => null;
+}
+
+class CvSubject extends QualitySubject {
+  const CvSubject(this.id);
   final String id;
 
   @override
-  ConsumerState<CvQualityPage> createState() => _CvQualityPageState();
+  String get title => 'Kualitas CV';
+  @override
+  String get home => '/cv/$id';
+  @override
+  String get editLabel => 'Perbaiki di editor';
+
+  /// Pendidikan diperbaiki di Jejak Studi, seperti tertulis di masalahnya.
+  @override
+  Set<String> get fixedElsewhere => const {'education'};
+
+  @override
+  String intro(int left, int limit) =>
+      'AI membaca ringkasan dan poin kegiatanmu, lalu menunjukkan yang perlu diperjelas. Sisa $left dari $limit penilaian, sudah termasuk dalam $cvDraftCost token untuk draf ini.';
+  @override
+  String spent(int limit) =>
+      'Penilaian AI untuk draf ini sudah dipakai $limit kali. Cek otomatis tetap diperbarui setiap kali CV disimpan.';
+
+  @override
+  Future<CvQuality> load(WidgetRef ref) =>
+      ref.read(cvRepositoryProvider).quality(id);
+  @override
+  Future<CvQuality> review(WidgetRef ref) =>
+      ref.read(cvRepositoryProvider).review(id);
+
+  @override
+  Future<bool> replace(
+      WidgetRef ref, String target, String before, String after) async {
+    final repo = ref.read(cvRepositoryProvider);
+    // Read the draft again so other edits are kept.
+    final doc = await repo.get(id);
+    final content = replaceCvText(doc.content, target, before, after);
+    if (content == null) return false;
+    await repo.update(id, doc.title, content);
+    return true;
+  }
 }
 
-class _CvQualityPageState extends ConsumerState<CvQualityPage> {
+/// Kualitas per kriteria: cek otomatis yang gratis, ditambah penilaian
+/// tulisan oleh AI. Ditutup dengan `true` bila isinya berubah.
+class QualityPage extends ConsumerStatefulWidget {
+  const QualityPage({super.key, required this.subject});
+  final QualitySubject subject;
+
+  @override
+  ConsumerState<QualityPage> createState() => _QualityPageState();
+}
+
+class _QualityPageState extends ConsumerState<QualityPage> {
   CvQuality? _quality;
   String? _loadError;
   String? _reviewError;
@@ -33,7 +102,7 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
   /// kartu tidak berpindah ketika saran diterapkan.
   List<String> _order = const [];
 
-  CvRepository get _repo => ref.read(cvRepositoryProvider);
+  QualitySubject get _subject => widget.subject;
   bool get _busy => _reviewing || _applying != null;
 
   @override
@@ -60,7 +129,7 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
   Future<void> _load() async {
     setState(() => _loadError = null);
     try {
-      final q = await _repo.quality(widget.id);
+      final q = await _subject.load(ref);
       if (mounted) _show(q, sort: true);
     } on CvException catch (e) {
       if (mounted) setState(() => _loadError = e.message);
@@ -73,7 +142,7 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
       _reviewError = null;
     });
     try {
-      final q = await _repo.review(widget.id);
+      final q = await _subject.review(ref);
       if (mounted) _show(q, sort: true);
     } on CvException catch (e) {
       if (!mounted) return;
@@ -87,7 +156,7 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
   /// Memuat ulang tanpa mengosongkan halaman.
   Future<void> _refresh() async {
     try {
-      final q = await _repo.quality(widget.id);
+      final q = await _subject.load(ref);
       if (mounted) _show(q);
     } on CvException catch (e) {
       if (mounted) setState(() => _loadError = e.message);
@@ -101,16 +170,9 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
     var message = undo ? 'Teks dikembalikan' : 'Saran diterapkan';
     var replaced = false;
     try {
-      // Read the draft again so other edits are kept.
-      final doc = await _repo.get(widget.id);
-      final content = replaceCvText(doc.content, activityId, before, after);
-      if (content == null) {
-        message = 'Teks ini sudah berubah, jadi tidak diganti.';
-      } else {
-        _changed = true;
-        await _repo.update(widget.id, doc.title, content);
-        replaced = true;
-      }
+      _changed = true;
+      replaced = await _subject.replace(ref, activityId, before, after);
+      if (!replaced) message = 'Teks ini sudah berubah, jadi tidak diganti.';
       if (mounted) await _refresh();
     } on CvException catch (e) {
       message = e.message;
@@ -145,8 +207,18 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
     if (GoRouter.of(context).canPop()) {
       context.pop(_changed);
     } else {
-      context.go('/cv/${widget.id}');
+      context.go(_subject.home);
     }
+  }
+
+  Future<void> _edit() async {
+    final open = _subject.edit;
+    if (open == null) return _leave();
+    if (_busy) return;
+    await open(context);
+    if (!mounted) return;
+    _changed = true;
+    await _load();
   }
 
   @override
@@ -157,10 +229,10 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
         },
         child: Scaffold(
           backgroundColor: const Color(0xFFF7F8FA),
-          appBar: AuthAppBar(title: 'Kualitas CV', onBack: _leave),
+          appBar: AuthAppBar(title: _subject.title, onBack: _leave),
           body: _loadError != null
               ? PortfolioLoadError(
-                  title: 'Kualitas CV belum bisa dimuat',
+                  title: '${_subject.title} belum bisa dimuat',
                   message: _loadError!,
                   onRetry: _load)
               : _quality == null
@@ -178,6 +250,7 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
         _Overview(q),
         const SizedBox(height: 16),
         _AiReview(
+          subject: _subject,
           quality: q,
           reviewing: _reviewing,
           error: _reviewError,
@@ -189,7 +262,8 @@ class _CvQualityPageState extends ConsumerState<CvQualityPage> {
             key: ValueKey(c.key),
             criterion: c,
             applying: _applying,
-            onEdit: _leave,
+            editLabel: _subject.editLabel,
+            onEdit: _subject.fixedElsewhere.contains(c.key) ? null : _edit,
             onApply: _busy
                 ? null
                 : (i) => _replace(i.activityId, i.before, i.suggestion),
@@ -244,8 +318,7 @@ class _Overview extends StatelessWidget {
       if (unchecked > 0) '$unchecked belum dinilai',
     ].join(' · ');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(
-          '${quality.count(CvStatus.good)} dari ${quality.criteria.length} kriteria sudah baik',
+      Text(quality.headline,
           style: poppins.copyWith(
               fontSize: 20, height: 1.3, fontWeight: FontWeight.w700)),
       if (rest.isNotEmpty) ...[
@@ -259,11 +332,13 @@ class _Overview extends StatelessWidget {
 
 class _AiReview extends StatelessWidget {
   const _AiReview({
+    required this.subject,
     required this.quality,
     required this.reviewing,
     required this.error,
     required this.onReview,
   });
+  final QualitySubject subject;
   final CvQuality quality;
   final bool reviewing;
   final String? error;
@@ -281,8 +356,8 @@ class _AiReview extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
             left > 0
-                ? 'AI membaca ringkasan dan poin kegiatanmu, lalu menunjukkan yang perlu diperjelas. Sisa $left dari $cvMaxReviews penilaian, sudah termasuk dalam $cvDraftCost token untuk draf ini.'
-                : 'Penilaian AI untuk draf ini sudah dipakai $cvMaxReviews kali. Cek otomatis tetap diperbarui setiap kali CV disimpan.',
+                ? subject.intro(left, quality.reviewLimit)
+                : subject.spent(quality.reviewLimit),
             style: body),
         if (quality.reviewedAt != null) ...[
           const SizedBox(height: 4),
@@ -340,9 +415,11 @@ class _CriterionCard extends StatefulWidget {
     required this.criterion,
     required this.applying,
     required this.onApply,
+    required this.editLabel,
     required this.onEdit,
   });
-  final VoidCallback onEdit;
+  final String editLabel;
+  final VoidCallback? onEdit;
   final CvCriterion criterion;
   final String? applying;
   final void Function(CvIssue)? onApply;
@@ -397,16 +474,14 @@ class _CriterionCardState extends State<_CriterionCard> {
                 applying: i.canApply && widget.applying == i.before,
                 onApply:
                     widget.onApply == null ? null : () => widget.onApply!(i)),
-          // Education is fixed in Jejak Studi, as its issue says.
-          if (c.key != 'education' && c.issues.any((i) => !i.canApply))
+          if (widget.onEdit != null && c.issues.any((i) => !i.canApply))
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: OutlinedButton(
                   key: Key('cv-edit-${c.key}'),
                   style: _outlined,
                   onPressed: widget.onEdit,
-                  child: const Text('Perbaiki di editor',
-                      textAlign: TextAlign.center)),
+                  child: Text(widget.editLabel, textAlign: TextAlign.center)),
             ),
           if (c.why.isNotEmpty)
             TextButton.icon(
