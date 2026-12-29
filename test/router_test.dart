@@ -22,6 +22,7 @@ void main() {
       '/club/plans',
       '/club/checkout',
       '/club/payment/:id',
+      '/profil/tautan',
     ]) {
       expect(paths, contains(p));
     }

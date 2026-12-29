@@ -17,6 +17,7 @@ import 'package:rextra_app/features/persona/presentation/persona_outcome_page.da
 import 'package:rextra_app/features/rencana_karier/presentation/rencana_karier_routes.dart';
 import 'package:rextra_app/features/eksplorasi/presentation/eksplorasi_routes.dart';
 import 'package:rextra_app/features/portfolio/presentation/portfolio_routes.dart';
+import 'package:rextra_app/features/tautan/presentation/tautan_routes.dart';
 import 'package:rextra_app/features/rewards/presentation/rewards_routes.dart';
 import 'package:rextra_app/features/kamus_karier/presentation/kamus_routes.dart';
 import 'package:rextra_app/features/persona/presentation/persona_welcome_page.dart';
@@ -259,6 +260,7 @@ final router = GoRouter(
     ),
     ...rencanaKarierRoutes,
     ...portfolioRoutes,
+    ...tautanRoutes,
     ...eksplorasiRoutes,
     ...rewardsRoutes,
     ...kamusDetailRoutes,

@@ -136,6 +136,13 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
           subtitle: 'Susun tujuan dan langkah kariermu',
           onTap: () => context.push('/rencana-karier'),
         ),
+        const SizedBox(height: 16),
+        _ShortcutCard(
+          icon: Icons.link_rounded,
+          title: 'Tautan Profesional',
+          subtitle: 'GitHub, LinkedIn, portofolio, dan akun lain untuk CV',
+          onTap: () => context.push('/profil/tautan'),
+        ),
         const SizedBox(height: 24),
         SizedBox(
           width: double.infinity,

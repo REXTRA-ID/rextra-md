@@ -41,6 +41,9 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
         path: '/rencana-karier',
         builder: (_, __) => const Scaffold(body: Text('RENCANA'))),
     GoRoute(
+        path: '/profil/tautan',
+        builder: (_, __) => const Scaffold(body: Text('TAUTAN'))),
+    GoRoute(
         path: '/club/status',
         builder: (_, __) => const Scaffold(body: Text('CLUB'))),
   ]);
@@ -117,6 +120,14 @@ void main() {
     await tester.tap(find.text('Rencana Karier'));
     await tester.pumpAndSettle();
     expect(find.text('RENCANA'), findsOneWidget);
+  });
+
+  testWidgets('menu Tautan Profesional membuka halaman tautan', (tester) async {
+    await _pump(tester, {'username': 'Budi', 'email': 'b@x.id'});
+    await tester.ensureVisible(find.text('Tautan Profesional'));
+    await tester.tap(find.text('Tautan Profesional'));
+    await tester.pumpAndSettle();
+    expect(find.text('TAUTAN'), findsOneWidget);
   });
 
   testWidgets('menu Rextra Club menampilkan status dan membuka halaman status',
