@@ -26,7 +26,11 @@ enum _Filter {
 /// Eksplorasi > Pantau Kegiatan: kegiatan yang direncanakan atau diikuti,
 /// tenggat tahap seleksi terdekat, dan kegiatan yang sudah selesai.
 class EksplorasiPage extends ConsumerStatefulWidget {
-  const EksplorasiPage({super.key});
+  const EksplorasiPage({super.key, this.embedded = false});
+
+  /// Di tab Kegiatan Beranda: kepala halaman milik Beranda, tanpa tombol
+  /// kembali.
+  final bool embedded;
 
   @override
   ConsumerState<EksplorasiPage> createState() => _EksplorasiPageState();
@@ -58,8 +62,10 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
     ref.listen(explorationRevisionProvider, (_, __) => _reload());
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AuthAppBar(
-          title: 'Eksplorasi', onBack: () => popOrGo(context, '/home')),
+      appBar: widget.embedded
+          ? null
+          : AuthAppBar(
+              title: 'Eksplorasi', onBack: () => popOrGo(context, '/home')),
       body: SafeArea(
         top: false,
         child: FutureBuilder<List<ExplorationActivity>>(

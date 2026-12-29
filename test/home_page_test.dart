@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
+import 'package:rextra_app/features/eksplorasi/data/exploration_repository.dart';
+import 'package:rextra_app/features/eksplorasi/presentation/eksplorasi_widgets.dart';
 import 'package:rextra_app/features/home/data/home_repository.dart';
 import 'package:rextra_app/features/home/presentation/home_page.dart';
 import 'package:rextra_app/features/kamus_karier/data/kamus_repository.dart';
@@ -56,6 +58,9 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
           .overrideWithValue(KamusRepository(dio: fakeDio(adapter))),
       clubRepositoryProvider
           .overrideWithValue(ClubRepository(dio: fakeDio(adapter))),
+      explorationRepositoryProvider
+          .overrideWithValue(ExplorationRepository(dio: fakeDio(adapter))),
+      explorationTodayProvider.overrideWithValue(DateTime(2027, 1, 10)),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -78,6 +83,15 @@ List<Color>? _frameColors(WidgetTester tester,
 }
 
 void main() {
+  testWidgets('Beranda memakai kepala putih bergaris bawah seperti tab lain',
+      (tester) async {
+    await _pump(tester, {'GET /auth/me': _me});
+    final bar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(bar.backgroundColor, Colors.white);
+    expect(bar.flexibleSpace, isNull);
+    expect(bar.bottom, isNotNull);
+  });
+
   testWidgets('kartu profil: paket dan warna bingkai mengikuti membership',
       (tester) async {
     await _pump(tester, persona: PersonaType.builder, {
@@ -319,6 +333,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected('Portofolio'), isTrue);
     expect(selected('Beranda'), isFalse);
+  });
+
+  testWidgets('tab Kegiatan menampilkan Pantau Kegiatan, bukan Beranda',
+      (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+      'GET /exploration/activities':
+          FakeReply(200, fixture('exploration_activities.json')),
+    });
+    final nav = find.byKey(const Key('home-navbar'));
+    await tester.tap(find.descendant(of: nav, matching: find.text('Kegiatan')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kegiatan Terkini'), findsNothing);
+    expect(find.text('Magang Data Analyst'), findsWidgets);
+    expect(find.text('Tambah Kegiatan'), findsOneWidget);
+    // Tab utama: tanpa tombol kembali.
+    expect(find.byTooltip('Kembali'), findsNothing);
+  });
+
+  test('tautan /home?tab=kegiatan membuka tab Kegiatan', () {
+    expect(homeTabOf('kegiatan'), 3);
   });
 
   testWidgets('misi Jelajah Profesi dari halaman misi membuka tab Cari',
