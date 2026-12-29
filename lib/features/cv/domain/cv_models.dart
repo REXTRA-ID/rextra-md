@@ -112,13 +112,15 @@ class CvItem {
         included: j['included'] != false,
       );
 
-  CvItem copyWith({List<String>? bullets, bool? included}) => CvItem(
+  CvItem copyWith(
+          {List<String>? bullets, bool? included, String? organization}) =>
+      CvItem(
         activityId: activityId,
         category: category,
         section: section,
         title: title,
         name: name,
-        organization: organization,
+        organization: organization ?? this.organization,
         location: location,
         start: start,
         end: end,
@@ -202,6 +204,18 @@ class CvContent {
     this.languages = const [],
     this.questions = const [],
   });
+
+  CvContent copyWith({String? summary, List<CvItem>? items}) => CvContent(
+        contact: contact,
+        links: links,
+        summarySuggestion: summarySuggestion,
+        summary: summary ?? this.summary,
+        education: education,
+        items: items ?? this.items,
+        skills: skills,
+        languages: languages,
+        questions: questions,
+      );
 
   factory CvContent.fromJson(Map j) {
     final summary = j['summary'] is Map ? j['summary'] as Map : const {};

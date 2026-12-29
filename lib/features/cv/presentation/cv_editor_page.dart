@@ -7,10 +7,12 @@ import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
+import '../domain/cv_education.dart';
 import '../domain/cv_models.dart';
 import 'cv_format.dart';
 
 const _maxBullets = 6;
+const _maxSkills = 20;
 
 /// Meninjau dan mengedit draf CV. Teks AI hanya saran: pengguna bisa
 /// memakai teks asli, mengubah poin, atau mengeluarkan kegiatan dari CV.
@@ -41,6 +43,12 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
   List<CvItem> _items = [];
   List<List<TextEditingController>> _bullets = [];
   List<CvLink> _links = [];
+  CvSkills _skills = const CvSkills();
+  final _skill = TextEditingController();
+
+  /// Kolom organisasi untuk kegiatan yang organisasinya kosong. Tetap ada
+  /// setelah disimpan, supaya salah ketik masih bisa diperbaiki.
+  final _organizations = <String, TextEditingController>{};
   final _showOriginal = <String>{};
 
   @override
@@ -65,6 +73,10 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
   @override
   void dispose() {
     for (final c in [_title, _name, _email, _phone, _city, _summary]) {
+      c.dispose();
+    }
+    _skill.dispose();
+    for (final c in _organizations.values) {
       c.dispose();
     }
     _disposeBullets();
@@ -111,6 +123,16 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
         [for (final b in it.bullets) _bulletController(b)]
     ];
     _links = [...c.links];
+    _skills = c.skills;
+    for (final it in _items) {
+      final field = _organizations[it.activityId];
+      if (field != null) {
+        field.text = it.organization;
+      } else if (it.organization.isEmpty &&
+          (it.section == 'experience' || it.section == 'organization')) {
+        _organizations[it.activityId] = _bulletController('');
+      }
+    }
     setState(() {
       _doc = doc;
       _dirty = false;
@@ -131,12 +153,14 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
       education: c.education,
       items: [
         for (var i = 0; i < _items.length; i++)
-          _items[i].copyWith(bullets: [
-            for (final b in _bullets[i])
-              if (b.text.trim().isNotEmpty) b.text.trim()
-          ]),
+          _items[i].copyWith(
+              organization: _organizations[_items[i].activityId]?.text.trim(),
+              bullets: [
+                for (final b in _bullets[i])
+                  if (b.text.trim().isNotEmpty) b.text.trim()
+              ]),
       ],
-      skills: c.skills,
+      skills: _skills,
       languages: c.languages,
       questions: c.questions,
     );
@@ -163,6 +187,55 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// Halaman kualitas menilai draf yang tersimpan, jadi simpan dulu.
+  Future<void> _openQuality() async {
+    if (_dirty && !await _save(toast: false)) return;
+    if (!mounted) return;
+    final changed = await context.push<bool>('/cv/${widget.id}/kualitas');
+    if (changed != true || !mounted) return;
+    // A stale form must not overwrite the applied suggestions.
+    setState(() => _doc = null);
+    await _load();
+  }
+
+  void _addSkill() {
+    final v = _skill.text.trim();
+    if (v.isEmpty) return;
+    final all = [..._skills.hard, ..._skills.tools, ..._skills.soft];
+    if (all.any((s) => s.toLowerCase() == v.toLowerCase())) {
+      _skill.clear();
+      _snack('$v sudah ada di daftar skill.');
+      return;
+    }
+    final next = groupSkills([v]);
+    final skills = CvSkills(
+        hard: [..._skills.hard, ...next.hard],
+        tools: [..._skills.tools, ...next.tools],
+        soft: [..._skills.soft, ...next.soft]);
+    if ([skills.hard, skills.tools, skills.soft]
+        .any((l) => l.length > _maxSkills)) {
+      _snack('Skill maksimal $_maxSkills per kelompok.');
+      return;
+    }
+    setState(() {
+      _skills = skills;
+      _skill.clear();
+      _dirty = true;
+    });
+  }
+
+  void _removeSkill(String s) => setState(() {
+        List<String> without(List<String> l) => [
+              for (final v in l)
+                if (v != s) v
+            ];
+        _skills = CvSkills(
+            hard: without(_skills.hard),
+            tools: without(_skills.tools),
+            soft: without(_skills.soft));
+        _dirty = true;
+      });
 
   Future<void> _download() async {
     final variant = await _chooseVariant();
@@ -395,6 +468,19 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
           warn: layout.trimmed.isNotEmpty || layout.bulletsCut,
         ),
         const SizedBox(height: 14),
+        _Card(title: 'Kualitas CV', children: [
+          Text(
+              'Lihat bagian yang sudah baik dan yang perlu diperbaiki sebelum melamar. Gratis untuk draf ini.',
+              style: poppins.copyWith(
+                  fontSize: 13, height: 1.5, color: AuthColors.body)),
+          const SizedBox(height: 10),
+          PortfolioOutlineButton(
+              key: const Key('cv-quality-entry'),
+              icon: Icons.fact_check_outlined,
+              label: 'Cek kualitas CV',
+              onPressed: _saving || _downloading ? null : _openQuality),
+          const SizedBox(height: 6),
+        ]),
         _Card(title: 'Judul CV', children: [
           _field(_title, 'cv-title', 'Contoh: CV Data Analyst', max: 150),
           Text('Hanya untuk riwayatmu; tidak tercetak di CV.',
@@ -456,21 +542,52 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
           ]),
         for (var i = 0; i < _items.length; i++)
           _item(i, questionFor(_items[i].activityId)),
-        if (!doc.content.skills.isEmpty || doc.content.languages.isNotEmpty)
-          _Card(title: 'Skill & Bahasa', children: [
-            for (final (label, list) in [
-              ('Hard skill', doc.content.skills.hard),
-              ('Tools', doc.content.skills.tools),
-              ('Soft skill', doc.content.skills.soft),
-            ])
-              if (list.isNotEmpty)
-                Text('$label: ${list.join(', ')}',
-                    style: poppins.copyWith(fontSize: 13, height: 1.5)),
-            if (doc.content.languages.isNotEmpty)
-              Text(
-                  'Bahasa: ${doc.content.languages.map((l) => '${l.name} (${l.level})').join(', ')}',
-                  style: poppins.copyWith(fontSize: 13, height: 1.5)),
-          ]),
+        _Card(title: 'Skill & Bahasa', children: [
+          Text('Tulis hanya skill yang benar-benar kamu kuasai.',
+              style: poppins.copyWith(
+                  fontSize: 13, height: 1.5, color: AuthColors.body)),
+          const SizedBox(height: 10),
+          for (final (label, list) in [
+            ('Hard skill', _skills.hard),
+            ('Tools', _skills.tools),
+            ('Soft skill', _skills.soft),
+          ])
+            if (list.isNotEmpty) ...[
+              Text(label,
+                  style: poppins.copyWith(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final s in list)
+                  InputChip(
+                    // Up to 60 characters: wrap instead of cutting.
+                    label: Text(s, softWrap: true, maxLines: 4),
+                    backgroundColor: Colors.white,
+                    deleteButtonTooltipMessage: 'Hapus $s',
+                    onDeleted: () => _removeSkill(s),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+            ],
+          TextField(
+            key: const Key('cv-add-skill'),
+            controller: _skill,
+            maxLength: 60,
+            decoration: authInputDecoration('Contoh: Python'),
+            onSubmitted: (_) => _addSkill(),
+          ),
+          PortfolioOutlineButton(
+              icon: Icons.add_rounded,
+              label: 'Tambah skill',
+              onPressed: _addSkill),
+          if (doc.content.languages.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+                'Bahasa: ${doc.content.languages.map((l) => '${l.name} (${l.level})').join(', ')}',
+                style: poppins.copyWith(fontSize: 13, height: 1.5)),
+          ],
+          const SizedBox(height: 6),
+        ]),
       ],
     );
   }
@@ -511,6 +628,9 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
           onChanged: (v) => _setItem(i, it.copyWith(included: v)),
         ),
         if (it.included) ...[
+          if (_organizations[it.activityId] case final org?)
+            _field(org, 'cv-org-${it.activityId}',
+                'Nama organisasi atau perusahaan'),
           if (question != null) _Question(question),
           for (var j = 0; j < _bullets[i].length; j++)
             Padding(

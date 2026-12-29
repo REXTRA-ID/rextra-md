@@ -1,0 +1,99 @@
+{
+  "data": {
+    "criteria": [
+      {
+        "key": "ats",
+        "title": "Keterbacaan ATS & format",
+        "status": "good",
+        "analysis": "Satu kolom, judul bagian standar, dan semua isi muat.",
+        "why": "Banyak perusahaan memakai sistem yang membaca teks CV sebelum HRD. Isi yang tidak tercetak atau tidak terbaca tidak ikut dinilai.",
+        "issues": []
+      },
+      {
+        "key": "contact",
+        "title": "Kontak & identitas",
+        "status": "good",
+        "analysis": "Nama, email, nomor HP, dan kota sudah lengkap.",
+        "why": "HRD perlu tahu siapa kamu dan cara menghubungimu. Data pribadi seperti NIK tidak diperlukan untuk menyaring CV.",
+        "issues": []
+      },
+      {
+        "key": "summary",
+        "title": "Ringkasan",
+        "status": "improve",
+        "analysis": "Ringkasan masih bisa diperkuat.",
+        "why": "Ringkasan ada di bagian atas, tempat HRD mulai membaca. Isinya posisi tujuan, bidang studi, dan bukti terkuatmu.",
+        "issues": [
+          {
+            "text": "Ringkasan kamu terlalu singkat dan tidak menunjukkan kualifikasi sebagai Backend Engineer bagi mahasiswa Statistika.",
+            "activity_id": "summary",
+            "title": "Ringkasan",
+            "before": "Saya suka data. Saya ingin bekerja.",
+            "suggestion": ""
+          }
+        ]
+      },
+      {
+        "key": "experience",
+        "title": "Pengalaman & bukti dampak",
+        "status": "improve",
+        "analysis": "Ada 2 hal yang bisa diperkuat.",
+        "why": "HRD mencari bukti: apa yang kamu kerjakan, caranya, dan hasilnya. Peran, organisasi, dan tanggal membuat bukti itu bisa dicek.",
+        "issues": [
+          {
+            "text": "Poin ini terlalu umum dan tidak menjelaskan tindakan konkret yang kamu lakukan.",
+            "activity_id": "9e65651d-8677-4fa5-bc25-7c0aacd5cddd",
+            "title": "Data Analyst Intern",
+            "before": "Bertanggung jawab atas data",
+            "suggestion": ""
+          },
+          {
+            "text": "Poin ini terlalu samar; jelaskan kontribusi teknis kamu dalam analisis data tersebut.",
+            "activity_id": "2fe2948d-19d9-4886-99ec-b6ec25283e1d",
+            "title": "Ketua Tim",
+            "before": "Membantu tim dalam proyek",
+            "suggestion": "Menganalisis data transportasi publik untuk menyusun rekomendasi kebijakan dan meraih Juara 2 dari 85 tim."
+          }
+        ]
+      },
+      {
+        "key": "keywords",
+        "title": "Kata kunci posisi target",
+        "status": "improve",
+        "analysis": "1 dari 12 skill untuk Backend Engineer di Kamus Karier ada di CV-mu.",
+        "why": "Sistem ATS dan HRD mencari nama skill yang dibutuhkan posisi itu di dalam CV.",
+        "issues": [
+          {
+            "text": "Belum ada di CV: Agile / Scrum, Code Review, Database Optimization, Git & Version Control, Golang, Message Queue (Kafka/RabbitMQ), Microservices, PostgreSQL, Redis, REST API Design, System Design. Tambahkan hanya yang benar-benar kamu kuasai.",
+            "activity_id": "",
+            "title": "",
+            "before": "",
+            "suggestion": ""
+          }
+        ]
+      },
+      {
+        "key": "skills",
+        "title": "Skill yang didukung bukti",
+        "status": "good",
+        "analysis": "2 dari 3 hard skill dan tools disebut di kegiatanmu.",
+        "why": "Skill yang juga disebut di pengalaman lebih mudah dipercaya daripada skill yang hanya ada di daftar.",
+        "issues": []
+      },
+      {
+        "key": "education",
+        "title": "Kelengkapan pendidikan",
+        "status": "good",
+        "analysis": "Institusi, program studi, dan tanggalnya lengkap.",
+        "why": "Jurusan dan tahun lulus sering menjadi syarat minimum lowongan.",
+        "issues": []
+      }
+    ],
+    "good": 4,
+    "assessed": 7,
+    "reviews_left": 2,
+    "reviewed_at": "2026-12-29T15:15:09.283528Z"
+  },
+  "message": "ok",
+  "success": true
+}

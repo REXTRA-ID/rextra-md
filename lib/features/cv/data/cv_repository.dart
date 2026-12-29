@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../domain/cv_models.dart';
+import '../domain/cv_quality.dart';
 
 /// Kesalahan dari API CV, dengan pesan yang bisa langsung ditampilkan.
 class CvException implements Exception {
@@ -40,12 +41,13 @@ class CvRepository {
   static const draftTimeout = Duration(seconds: 150);
 
   Future<Map> _send(Future<Response> Function() request,
-      {String fallback = 'Terjadi kesalahan. Coba lagi sebentar.'}) async {
+      {String fallback = 'Terjadi kesalahan. Coba lagi sebentar.',
+      String offline = 'Koneksi terputus. Coba lagi.'}) async {
     final Response res;
     try {
       res = await request();
     } on DioException {
-      throw const CvException(0, 'connection', cvConnectionMessage);
+      throw CvException(0, 'connection', offline);
     }
     final body = res.data is Map ? res.data as Map : const {};
     final status = res.statusCode ?? 0;
@@ -72,11 +74,32 @@ class CvRepository {
   }
 
   Future<CvDocument> create(CvCreateInput input) async {
-    final body = await _send(() => _dio.post(_base,
-        data: input.toJson(),
-        options:
-            Options(receiveTimeout: draftTimeout, sendTimeout: draftTimeout)));
+    final body = await _send(
+        () => _dio.post(_base,
+            data: input.toJson(),
+            options: Options(
+                receiveTimeout: draftTimeout, sendTimeout: draftTimeout)),
+        offline: cvConnectionMessage);
     return CvDocument.fromJson(body['data'] as Map);
+  }
+
+  /// Kualitas CV saat ini. Gratis; dihitung ulang setiap kali dibaca.
+  Future<CvQuality> quality(String id) async {
+    final body = await _send(() => _dio.get('$_base/$id/score'),
+        fallback: 'Kualitas CV belum bisa dimuat.');
+    return CvQuality.fromJson(body['data'] as Map);
+  }
+
+  /// Meminta AI menilai tulisan. Memakai satu jatah draf ini.
+  Future<CvQuality> review(String id) async {
+    final body = await _send(
+        () => _dio.post('$_base/$id/score',
+            options: Options(
+                receiveTimeout: draftTimeout, sendTimeout: draftTimeout)),
+        fallback: 'CV belum bisa dinilai. Coba lagi sebentar.',
+        offline: 'Koneksi terputus. Penilaian mungkin tetap berjalan. '
+            'Buka lagi halaman ini sebentar lagi untuk melihat hasilnya.');
+    return CvQuality.fromJson(body['data'] as Map);
   }
 
   Future<CvDocument> get(String id) async {

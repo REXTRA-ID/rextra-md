@@ -127,9 +127,10 @@ class AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
+    // Grows with large text instead of cutting the label.
+    return ConstrainedBox(
+      constraints:
+          const BoxConstraints(minWidth: double.infinity, minHeight: 48),
       child: ElevatedButton(
         onPressed: loading ? null : onPressed,
         style: ElevatedButton.styleFrom(
@@ -150,7 +151,7 @@ class AuthPrimaryButton extends StatelessWidget {
                 child: CircularProgressIndicator(
                     strokeWidth: 2.4, color: Colors.white),
               )
-            : Text(label),
+            : Text(label, textAlign: TextAlign.center),
       ),
     );
   }

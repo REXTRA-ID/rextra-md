@@ -18,6 +18,9 @@ class FakeAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
   final List<Object?> bodies = [];
 
+  /// Optional delay before every answer, to test what the user sees meanwhile.
+  Duration delay = Duration.zero;
+
   FakeAdapter(this.replies);
 
   @override
@@ -30,6 +33,7 @@ class FakeAdapter implements HttpClientAdapter {
     bodies.add(options.data);
     final key = '${options.method} ${options.path}';
     final reply = replies[key];
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     if (reply == null) {
       return ResponseBody.fromString(
         jsonEncode({'message': 'no fake reply for $key'}),

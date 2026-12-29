@@ -4,6 +4,7 @@ import 'cv_create_page.dart';
 import 'cv_editor_page.dart';
 import 'cv_home_page.dart';
 import 'cv_photo_page.dart';
+import 'cv_quality_page.dart';
 
 final cvRoutes = <RouteBase>[
   GoRoute(path: '/cv', builder: (_, __) => const CvHomePage()),
@@ -12,4 +13,7 @@ final cvRoutes = <RouteBase>[
   GoRoute(
       path: '/cv/:id',
       builder: (_, s) => CvEditorPage(id: s.pathParameters['id']!)),
+  GoRoute(
+      path: '/cv/:id/kualitas',
+      builder: (_, s) => CvQualityPage(id: s.pathParameters['id']!)),
 ];

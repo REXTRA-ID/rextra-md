@@ -346,6 +346,7 @@ void main() {
       final firstId = ((_created()['data'] as Map)['content']['items']
           as List)[1]['activity_id'];
       await tester.ensureVisible(find.byKey(Key('cv-include-$firstId')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key('cv-include-$firstId')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('cv-save')));
