@@ -311,6 +311,102 @@ void main() {
     expect((adapter.bodies[i] as Map)['end_date'], '2024-04-16');
   });
 
+  group('isian untuk CV (opsional)', () {
+    testWidgets('organisasi, lokasi, dan tautan bukti ikut terkirim',
+        (tester) async {
+      final adapter = await _pump(
+          tester,
+          {
+            'POST /portfolio/semesters/$_semId/activities':
+                FakeReply(201, {'success': true, 'data': _activity()}),
+            'GET /portfolio/activities/$_actId':
+                FakeReply(200, {'success': true, 'data': _activity()}),
+          },
+          location: '/portofolio/semester/$_semId/kegiatan/baru');
+      await _pick(tester, 'activity-category', 'Magang');
+      await tester.enterText(
+          find.byKey(const Key('activity-name')), 'Magang Data');
+      await tester.enterText(find.byKey(const Key('activity-role')), 'Intern');
+      await tester.tap(find.byKey(const Key('activity-finished-no')));
+      await tester.tap(find.byKey(const Key('activity-start')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('10'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Untuk CV (opsional)'), findsOneWidget);
+      await tester.enterText(
+          find.byKey(const Key('activity-organization')), ' PT Contoh ');
+      await tester.enterText(
+          find.byKey(const Key('activity-location')), 'Jakarta');
+      await tester.enterText(find.byKey(const Key('activity-proof')),
+          'dicoding.com/certificates/ABC');
+      await tester.ensureVisible(find.text('Simpan'));
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      final i = adapter.requests.indexWhere((r) => r.method == 'POST');
+      final body = adapter.bodies[i] as Map;
+      expect(body['organization'], 'PT Contoh');
+      expect(body['location'], 'Jakarta');
+      expect(body['proof_link'], 'https://dicoding.com/certificates/ABC');
+    });
+
+    testWidgets('tautan bukti tidak valid: pesan di kolomnya, tidak terkirim',
+        (tester) async {
+      final adapter = await _pump(
+          tester,
+          {
+            'GET /portfolio/activities/$_actId':
+                FakeReply(200, {'success': true, 'data': _activity()}),
+          },
+          location: '/portofolio/kegiatan/$_actId/edit');
+      await tester.enterText(
+          find.byKey(const Key('activity-proof')), 'bukan tautan');
+      await tester.ensureVisible(find.text('Simpan'));
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(
+          find.text(
+              'Tautan tidak valid. Contoh: drive.google.com/... atau github.com/nama'),
+          findsOneWidget);
+      expect(adapter.requests.where((r) => r.method == 'PUT'), isEmpty);
+    });
+
+    testWidgets('tautan Google Drive: pengingat akses publik', (tester) async {
+      await _pump(
+          tester,
+          {
+            'GET /portfolio/activities/$_actId':
+                FakeReply(200, {'success': true, 'data': _activity()}),
+          },
+          location: '/portofolio/kegiatan/$_actId/edit');
+      await tester.enterText(find.byKey(const Key('activity-proof')),
+          'https://drive.google.com/file/d/1');
+      await tester.pumpAndSettle();
+      expect(
+          find.textContaining('Siapa saja yang memiliki link'), findsOneWidget);
+    });
+
+    testWidgets('edit dan detail menampilkan isian CV yang tersimpan',
+        (tester) async {
+      final withCv = {
+        ..._activity(),
+        'organization': 'PT Contoh',
+        'location': 'Jakarta',
+        'proof_link': 'https://contoh.id/sertifikat',
+      };
+      await _pump(
+          tester,
+          {
+            'GET /portfolio/activities/$_actId':
+                FakeReply(200, {'success': true, 'data': withCv}),
+          },
+          location: '/portofolio/kegiatan/$_actId');
+      expect(find.text('PT Contoh'), findsOneWidget);
+      expect(find.text('Jakarta'), findsOneWidget);
+      expect(find.text('https://contoh.id/sertifikat'), findsOneWidget);
+    });
+  });
+
   testWidgets('setelah tambah semester lalu kembali, daftar di tab diperbarui',
       (tester) async {
     final adapter = await _pump(tester, {

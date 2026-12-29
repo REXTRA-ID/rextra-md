@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/external_link.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/portfolio_repository.dart';
@@ -202,12 +203,58 @@ class _DetailCard extends StatelessWidget {
             const SizedBox(height: 16),
             _field('Luaran', a.outcomes),
           ],
+          if (a.organization.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _field('Organisasi / Penyelenggara', a.organization),
+          ],
+          if (a.location.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _field('Lokasi', a.location),
+          ],
+          if (a.proofLink.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('Tautan Bukti', style: _label),
+            const SizedBox(height: 4),
+            _ProofLink(a.proofLink),
+          ],
           const SizedBox(height: 16),
           Text('Kualitas Item Portofolio', style: _label),
           const SizedBox(height: 4),
           Text('Segera hadir: dinilai oleh REXTRA AI',
               style: poppins.copyWith(fontSize: 14, color: AuthColors.body)),
         ],
+      ),
+    );
+  }
+}
+
+class _ProofLink extends ConsumerWidget {
+  const _ProofLink(this.link);
+  final String link;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return InkWell(
+      onTap: () async {
+        final opened = await ref
+            .read(openExternalProvider)(Uri.parse(link))
+            .catchError((_) => false);
+        if (!opened && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Tautan belum bisa dibuka.')));
+        }
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(link,
+              style: poppins.copyWith(
+                  fontSize: 15,
+                  color: AuthColors.blue,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AuthColors.blue)),
+        ),
       ),
     );
   }

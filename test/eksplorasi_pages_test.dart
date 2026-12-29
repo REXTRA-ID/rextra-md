@@ -276,6 +276,9 @@ void main() {
     expect(body['is_finished'], isTrue);
     expect(body['start_date'], '2026-02-01');
     expect(body['role'], 'Data Analyst Intern');
+    // Penyelenggara dari Eksplorasi terisi untuk CV.
+    expect(body['organization'], 'PT Contoh');
+    expect(body['proof_link'], '');
     final pid = _data('exploration_to_portfolio.json')['id'];
     expect(find.text('PORTOFOLIO $pid'), findsOneWidget);
   });

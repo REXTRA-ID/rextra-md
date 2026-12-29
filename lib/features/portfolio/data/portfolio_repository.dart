@@ -31,6 +31,11 @@ class ActivityInput {
   final String activities;
   final String outcomes;
 
+  /// Opsional, dipakai CV Generator.
+  final String organization;
+  final String location;
+  final String proofLink;
+
   const ActivityInput({
     required this.name,
     required this.category,
@@ -40,6 +45,9 @@ class ActivityInput {
     required this.role,
     this.activities = '',
     this.outcomes = '',
+    this.organization = '',
+    this.location = '',
+    this.proofLink = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +59,9 @@ class ActivityInput {
         'role': role,
         'activities': activities,
         'outcomes': outcomes,
+        'organization': organization,
+        'location': location,
+        'proof_link': proofLink,
       };
 }
 
@@ -69,6 +80,9 @@ class PortfolioActivity extends ActivityInput {
     required super.role,
     super.activities,
     super.outcomes,
+    super.organization,
+    super.location,
+    super.proofLink,
   });
 
   /// Selesai hanya kalau ditandai selesai dan tanggal selesainya sudah
@@ -95,6 +109,9 @@ class PortfolioActivity extends ActivityInput {
         role: '${j['role'] ?? ''}',
         activities: '${j['activities'] ?? ''}',
         outcomes: '${j['outcomes'] ?? ''}',
+        organization: '${j['organization'] ?? ''}',
+        location: '${j['location'] ?? ''}',
+        proofLink: '${j['proof_link'] ?? ''}',
       );
 }
 

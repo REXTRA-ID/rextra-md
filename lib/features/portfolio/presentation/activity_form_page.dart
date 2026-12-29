@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
+import '../../../core/utils/web_link.dart';
 import '../../../core/widgets/date_input_field.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
@@ -37,6 +38,9 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
   final roleC = TextEditingController();
   final activitiesC = TextEditingController();
   final outcomesC = TextEditingController();
+  final organizationC = TextEditingController();
+  final locationC = TextEditingController();
+  final proofC = TextEditingController();
 
   List<String> categories = const [];
   String? category;
@@ -68,6 +72,9 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
     roleC.dispose();
     activitiesC.dispose();
     outcomesC.dispose();
+    organizationC.dispose();
+    locationC.dispose();
+    proofC.dispose();
     super.dispose();
   }
 
@@ -84,6 +91,9 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         roleC.text = a.role;
         activitiesC.text = a.activities;
         outcomesC.text = a.outcomes;
+        organizationC.text = a.organization;
+        locationC.text = a.location;
+        proofC.text = a.proofLink;
         category = a.category;
         finished = a.isDone;
         start = a.startDate;
@@ -106,6 +116,8 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
     final types = await explore.types();
     semesters = await _repo.semesters();
     nameC.text = a.name;
+    organizationC.text = a.organizer;
+    if (normalizeWebLink(a.link)?.isNotEmpty ?? false) proofC.text = a.link;
     final suggested =
         types.where((t) => t.name == a.type).firstOrNull?.portfolioCategory;
     category = suggested != null && cats.contains(suggested) ? suggested : null;
@@ -137,6 +149,9 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         role: roleC.text.trim(),
         activities: activitiesC.text.trim(),
         outcomes: outcomesC.text.trim(),
+        organization: organizationC.text.trim(),
+        location: locationC.text.trim(),
+        proofLink: normalizeWebLink(proofC.text) ?? '',
       );
 
   Future<void> _save() async {
@@ -215,6 +230,56 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
       ],
     );
   }
+
+  List<Widget> _cvFields() => [
+        Text('Untuk CV (opsional)',
+            style: poppins.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(
+            'HRD memeriksa nama organisasi dan bukti kegiatan. Isian ini '
+            'dipakai saat REXTRA AI menyusun CV-mu.',
+            style: poppins.copyWith(fontSize: 13, color: AuthColors.body)),
+        _gap(),
+        _text('Organisasi / Penyelenggara', 'organization', organizationC,
+            'Contoh: PT Telkom Indonesia, BEM UGM'),
+        _gap(),
+        _text('Lokasi', 'location', locationC, 'Contoh: Jakarta atau Daring',
+            maxLength: 100),
+        _gap(),
+        const AuthLabel('Tautan Bukti'),
+        TextFormField(
+          key: const Key('activity-proof'),
+          controller: proofC,
+          enabled: !saving,
+          maxLength: 500,
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+          decoration:
+              authInputDecoration('Sertifikat, repositori, atau dokumentasi')
+                  .copyWith(counterText: ''),
+          onChanged: (_) => setState(() {}),
+          validator: (v) => normalizeWebLink(v ?? '') == null
+              ? 'Tautan tidak valid. Contoh: drive.google.com/... atau github.com/nama'
+              : null,
+        ),
+        if (isSharedDocLink(proofC.text)) ...[
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline_rounded,
+                  size: 16, color: AuthColors.blue),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(sharedDocReminder,
+                    style: poppins.copyWith(
+                        fontSize: 12, color: AuthColors.body, height: 1.4)),
+              ),
+            ],
+          ),
+        ],
+      ];
 
   List<Widget> _semesterField() => [
         const AuthLabel('Semester Portofolio'),
@@ -404,6 +469,9 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                         _text('Luaran dalam Kegiatan', 'outcomes', outcomesC,
                             'Jelaskan luaran yang diperoleh',
                             maxLength: 1000, multiline: true),
+                        const SizedBox(height: 8),
+                        const Divider(height: 24, color: Color(0xFFE3E6EB)),
+                        ..._cvFields(),
                         const SizedBox(height: 24),
                         AuthPrimaryButton(
                             label: 'Simpan', loading: saving, onPressed: _save),
