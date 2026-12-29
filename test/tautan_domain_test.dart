@@ -29,22 +29,24 @@ void main() {
       expect(suggestedPlatforms({}),
           [LinkPlatform.linkedin, LinkPlatform.portfolio]);
     });
-    test('IT: GitHub paling atas setelah LinkedIn', () {
+    // Link Portofolio tepat setelah LinkedIn supaya selalu masuk 4 teratas
+    // yang dimuat CV.
+    test('IT: LinkedIn, Link Portofolio, lalu GitHub', () {
       final s = suggestedPlatforms({FieldGroup.it});
-      expect(s.take(3),
-          [LinkPlatform.linkedin, LinkPlatform.github, LinkPlatform.portfolio]);
+      expect(s.take(3), [
+        LinkPlatform.linkedin,
+        LinkPlatform.portfolio,
+        LinkPlatform.github,
+      ]);
       expect(s, containsAll([LinkPlatform.gitlab, LinkPlatform.kaggle]));
     });
-    test('desain: Behance, Dribbble, Instagram', () {
-      expect(
-          suggestedPlatforms({FieldGroup.design}),
-          containsAllInOrder([
-            LinkPlatform.linkedin,
-            LinkPlatform.behance,
-            LinkPlatform.dribbble,
-            LinkPlatform.instagram,
-            LinkPlatform.portfolio,
-          ]));
+    test('desain: Link Portofolio masuk 4 teratas', () {
+      expect(suggestedPlatforms({FieldGroup.design}).take(4), [
+        LinkPlatform.linkedin,
+        LinkPlatform.portfolio,
+        LinkPlatform.behance,
+        LinkPlatform.dribbble,
+      ]);
     });
     test('sosial/people: Instagram, TikTok, X tanpa duplikat', () {
       final s = suggestedPlatforms({FieldGroup.people, FieldGroup.design});

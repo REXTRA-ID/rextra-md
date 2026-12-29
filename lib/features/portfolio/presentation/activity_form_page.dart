@@ -116,8 +116,9 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
     final types = await explore.types();
     semesters = await _repo.semesters();
     nameC.text = a.name;
+    // Tautan Eksplorasi bisa berupa halaman pendaftaran, jadi tidak
+    // dianggap tautan bukti.
     organizationC.text = a.organizer;
-    if (normalizeWebLink(a.link)?.isNotEmpty ?? false) proofC.text = a.link;
     final suggested =
         types.where((t) => t.name == a.type).firstOrNull?.portfolioCategory;
     category = suggested != null && cats.contains(suggested) ? suggested : null;
@@ -237,7 +238,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         const SizedBox(height: 4),
         Text(
             'HRD memeriksa nama organisasi dan bukti kegiatan. Isian ini '
-            'dipakai saat REXTRA AI menyusun CV-mu.',
+            'akan dipakai CV Generator REXTRA (segera hadir).',
             style: poppins.copyWith(fontSize: 13, color: AuthColors.body)),
         _gap(),
         _text('Organisasi / Penyelenggara', 'organization', organizationC,

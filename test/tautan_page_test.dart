@@ -122,7 +122,7 @@ void main() {
     final i = adapter.requests.indexWhere((r) => r.method == 'PUT');
     final links = (adapter.bodies[i] as Map)['links'] as List;
     expect(links.map((l) => (l as Map)['platform']),
-        ['github', 'portfolio', 'instagram']);
+        ['portfolio', 'github', 'instagram']);
     expect(find.text('Tautan tersimpan'), findsOneWidget);
   });
 

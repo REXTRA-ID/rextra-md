@@ -102,14 +102,15 @@ const _secondary = {
   FieldGroup.people: [LinkPlatform.youtube, LinkPlatform.medium],
 };
 
-/// Urutan kolom yang disarankan. LinkedIn dan Link Portofolio selalu ada;
-/// tautan utama bidang di antara keduanya, sisanya setelahnya.
+/// Urutan kolom yang disarankan. LinkedIn dan Link Portofolio selalu ada
+/// dan paling atas, supaya masuk 4 tautan yang dimuat CV; lalu tautan utama
+/// bidang, lalu sisanya.
 List<LinkPlatform> suggestedPlatforms(Set<FieldGroup> groups) {
   final ordered = FieldGroup.values.where(groups.contains);
   final out = <LinkPlatform>[
     LinkPlatform.linkedin,
-    for (final g in ordered) ..._primary[g]!,
     LinkPlatform.portfolio,
+    for (final g in ordered) ..._primary[g]!,
     for (final g in ordered) ..._secondary[g]!,
   ];
   final seen = <LinkPlatform>{};
@@ -145,7 +146,10 @@ String? linkError(LinkPlatform p, String raw) {
   if (!_onDomain(u.host.toLowerCase().replaceFirst('www.', ''), p.domains)) {
     return 'Tautan harus ke ${p.domains.first}';
   }
-  if (u.path.replaceAll('/', '').isEmpty) {
+  // Hanya halaman utama platform yang ditolak; profil bisa di subdomain
+  // tanpa path (nama.medium.com).
+  final host = u.host.toLowerCase().replaceFirst('www.', '');
+  if (p.domains.contains(host) && u.path.replaceAll('/', '').isEmpty) {
     return 'Tautkan ke profilmu, bukan halaman utama';
   }
   return null;
