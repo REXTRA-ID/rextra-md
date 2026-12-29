@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
+import '../../profil_studi/study_profile.dart';
 
 class AuthService {
   /// [dio] hanya untuk tes; aplikasi memakai klien bersama [ApiClient.dio].
@@ -24,7 +25,7 @@ class AuthService {
     required String password,
     required String phone,
     String? institution,
-    int? semester,
+    String? studyStatus,
   }) async {
     try {
       final res = await _dio.post(
@@ -36,7 +37,7 @@ class AuthService {
           'phone_number': phone,
           if (institution != null && institution.isNotEmpty)
             'institution': institution,
-          if (semester != null) 'semester': semester,
+          if (studyStatus != null) 'study_status': studyStatus,
         },
         options: Options(validateStatus: (s) => s != null && s < 600),
       );
@@ -127,6 +128,17 @@ class AuthService {
   Future<Map<String, dynamic>> me() async {
     final res = await _dio.get('/auth/me');
     return (res.data is Map<String, dynamic>) ? res.data as Map<String, dynamic> : {'data': res.data};
+  }
+
+  /// Menyimpan data studi dari Lengkapi Profil, menggantikan yang lama.
+  Future<void> updateStudy(StudyProfile study) async {
+    final res = await _dio.put('/auth/me/study',
+        data: study.toRequest(),
+        options: Options(validateStatus: (s) => s != null && s < 600));
+    if ((res.statusCode ?? 0) >= 400) {
+      throw Exception(_serverMessage(res.data) ??
+          'Gagal menyimpan profil (HTTP ${res.statusCode})');
+    }
   }
 
   Future<void> logout() async {

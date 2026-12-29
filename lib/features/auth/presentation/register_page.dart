@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/data/auth_service.dart';
+import '../../profil_studi/study_choice.dart';
 import 'legal_document_page.dart';
 import 'widgets/auth_kit.dart';
 
@@ -19,8 +20,6 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  static const _maxSemester = 14;
-
   final _formKey = GlobalKey<FormState>();
   final nameC = TextEditingController();
   final institutionC = TextEditingController();
@@ -29,7 +28,8 @@ class _RegisterPageState extends State<RegisterPage> {
   final passC = TextEditingController();
   final confirmC = TextEditingController();
 
-  int? semester;
+  /// 'siswa' atau 'mahasiswa'.
+  String? studyStatus;
   bool agree = false;
   bool showPass = false;
   bool showConfirm = false;
@@ -78,7 +78,7 @@ class _RegisterPageState extends State<RegisterPage> {
         password: passC.text,
         phone: phoneC.text.trim(),
         institution: institutionC.text.trim(),
-        semester: semester,
+        studyStatus: studyStatus,
       );
       if (!mounted) return;
       final email = Uri.encodeQueryComponent(emailC.text.trim());
@@ -158,46 +158,39 @@ class _RegisterPageState extends State<RegisterPage> {
                 hint: 'Masukkan nama lengkap anda',
                 validator: (v) => _required(v, 'Nama wajib diisi'),
               ),
+              StudyChoice<String>(
+                key: const Key('register-status'),
+                label: 'Kamu seorang',
+                value: studyStatus,
+                enabled: !loading,
+                error: 'Pilih siswa atau mahasiswa',
+                options: const [
+                  ('siswa', 'Siswa', 'SMA, MA, atau SMK'),
+                  ('mahasiswa', 'Mahasiswa', 'Sedang kuliah'),
+                ],
+                onChanged: (v) => setState(() => studyStatus = v),
+              ),
               _field(
-                label: 'Institusi Pendidikan',
+                label: switch (studyStatus) {
+                  'siswa' => 'Nama Sekolah',
+                  'mahasiswa' => 'Nama Kampus',
+                  _ => 'Institusi Pendidikan',
+                },
                 keyName: 'institution',
                 controller: institutionC,
-                hint: 'Masukkan nama kampus atau sekolah',
+                hint: switch (studyStatus) {
+                  'siswa' => 'Masukkan nama sekolah',
+                  'mahasiswa' => 'Masukkan nama kampus',
+                  _ => 'Masukkan nama kampus atau sekolah',
+                },
                 maxLength: 150,
-                validator: (v) =>
-                    _required(v, 'Institusi pendidikan wajib diisi'),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AuthLabel('Semester'),
-                    DropdownButtonFormField<int>(
-                      key: const Key('register-semester'),
-                      initialValue: semester,
-                      isExpanded: true,
-                      menuMaxHeight: 280,
-                      borderRadius: BorderRadius.circular(10),
-                      dropdownColor: Colors.white,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                          color: AuthColors.ink),
-                      style: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 14,
-                          color: AuthColors.ink),
-                      decoration: authInputDecoration('Pilih semester'),
-                      items: [
-                        for (var i = 1; i <= _maxSemester; i++)
-                          DropdownMenuItem(value: i, child: Text('$i')),
-                      ],
-                      onChanged:
-                          loading ? null : (v) => setState(() => semester = v),
-                      validator: (v) =>
-                          v == null ? 'Pilih semester kamu' : null,
-                    ),
-                  ],
-                ),
+                validator: (v) => _required(
+                    v,
+                    switch (studyStatus) {
+                      'siswa' => 'Nama sekolah wajib diisi',
+                      'mahasiswa' => 'Nama kampus wajib diisi',
+                      _ => 'Institusi pendidikan wajib diisi',
+                    }),
               ),
               _field(
                 label: 'Alamat Email',
@@ -256,8 +249,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: Checkbox(
                       value: agree,
                       activeColor: AuthColors.blue,
-                      side: const BorderSide(
-                          color: AuthColors.blue, width: 1.5),
+                      side:
+                          const BorderSide(color: AuthColors.blue, width: 1.5),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4)),
                       onChanged: loading

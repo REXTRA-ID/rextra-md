@@ -13,6 +13,7 @@ import '../data/checkout_repository.dart';
 import '../data/club_repository.dart';
 import 'cancel_payment_sheet.dart';
 import 'membership_status_page.dart';
+import 'service_fee.dart';
 import 'payment_method_widgets.dart' show dangerRed;
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
@@ -314,16 +315,19 @@ class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = payment;
-    Widget row(String label, Widget value) => Padding(
+    Widget row(String label, Widget value, {Widget? name}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: name == null
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               SizedBox(
                 width: 116,
-                child: Text(label,
-                    style:
-                        _text.copyWith(fontSize: 13, color: AuthColors.body)),
+                child: name ??
+                    Text(label,
+                        style: _text.copyWith(
+                            fontSize: 13, color: AuthColors.body)),
               ),
               Expanded(child: value),
             ],
@@ -348,7 +352,9 @@ class _Details extends StatelessWidget {
           ] else
             row('Paket', value('${p.plan} Plan · ${periodLabel(p.months)}')),
           if (p.method.isNotEmpty) row('Metode', value(methodName(p.method))),
-          if (p.adminFee > 0) row('Biaya admin', value(rupiah(p.adminFee))),
+          if (p.adminFee > 0)
+            row('', value(rupiah(p.adminFee)),
+                name: ServiceFeeLabel(fee: p.adminFee)),
           row('Total', value(rupiah(p.total), bold: true)),
           if (p.state == PaymentState.pending && p.payCode.isNotEmpty)
             row(

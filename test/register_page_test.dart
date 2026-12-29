@@ -20,7 +20,8 @@ Future<FakeAdapter> _pump(WidgetTester tester) async {
   final router = GoRouter(initialLocation: '/register', routes: [
     GoRoute(
         path: '/register',
-        builder: (_, __) => RegisterPage(auth: AuthService(dio: fakeDio(adapter)))),
+        builder: (_, __) =>
+            RegisterPage(auth: AuthService(dio: fakeDio(adapter)))),
     GoRoute(
         path: '/verify',
         builder: (_, s) =>
@@ -42,8 +43,10 @@ void main() {
     for (final t in [
       'Daftar Akun',
       'Nama Lengkap',
+      'Kamu seorang',
+      'Siswa',
+      'Mahasiswa',
       'Institusi Pendidikan',
-      'Semester',
       'Alamat Email',
       'Nomor HP',
       'Kata Sandi',
@@ -52,9 +55,14 @@ void main() {
       expect(find.text(t), findsWidgets, reason: t);
     }
     expect(find.text('Google'), findsNothing);
+    // Semester ditanya di Lengkapi Profil, bukan di sini.
+    expect(find.text('Semester'), findsNothing);
+    // Status ditanya sebelum institusi.
+    expect(tester.getTopLeft(find.text('Kamu seorang')).dy,
+        lessThan(tester.getTopLeft(find.text('Institusi Pendidikan')).dy));
   });
 
-  testWidgets('mengirim institusi dan semester ke backend', (tester) async {
+  testWidgets('mengirim status dan institusi ke backend', (tester) async {
     final adapter = await _pump(tester);
     await _type(tester, 'name', 'Budi Santoso');
     await _type(tester, 'institution', 'Universitas Gadjah Mada');
@@ -63,10 +71,12 @@ void main() {
     await _type(tester, 'password', 'Rahasia123');
     await _type(tester, 'confirm', 'Rahasia123');
 
-    await tester.tap(find.byKey(const Key('register-semester')));
+    await tester.tap(find.text('Siswa'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('3').last);
+    expect(find.text('Nama Sekolah'), findsOneWidget);
+    await tester.tap(find.text('Mahasiswa'));
     await tester.pumpAndSettle();
+    expect(find.text('Nama Kampus'), findsOneWidget);
 
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
@@ -75,12 +85,13 @@ void main() {
 
     final body = adapter.bodies.single as Map;
     expect(body['institution'], 'Universitas Gadjah Mada');
-    expect(body['semester'], 3);
+    expect(body['study_status'], 'mahasiswa');
+    expect(body.containsKey('semester'), isFalse);
     expect(body['email'], 'budi@example.com');
     expect(find.text('VERIFY budi@example.com'), findsOneWidget);
   });
 
-  testWidgets('semester wajib dipilih', (tester) async {
+  testWidgets('siswa atau mahasiswa wajib dipilih', (tester) async {
     final adapter = await _pump(tester);
     await _type(tester, 'name', 'Budi Santoso');
     await _type(tester, 'institution', 'UGM');
@@ -92,7 +103,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.widgetWithText(ElevatedButton, 'Daftar'));
     await tester.pumpAndSettle();
-    expect(find.text('Pilih semester kamu'), findsOneWidget);
+    expect(find.text('Pilih siswa atau mahasiswa'), findsOneWidget);
     expect(adapter.requests, isEmpty);
   });
 

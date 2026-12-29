@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/utils/rupiah.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/checkout_repository.dart';
+import 'service_fee.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -197,8 +198,8 @@ class _Channels extends StatelessWidget {
                             ? 'Hanya untuk ${rupiah(c.minAmount)} sampai '
                                 '${rupiah(c.maxAmount)}'
                             : c.adminFee > 0
-                                ? 'Biaya admin ${rupiah(c.adminFee)}'
-                                : 'Tanpa biaya admin',
+                                ? 'Biaya layanan ${rupiah(c.adminFee)}'
+                                : 'Tanpa biaya layanan',
                         style: _text.copyWith(
                             fontSize: 12, color: AuthColors.body)),
                   ),
@@ -267,16 +268,19 @@ class PaymentTotalBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget row(String label, String value, {bool bold = false}) => Padding(
+    Widget row(String label, String value, {bool bold = false, Widget? name}) =>
+        Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(
             children: [
               Expanded(
-                child: Text(label,
-                    style: _text.copyWith(
-                        fontSize: bold ? 15 : 13,
-                        fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-                        color: bold ? AuthColors.ink : AuthColors.body)),
+                child: name ??
+                    Text(label,
+                        style: _text.copyWith(
+                            fontSize: bold ? 15 : 13,
+                            fontWeight:
+                                bold ? FontWeight.w700 : FontWeight.w400,
+                            color: bold ? AuthColors.ink : AuthColors.body)),
               ),
               Text(value,
                   style: _text.copyWith(
@@ -312,7 +316,7 @@ class PaymentTotalBar extends StatelessWidget {
                       color: _saveGreen)),
             ),
           for (final (label, value) in lines) row(label, value),
-          if (fee > 0) row('Biaya admin', rupiah(fee)),
+          if (fee > 0) row('', rupiah(fee), name: ServiceFeeLabel(fee: fee)),
           busy
               ? row('Total', 'Menghitung…', bold: true)
               : row('Total', rupiah(total + fee), bold: true),

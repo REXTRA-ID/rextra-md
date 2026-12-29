@@ -7,11 +7,16 @@ import '../../auth/data/auth_service.dart';
 import '../../persona/data/persona_repository.dart';
 import '../../persona/domain/persona_models.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
+import '../../profil_studi/study_profile.dart';
 
 /// Konten tab "Profil" di halaman Home — menampilkan info akun
 /// dan satu-satunya jalan resmi untuk keluar dari sesi login.
 class ProfileTabView extends ConsumerStatefulWidget {
-  const ProfileTabView({super.key, this.auth, this.personaRepo});
+  const ProfileTabView(
+      {super.key, this.auth, this.personaRepo, this.onStudyChanged});
+
+  /// Dipanggil setelah data studi disimpan, agar Beranda ikut diperbarui.
+  final VoidCallback? onStudyChanged;
 
   /// Untuk tes; tanpa ini memakai layanan biasa.
   final AuthService? auth;
@@ -60,6 +65,13 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
     }
   }
 
+  Future<void> _editStudy() async {
+    final saved = await context.push<bool>('/profil/lengkapi');
+    if (saved != true || !mounted) return;
+    widget.onStudyChanged?.call();
+    await _loadMe();
+  }
+
   Future<void> _logout() async {
     setState(() => _loggingOut = true);
     // Persona dan status misi akun ini tidak boleh terbawa ke akun yang
@@ -86,7 +98,7 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
       return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
-    final semester = _personalInfo?['semester'];
+    final study = StudyProfile.fromInfo(_personalInfo ?? const {});
     final persona = _personaStatus?.type;
     final membership = ref.watch(membershipStatusProvider).valueOrNull;
 
@@ -118,13 +130,32 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
             (Icons.phone_rounded, 'Nomor HP', text('phone_number')!),
           if (text('institution') != null)
             (Icons.school_rounded, 'Institusi', text('institution')!),
-          if (semester is num)
+          if (study.kind != null)
+            (Icons.badge_rounded, 'Status', study.kind!.label),
+          if (study.semester != null)
             (
               Icons.calendar_month_rounded,
               'Studi',
-              'Semester ${semester.toInt()}'
+              'Semester ${study.semester}'
+            )
+          else if (study.grade != null)
+            (
+              Icons.calendar_month_rounded,
+              'Studi',
+              'Kelas ${study.grade} · ${study.major}'
             ),
         ]),
+        if (study.complete != null) ...[
+          const SizedBox(height: 16),
+          _ShortcutCard(
+            icon: Icons.edit_rounded,
+            title: study.complete! ? 'Ubah Data Studi' : 'Lengkapi Profil',
+            subtitle: study.complete!
+                ? 'Status, institusi, dan semester atau kelas'
+                : 'Pilih tujuanmu supaya Beranda menyesuaikan',
+            onTap: _editStudy,
+          ),
+        ],
         if (_personaStatus != null && !_personaStatus!.isComplete) ...[
           const SizedBox(height: 16),
           _MissionReminderCard(status: _personaStatus!),

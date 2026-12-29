@@ -252,7 +252,7 @@ void main() {
     expect(find.text('Item Transaksi'), findsOneWidget);
     expect(find.text('Membership Baru — REXTRA Club Basic'), findsOneWidget);
     expect(find.text('Subtotal (1 item)'), findsOneWidget);
-    expect(find.text('Biaya admin'), findsOneWidget);
+    expect(find.text('Biaya layanan'), findsOneWidget);
     expect(find.text('Total Transaksi'), findsOneWidget);
     expect(find.text('Rp33.500'), findsOneWidget);
     expect(find.text('Ulangi Transaksi'), findsNothing);

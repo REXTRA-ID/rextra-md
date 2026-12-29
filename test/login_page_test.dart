@@ -13,6 +13,8 @@ import 'support/fake_adapter.dart';
 /// Login yang selalu berhasil tanpa menyentuh server atau penyimpanan.
 class _OkAuth extends AuthService {
   _OkAuth() : super(dio: fakeDio(FakeAdapter({})));
+  _OkAuth.withMe(FakeReply me)
+      : super(dio: fakeDio(FakeAdapter({'GET /auth/me': me})));
   @override
   Future<void> login({required String email, required String password}) async {}
 }
@@ -27,13 +29,20 @@ class _ExistingPersona extends PersonaNotifier {
       : PersonaStatus(type: type!, completedMissions: 2, totalMissions: 5);
 }
 
-Future<void> _login(WidgetTester tester, PersonaType? existing) async {
+Future<void> _login(WidgetTester tester, PersonaType? existing,
+    {FakeReply? me}) async {
   tester.view.physicalSize = const Size(393, 852);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   Widget page(String t) => Scaffold(body: Text(t));
   final router = GoRouter(initialLocation: '/login', routes: [
-    GoRoute(path: '/login', builder: (_, __) => LoginPage(auth: _OkAuth())),
+    GoRoute(
+        path: '/login',
+        builder: (_, __) =>
+            LoginPage(auth: me == null ? _OkAuth() : _OkAuth.withMe(me))),
+    GoRoute(
+        path: '/profil/lengkapi',
+        builder: (_, s) => page('LENGKAPI ${s.uri.queryParameters['next']}')),
     GoRoute(path: '/home', builder: (_, __) => page('HOME')),
     GoRoute(path: '/persona/result', builder: (_, __) => page('PERSONA')),
     GoRoute(path: '/persona/welcome', builder: (_, __) => page('WELCOME')),
@@ -110,5 +119,21 @@ void main() {
       (tester) async {
     await _login(tester, null);
     expect(find.text('WELCOME'), findsOneWidget);
+  });
+
+  testWidgets('data studi belum lengkap: ke Lengkapi Profil dulu',
+      (tester) async {
+    final me = FakeReply(200, fixture('me_study_incomplete.json'));
+    await _login(tester, null, me: me);
+    expect(find.text('LENGKAPI /persona/welcome'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _login(tester, PersonaType.builder, me: me);
+    expect(find.text('LENGKAPI /home'), findsOneWidget);
+  });
+
+  testWidgets('data studi lengkap: tidak ditanya lagi', (tester) async {
+    await _login(tester, PersonaType.builder,
+        me: FakeReply(200, fixture('me_study_sma.json')));
+    expect(find.text('HOME'), findsOneWidget);
   });
 }

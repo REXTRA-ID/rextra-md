@@ -183,7 +183,7 @@ void main() {
         '/club/checkout?plan=${_planId('club_catalog.json', plan)}'
         '&duration=${_durationId('club_catalog.json', plan, months)}';
 
-    testWidgets('ringkasan, biaya admin, total, lalu bayar', (tester) async {
+    testWidgets('ringkasan, biaya layanan, total, lalu bayar', (tester) async {
       final adapter = await _pump(
           tester,
           {
@@ -209,9 +209,20 @@ void main() {
 
       await tester.tap(find.text('QRIS'));
       await tester.pumpAndSettle();
-      expect(find.text('Biaya admin'), findsOneWidget);
+      expect(find.text('Biaya layanan'), findsOneWidget);
       expect(find.text('Rp3.500'), findsOneWidget);
       expect(find.text('Rp303.500'), findsOneWidget);
+      await tester.tap(find.text('Biaya layanan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Apa itu biaya layanan?'), findsOneWidget);
+      expect(find.textContaining('Rp3.500 dikenakan sekali per transaksi'),
+          findsOneWidget);
+      expect(find.text('Pemrosesan pembayaran'), findsOneWidget);
+      expect(find.text('Operasional REXTRA'), findsOneWidget);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(find.text('Apa itu biaya layanan?'), findsNothing);
+
       await tester.tap(pay);
       await tester.pumpAndSettle();
 

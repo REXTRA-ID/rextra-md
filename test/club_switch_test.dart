@@ -236,7 +236,7 @@ void main() {
       expect(find.text('Kredit sisa paket (364 hari)'), findsOneWidget);
       expect(find.text('−Rp299.999'), findsOneWidget);
       expect(find.text('Rp480.000'), findsOneWidget);
-      expect(find.text('Biaya admin'), findsOneWidget);
+      expect(find.text('Biaya layanan'), findsOneWidget);
       expect(find.text('Rp3.500'), findsOneWidget);
       expect(find.text('Rp183.501'), findsOneWidget);
       expect(

@@ -14,6 +14,7 @@ import '../../kamus_karier/presentation/kamus_tab_view.dart';
 import '../../portfolio/presentation/portfolio_tab_view.dart';
 import '../../persona/domain/persona_models.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
+import '../../profil_studi/goal_card.dart';
 import 'profile_tab_view.dart';
 
 const _blue = Color(0xFF0057FF);
@@ -79,6 +80,16 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
   }
 
+  Future<void> _openGoal(String route) async {
+    // Kamus Karier adalah tab di halaman ini, bukan halaman terpisah.
+    if (route == '/home?tab=kamus') {
+      setState(() => navIndex = 2);
+      return;
+    }
+    final saved = await context.push<bool>(route);
+    if (saved == true && mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final persona = ref.watch(personaProvider).finalPersona;
@@ -125,7 +136,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
       body: navIndex == 4
-          ? const ProfileTabView()
+          ? ProfileTabView(onStudyChanged: _load)
           : navIndex == 3
               ? const EksplorasiPage(embedded: true)
               : navIndex == 1
@@ -195,6 +206,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                                   ),
                                 ],
                               ),
+                              if (_summary.study.complete != null)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                                  child: GoalCard(
+                                      study: _summary.study, onOpen: _openGoal),
+                                ),
                               const SizedBox(height: 24),
                               Padding(
                                 padding:

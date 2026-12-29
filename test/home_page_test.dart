@@ -466,4 +466,58 @@ void main() {
       expect(find.text('Magang Data Analyst'), findsOneWidget);
     });
   });
+
+  group('kartu tujuan', () {
+    FakeReply me(Map<String, Object?> study) => FakeReply(200, {
+          'data': {
+            'personal_info': {'username': 'Adhitya', ...study}
+          }
+        });
+
+    testWidgets('server lama tanpa data studi: tanpa kartu', (tester) async {
+      await _pump(tester, {'GET /auth/me': _me});
+      expect(find.byKey(const Key('home-goal-card')), findsNothing);
+    });
+
+    testWidgets('belum lengkap: ajakan melengkapi profil', (tester) async {
+      await _pump(tester, {
+        'GET /auth/me': FakeReply(200, fixture('me_study_incomplete.json')),
+      });
+      expect(find.text('Lengkapi profilmu'), findsOneWidget);
+    });
+
+    testWidgets('SMA ke Kenali Diri', (tester) async {
+      await _pump(tester, {
+        'GET /auth/me': FakeReply(200, fixture('me_study_sma.json')),
+      });
+      await tester.tap(find.text('Buka Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(find.text('KENALI'), findsOneWidget);
+    });
+
+    testWidgets('mahasiswa diajak ke Rencana Karier', (tester) async {
+      await _pump(tester, {
+        'GET /auth/me':
+            me({'study_status': 'mahasiswa', 'study_complete': true}),
+      });
+      expect(find.text('Buka Rencana Karier'), findsOneWidget);
+    });
+
+    testWidgets('SMK membuka tab Kamus Karier', (tester) async {
+      await _pump(tester, {
+        'GET /auth/me': me({
+          'study_status': 'siswa',
+          'school_type': 'smk',
+          'study_complete': true
+        }),
+      });
+      await tester.tap(find.text('Buka Kamus Karier'));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<HomeNavBar>(find.byKey(const Key('home-navbar')))
+              .selectedIndex,
+          2);
+    });
+  });
 }

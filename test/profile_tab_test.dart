@@ -41,6 +41,9 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
         path: '/rencana-karier',
         builder: (_, __) => const Scaffold(body: Text('RENCANA'))),
     GoRoute(
+        path: '/profil/lengkapi',
+        builder: (_, __) => const Scaffold(body: Text('LENGKAPI'))),
+    GoRoute(
         path: '/profil/tautan',
         builder: (_, __) => const Scaffold(body: Text('TAUTAN'))),
     GoRoute(
@@ -191,5 +194,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, {'username': 'Budi'});
     expect(header(), const [Color(0xFF015DFC), Color(0xFF20D4E2)]);
+  });
+
+  testWidgets('siswa: status, kelas dan jurusan, dan bisa diubah',
+      (tester) async {
+    final me = (fixture('me_study_sma.json') as Map)['data'] as Map;
+    await _pump(tester, Map<String, dynamic>.from(me['personal_info'] as Map));
+    expect(find.text('Siswa SMA/MA'), findsOneWidget);
+    expect(find.text('Kelas 11 · IPA'), findsOneWidget);
+    await tester.tap(find.text('Ubah Data Studi'));
+    await tester.pumpAndSettle();
+    expect(find.text('LENGKAPI'), findsOneWidget);
   });
 }

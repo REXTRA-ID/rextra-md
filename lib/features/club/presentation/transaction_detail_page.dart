@@ -8,6 +8,7 @@ import '../../../core/utils/nav_utils.dart';
 import '../../../core/utils/rupiah.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/checkout_repository.dart';
+import 'service_fee.dart';
 import 'transaction_widgets.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
@@ -212,7 +213,9 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
                   if (p.credit > 0)
                     _Line('Kredit sisa paket', '−${rupiah(p.credit)}',
                         saving: true),
-                  if (p.adminFee > 0) _Line('Biaya admin', rupiah(p.adminFee)),
+                  if (p.adminFee > 0)
+                    _Line('', rupiah(p.adminFee),
+                        name: ServiceFeeLabel(fee: p.adminFee)),
                   const SizedBox(height: 4),
                   _Line('Total Transaksi', rupiah(p.total), bold: true),
                 ],
@@ -309,8 +312,12 @@ class _Field extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.label, this.value, {this.bold = false, this.saving = false});
+  const _Line(this.label, this.value,
+      {this.bold = false, this.saving = false, this.name});
   final String label;
+
+  /// Pengganti [label], mis. label yang bisa diketuk.
+  final Widget? name;
   final String value;
   final bool bold;
   final bool saving;
@@ -321,11 +328,12 @@ class _Line extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(label,
-                  style: _text.copyWith(
-                      fontSize: bold ? 15 : 13,
-                      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-                      color: bold ? AuthColors.ink : AuthColors.body)),
+              child: name ??
+                  Text(label,
+                      style: _text.copyWith(
+                          fontSize: bold ? 15 : 13,
+                          fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+                          color: bold ? AuthColors.ink : AuthColors.body)),
             ),
             Text(value,
                 style: _text.copyWith(

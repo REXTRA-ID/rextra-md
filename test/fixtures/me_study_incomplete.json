@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "message": "success get me",
+  "data": {
+    "personal_info": {
+      "id": "1f8b7ff5-e014-4b31-a506-5ab20fcdbe5f",
+      "username": "QA Study",
+      "email": "siswa@example.com",
+      "phone_number": "0812",
+      "role": "USER",
+      "institution": "SMAN 1",
+      "semester": null,
+      "study_status": "siswa",
+      "school_type": "",
+      "grade": null,
+      "major": "",
+      "study_complete": false
+    }
+  }
+}
