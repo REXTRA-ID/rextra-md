@@ -7,6 +7,7 @@ import '../../../core/widgets/date_input_field.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../eksplorasi/data/exploration_repository.dart';
+import '../../persona/presentation/persona_missions.dart';
 import '../data/portfolio_repository.dart';
 import 'portfolio_widgets.dart';
 
@@ -142,11 +143,17 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     setState(() => saving = true);
+    // Dibaca sebelum await: halaman ini diganti setelah simpan.
+    final missions = ref.read(personaMissionsProvider);
+    final repo = _repo;
+    void recordPortfolio() =>
+        missions.completePortfolio(repo.activityTotal).ignore();
     try {
       if (fromExploration) {
         final a = await ref
             .read(explorationRepositoryProvider)
             .saveToPortfolio(widget.explorationId!, semester!.id, _input);
+        recordPortfolio();
         if (!mounted) return;
         markPortfolioChanged(ref);
         markExplorationChanged(ref);
@@ -160,6 +167,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         popOrGo(context, '/portofolio/kegiatan/${widget.activityId}');
       } else {
         final a = await _repo.createActivity(widget.semesterId!, _input);
+        recordPortfolio();
         if (!mounted) return;
         markPortfolioChanged(ref);
         showSavedToast(context);

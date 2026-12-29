@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "message": "success update persona mission",
+  "data": {
+    "user_id": "94f698cd-701e-4d42-97ef-453912b59bf2",
+    "mission_key": "portfolio_recorded",
+    "is_completed": true,
+    "progress": {
+      "completed_missions": 5,
+      "total_missions": 9,
+      "percentage": 55.56,
+      "current_phase": "achiever",
+      "next_persona": "achiever"
+    },
+    "transition": {
+      "from": "builder",
+      "to": "achiever",
+      "message": "Selamat! Kamu sekarang adalah The Achiever. Yuk mulai persiapkan kebutuhan untuk melamar kerja dan menghadapi tahapan seleksi dengan maksimal.",
+      "new_mission_count": 9
+    }
+  }
+}

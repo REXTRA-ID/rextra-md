@@ -158,6 +158,9 @@ class PortfolioRepository {
     return d is List ? d.whereType<String>().toList() : const [];
   }
 
+  /// Jumlah semua kegiatan Portofolio pengguna (untuk misi Portofolio).
+  Future<int> activityTotal() async => totalActivities(await semesters());
+
   Future<List<PortfolioSemester>> semesters() async {
     final d =
         _data(await _dio.get('$_base/semesters'), 'Gagal memuat portofolio');
@@ -217,3 +220,6 @@ final portfolioRevisionProvider = StateProvider<int>((_) => 0);
 
 void markPortfolioChanged(WidgetRef ref) =>
     ref.read(portfolioRevisionProvider.notifier).state++;
+
+int totalActivities(List<PortfolioSemester> list) =>
+    list.fold(0, (n, s) => n + s.activityCount);

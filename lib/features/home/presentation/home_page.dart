@@ -6,7 +6,10 @@ import 'package:go_router/go_router.dart';
 import '../data/home_repository.dart';
 import '../../club/data/club_repository.dart';
 import '../../club/presentation/membership_widgets.dart';
+import '../../eksplorasi/data/catalog_models.dart';
+import '../../eksplorasi/data/exploration_repository.dart';
 import '../../eksplorasi/presentation/eksplorasi_page.dart';
+import '../../portfolio/presentation/portfolio_widgets.dart' show formatDateId;
 import '../../kamus_karier/presentation/kamus_tab_view.dart';
 import '../../portfolio/presentation/portfolio_tab_view.dart';
 import '../../persona/domain/persona_models.dart';
@@ -32,19 +35,18 @@ const _softShadow = [
   BoxShadow(color: Color(0x14102A5C), blurRadius: 18, offset: Offset(0, 6)),
 ];
 
-/// Beranda sesuai desain REXTRA NEW 2025. Nama, persona dan poin berasal
-/// dari server; menu Eksplorasi membuka Pantau Kegiatan. Pencarian,
-/// Kalender, banner dan Kegiatan Terkini sudah tampil tetapi fiturnya belum
-/// ada, jadi memberi tahu "segera hadir" dan tidak menampilkan data contoh.
-/// Tab Beranda dari `/home?tab=…`: `kamus` (Cari), `kegiatan`, atau
-/// `profile`.
+/// Tab Beranda dari `/home?tab=…`: `portofolio`, `kamus` (Cari), `kegiatan`,
+/// atau `profile`.
 int homeTabOf(String? tab) => switch (tab) {
       'profile' => 4,
       'kegiatan' => 3,
+      'portofolio' => 1,
       'kamus' => 2,
       _ => 0,
     };
 
+/// Beranda sesuai desain REXTRA NEW 2025. Nama, persona, poin dan Kegiatan
+/// Terkini berasal dari server; menu Eksplorasi pindah ke tab Kegiatan.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key, this.initialTab = 0});
 
@@ -172,8 +174,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                                         _MenuItem(
                                           label: 'Eksplorasi',
                                           image: '$_art/menu_eksplorasi.png',
+                                          // Sama dengan tab Kegiatan di
+                                          // navbar, bukan halaman kedua.
                                           onTap: () =>
-                                              context.push('/eksplorasi'),
+                                              setState(() => navIndex = 3),
                                         ),
                                         _MenuItem(
                                           label: 'Kalender',
@@ -200,27 +204,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                                         context.push('/eksplorasi/jelajah')),
                               ),
                               const SizedBox(height: 28),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 16),
-                                child: Text('Kegiatan Terkini',
-                                    style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w700,
-                                        color: _ink)),
-                              ),
-                              const SizedBox(height: 4),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 16),
-                                child: Text(
-                                    'Magang, lomba, dan pelatihan dari mitra REXTRA '
-                                    'akan muncul di sini.',
-                                    style: TextStyle(
-                                        fontSize: 13,
-                                        height: 1.4,
-                                        color: _muted)),
-                              ),
-                              const SizedBox(height: 12),
-                              const _UpcomingActivities(),
+                              const _LatestCatalog(),
                             ],
                           ),
                         ),
@@ -561,7 +545,8 @@ class _ExplorasiBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           child: Material(
             child: Ink(
-              height: 140,
+              // 140 pada ukuran teks normal; ikut membesar bila teks diperbesar.
+              height: MediaQuery.textScalerOf(context).scale(104) + 36,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -651,27 +636,203 @@ class _ExplorasiBanner extends StatelessWidget {
 
 /// Kerangka kartu kegiatan: menunjukkan bentuk Kegiatan Terkini tanpa
 /// mengarang acara. Diganti data nyata saat fitur kegiatan siap.
-class _UpcomingActivities extends StatelessWidget {
-  const _UpcomingActivities();
+/// Kegiatan Terkini: lima kegiatan katalog dengan tenggat terdekat (backend
+/// sudah menyaring yang tutup dan mengurutkan menurut tenggat).
+class _LatestCatalog extends ConsumerStatefulWidget {
+  const _LatestCatalog();
+
+  @override
+  ConsumerState<_LatestCatalog> createState() => _LatestCatalogState();
+}
+
+class _LatestCatalogState extends ConsumerState<_LatestCatalog> {
+  static const _max = 5;
+  late Future<List<CatalogItem>> _items = _fetch();
+
+  Future<List<CatalogItem>> _fetch() async {
+    final page = await ref
+        .read(explorationRepositoryProvider)
+        .catalog(const CatalogQuery());
+    return page.items.take(_max).toList();
+  }
+
+  void _retry() {
+    final next = _fetch();
+    setState(() {
+      _items = next;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 196,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: 2,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (_, i) => _ActivityPlaceholder(first: i == 0),
+    return FutureBuilder<List<CatalogItem>>(
+      future: _items,
+      builder: (context, snap) {
+        final items = snap.data ?? const <CatalogItem>[];
+        final loading = snap.connectionState != ConnectionState.done;
+        final String subtitle;
+        if (loading) {
+          subtitle = 'Memuat kegiatan…';
+        } else if (snap.hasError) {
+          subtitle = 'Kegiatan belum bisa dimuat.';
+        } else if (items.isEmpty) {
+          subtitle = 'Belum ada kegiatan dari mitra REXTRA saat ini.';
+        } else {
+          subtitle = 'Magang, lomba, dan pelatihan yang tenggatnya terdekat.';
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 4),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text('Kegiatan Terkini',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: _ink)),
+                  ),
+                  if (items.isNotEmpty)
+                    TextButton(
+                      onPressed: () => context.push('/eksplorasi/jelajah'),
+                      style: TextButton.styleFrom(
+                          foregroundColor: _blue,
+                          minimumSize: const Size(48, 48)),
+                      child: const Text('Lihat semua',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(subtitle,
+                  style: const TextStyle(
+                      fontSize: 13, height: 1.4, color: _muted)),
+            ),
+            if (snap.hasError && !loading)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+                child: TextButton.icon(
+                  onPressed: _retry,
+                  style: TextButton.styleFrom(foregroundColor: _blue),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Coba lagi'),
+                ),
+              ),
+            if (loading || items.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(150) + 24,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: loading ? 2 : items.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (_, i) => loading
+                      ? const _CatalogSkeleton()
+                      : _LatestCatalogCard(
+                          item: items[i],
+                          onTap: () => context
+                              .push('/eksplorasi/jelajah/${items[i].id}')),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _LatestCatalogCard extends StatelessWidget {
+  const _LatestCatalogCard({required this.item, required this.onTap});
+  final CatalogItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = item.deadline;
+    return Container(
+      width: 240,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: _softShadow,
+      ),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: _line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8F0FF),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(item.type,
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _blue)),
+                ),
+                const SizedBox(height: 8),
+                Text(item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 15,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                        color: _ink)),
+                if (item.organizer.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(item.organizer,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, color: _muted)),
+                ],
+                const Spacer(),
+                if (d != null)
+                  Row(
+                    children: [
+                      const Icon(Icons.event_rounded, size: 16, color: _muted),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text('Daftar sampai ${formatDateId(d)}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _ink)),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _ActivityPlaceholder extends StatelessWidget {
-  const _ActivityPlaceholder({required this.first});
-  final bool first;
+class _CatalogSkeleton extends StatelessWidget {
+  const _CatalogSkeleton();
 
   @override
   Widget build(BuildContext context) {
@@ -683,69 +844,27 @@ class _ActivityPlaceholder extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
           ),
         );
-    return Container(
-      width: 260,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _line),
-        boxShadow: _softShadow,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 108,
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFE6F0FF), Color(0xFFDDF7F9)],
-              ),
-            ),
-            child: Stack(
-              children: [
-                const Center(
-                  child: Icon(Icons.event_available_rounded,
-                      size: 40, color: Color(0xFF8DB3E8)),
-                ),
-                if (first)
-                  Positioned(
-                    left: 10,
-                    top: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: _blue,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text('Segera hadir',
-                          style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white)),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                bar(96, 10),
-                const SizedBox(height: 10),
-                bar(196, 14),
-                const SizedBox(height: 8),
-                bar(140, 14),
-              ],
-            ),
-          ),
-        ],
+    return ExcludeSemantics(
+      child: Container(
+        width: 240,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            bar(72, 18),
+            const SizedBox(height: 12),
+            bar(196, 14),
+            const SizedBox(height: 8),
+            bar(140, 14),
+            const Spacer(),
+            bar(120, 12),
+          ],
+        ),
       ),
     );
   }

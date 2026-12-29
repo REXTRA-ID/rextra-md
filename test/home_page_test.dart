@@ -46,6 +46,10 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     GoRoute(
         path: '/eksplorasi/jelajah',
         builder: (_, s) => Scaffold(body: Text('JELAJAH ${s.uri.query}'))),
+    GoRoute(
+        path: '/eksplorasi/jelajah/:id',
+        builder: (_, s) =>
+            Scaffold(body: Text('KATALOG ${s.pathParameters['id']}'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -279,14 +283,19 @@ void main() {
     expect(find.text('JELAJAH '), findsOneWidget);
   });
 
-  testWidgets('menu Eksplorasi membuka Pantau Kegiatan', (tester) async {
+  testWidgets('menu Eksplorasi pindah ke tab Kegiatan, bukan halaman terpisah',
+      (tester) async {
     await _pump(tester, {
       'GET /auth/me': _me,
       'GET /my/membership': const FakeReply(404, {}),
+      'GET /exploration/activities':
+          FakeReply(200, fixture('exploration_activities.json')),
     });
     await tester.tap(find.text('Eksplorasi'));
     await tester.pumpAndSettle();
-    expect(find.text('EKSPLORASI'), findsOneWidget);
+    expect(find.text('EKSPLORASI'), findsNothing);
+    expect(find.text('Magang Data Analyst'), findsWidgets);
+    expect(find.byTooltip('Kembali'), findsNothing);
   });
 
   testWidgets('menu Hadiah membuka halaman Hadiah', (tester) async {
@@ -355,6 +364,7 @@ void main() {
 
   test('tautan /home?tab=kegiatan membuka tab Kegiatan', () {
     expect(homeTabOf('kegiatan'), 3);
+    expect(homeTabOf('portofolio'), 1);
   });
 
   testWidgets('misi Jelajah Profesi dari halaman misi membuka tab Cari',
@@ -397,5 +407,63 @@ void main() {
     expect(find.text('Kamus Karier Digital'), findsOneWidget);
     expect(find.text('Backend Engineer'), findsOneWidget);
     expect(find.byType(AppBar), findsNothing);
+  });
+
+  group('Kegiatan Terkini', () {
+    testWidgets('menampilkan kegiatan katalog dan membuka detailnya',
+        (tester) async {
+      await _pump(tester, {
+        'GET /auth/me': _me,
+        'GET /exploration/catalog':
+            FakeReply(200, fixture('exploration_catalog.json')),
+      });
+      expect(find.text('Segera hadir'), findsNothing);
+      expect(find.text('Magang Data Analyst'), findsOneWidget);
+      expect(find.text('PT Contoh'), findsOneWidget);
+      await tester.ensureVisible(find.text('Magang Data Analyst'));
+      await tester.tap(find.text('Magang Data Analyst'));
+      await tester.pumpAndSettle();
+      expect(find.text('KATALOG eee653dd-5525-4f6a-ad74-8105b6b81790'),
+          findsOneWidget);
+    });
+
+    testWidgets('Lihat semua membuka Jelajah Kegiatan', (tester) async {
+      await _pump(tester, {
+        'GET /auth/me': _me,
+        'GET /exploration/catalog':
+            FakeReply(200, fixture('exploration_catalog.json')),
+      });
+      await tester.ensureVisible(find.text('Lihat semua'));
+      await tester.tap(find.text('Lihat semua'));
+      await tester.pumpAndSettle();
+      expect(find.text('JELAJAH '), findsOneWidget);
+    });
+
+    testWidgets('katalog kosong: pesan jujur tanpa kartu contoh',
+        (tester) async {
+      await _pump(tester, {
+        'GET /auth/me': _me,
+        'GET /exploration/catalog':
+            FakeReply(200, fixture('exploration_catalog_empty.json')),
+      });
+      expect(find.text('Segera hadir'), findsNothing);
+      expect(find.text('Belum ada kegiatan dari mitra REXTRA saat ini.'),
+          findsOneWidget);
+      expect(find.text('Lihat semua'), findsNothing);
+    });
+
+    testWidgets('gagal dimuat: bisa coba lagi', (tester) async {
+      final adapter = await _pump(tester, {
+        'GET /auth/me': _me,
+        'GET /exploration/catalog': const FakeReply(500, {}),
+      });
+      expect(find.text('Kegiatan belum bisa dimuat.'), findsOneWidget);
+      adapter.replies['GET /exploration/catalog'] =
+          FakeReply(200, fixture('exploration_catalog.json'));
+      await tester.ensureVisible(find.text('Coba lagi'));
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Magang Data Analyst'), findsOneWidget);
+    });
   });
 }

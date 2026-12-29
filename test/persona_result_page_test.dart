@@ -19,7 +19,11 @@ void main() {
   test('progres dihitung dari daftar misi Figma per key', () {
     const status = {'education_saved': true, 'cv_created': true};
     expect(missionsFor(PersonaType.pathfinder).length, 4);
-    expect(missionsFor(PersonaType.builder).length, 5);
+    expect(missionsFor(PersonaType.builder).length, 6);
+    final porto = missionsFor(PersonaType.builder).last;
+    expect(porto.key, 'portfolio_recorded');
+    expect(porto.isMandatory, isTrue);
+    expect(porto.route, '/home?tab=portofolio');
     expect(missionsFor(PersonaType.achiever).length, 5);
     // cv_created bukan misi di daftar Figma -> tidak ikut dihitung.
     expect(completedMissionCount(PersonaType.builder, status), 1);
@@ -32,6 +36,7 @@ void main() {
       'career_dictionary_accessed': '/home?tab=kamus',
       'profession_fit_checked': '/kenali/fit-check/pick',
       'career_plan_created': '/rencana-karier',
+      'portfolio_recorded': '/home?tab=portofolio',
     };
     for (final type in PersonaType.values) {
       for (final m in missionsFor(type)) {

@@ -71,6 +71,7 @@ const _kKenaliDiri = 'career_recommendation_tried';
 const _kJelajahProfesi = 'career_dictionary_accessed';
 const _kRencanaKarier = 'career_plan_created';
 const _kUjiKecocokan = 'profession_fit_checked';
+const _kPortofolio = 'portfolio_recorded';
 
 const _titleJejakStudi =
     'Simpan Data Pendidikan Terkini & Terdahulu Dengan Jejak Studi';
@@ -89,6 +90,8 @@ const _imgJelajahProfesi = 'assets/images/mission_jelajahi_profesi.png';
 // Figma masih placeholder untuk dua ikon ini.
 const _imgUjiKecocokan = 'assets/images/rekomendasi.png';
 const _imgRencanaKarier = 'assets/images/rencana.png';
+// Belum ada ikon misi Portofolio di Figma: ikon tas kerja dari set yang sama.
+const _imgPortofolio = 'assets/images/aktivitas.png';
 
 const _descRencanaWajib =
     'Misi wajib dikerjakan karena fitur Rencana Karier membantu kamu merencanakan progres tiap semester dengan langkah yang jelas, sehingga kamu lebih siap mewujudkan tujuan karier';
@@ -182,6 +185,15 @@ const _builderMissions = <MissionSpec>[
     isMandatory: true,
     access: MissionAccess.limited,
     description: _descRencanaWajib,
+  ),
+  MissionSpec(
+    key: _kPortofolio,
+    title: 'Catat Minimal 5 Kegiatan di Portofolio untuk Naik ke Achiever',
+    route: '/home?tab=portofolio',
+    imageAsset: _imgPortofolio,
+    isMandatory: true,
+    description:
+        'Misi wajib karena Portofolio mencatat pengalamanmu selama kuliah. Setelah minimal 5 kegiatan tercatat, kamu naik ke Achiever',
   ),
 ];
 

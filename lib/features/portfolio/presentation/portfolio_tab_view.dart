@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../persona/presentation/persona_missions.dart';
 import '../data/portfolio_repository.dart';
 import 'portfolio_widgets.dart';
 
@@ -21,11 +22,22 @@ class _PortfolioTabViewState extends ConsumerState<PortfolioTabView> {
   @override
   void initState() {
     super.initState();
-    _semesters = ref.read(portfolioRepositoryProvider).semesters();
+    _semesters = _fetch();
+  }
+
+  /// Muat semester, lalu catat misi Portofolio bila kegiatannya sudah 5.
+  Future<List<PortfolioSemester>> _fetch() {
+    final missions = ref.read(personaMissionsProvider);
+    final f = ref.read(portfolioRepositoryProvider).semesters();
+    f
+        .then((list) =>
+            missions.completePortfolio(() async => totalActivities(list)))
+        .ignore();
+    return f;
   }
 
   Future<void> _reload() async {
-    final f = ref.read(portfolioRepositoryProvider).semesters();
+    final f = _fetch();
     setState(() {
       _semesters = f;
     });

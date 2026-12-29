@@ -39,9 +39,9 @@ void main() {
     final s = (await repo.getPersona())!;
     expect(s.type, PersonaType.builder);
     expect(s.missionStatus['profession_fit_checked'], isTrue);
-    // Builder: kelima misinya sudah selesai.
+    // Builder: lima misi selesai, misi Portofolio (5 kegiatan) belum.
     expect(s.completedMissions, 5);
-    expect(s.totalMissions, 5);
+    expect(s.totalMissions, 6);
   });
 
   test('mencatat misi: dikirim sekali, tanpa kenaikan persona', () async {
@@ -155,6 +155,42 @@ void main() {
       expect(find.text('Kamu naik ke Builder'), findsNothing);
       expect(find.text('HALAMAN'), findsOneWidget);
       expect(c.read(personaTransitionProvider), isNull);
+    });
+  });
+
+  group('misi Portofolio', () {
+    test('baru 4 kegiatan: tidak dikirim', () async {
+      final a = FakeAdapter(
+          {_put: FakeReply(200, fixture('persona_mission_complete.json'))});
+      final c = _container(a, personaState(PersonaType.builder));
+      await c.read(personaMissionsProvider).completePortfolio(() async => 4);
+      expect(_sentKeys(a), isEmpty);
+    });
+
+    test('5 kegiatan: dicatat dan kenaikan ke Achiever diumumkan', () async {
+      final a = FakeAdapter({
+        _put: FakeReply(200, fixture('persona_mission_complete_achiever.json'))
+      });
+      final c = _container(a, personaState(PersonaType.builder));
+      await c.read(personaMissionsProvider).completePortfolio(() async => 5);
+      expect(_sentKeys(a), [missionPortfolio]);
+      expect(c.read(personaTransitionProvider)!.to, PersonaType.achiever);
+    });
+
+    test('sudah selesai: kegiatan tidak dihitung lagi', () async {
+      final a = FakeAdapter({});
+      final c = _container(
+          a,
+          PersonaState(
+              finalPersona: PersonaType.achiever,
+              missionStatus: const {missionPortfolio: true}));
+      var counted = false;
+      await c.read(personaMissionsProvider).completePortfolio(() async {
+        counted = true;
+        return 9;
+      });
+      expect(counted, isFalse);
+      expect(a.requests, isEmpty);
     });
   });
 }

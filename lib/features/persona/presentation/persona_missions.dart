@@ -12,6 +12,11 @@ import 'providers/persona_provider.dart';
 const missionCareerDictionary = 'career_dictionary_accessed';
 const missionCareerPlan = 'career_plan_created';
 const missionFitCheck = 'profession_fit_checked';
+const missionPortfolio = 'portfolio_recorded';
+
+/// Jumlah kegiatan Portofolio untuk misi Portofolio (Builder -> Achiever).
+/// Backend menghitung ulang dan menolak bila kurang.
+const portfolioActivitiesForMission = 5;
 
 /// Kenaikan persona yang belum diumumkan ke pengguna.
 final personaTransitionProvider =
@@ -35,6 +40,20 @@ class PersonaMissions {
       await _ref.read(personaProvider.notifier).fetchExistingPersona();
       if (t != null) _ref.read(personaTransitionProvider.notifier).state = t;
     } catch (_) {}
+  }
+
+  /// Misi Portofolio: hitung kegiatan lewat [countActivities] hanya bila
+  /// misinya belum selesai, lalu catat begitu ada minimal 5 kegiatan.
+  Future<void> completePortfolio(Future<int> Function() countActivities) async {
+    if (_ref.read(personaProvider).missionStatus[missionPortfolio] == true) {
+      return;
+    }
+    try {
+      if (await countActivities() < portfolioActivitiesForMission) return;
+    } catch (_) {
+      return;
+    }
+    await complete(missionPortfolio);
   }
 }
 

@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/features/persona/presentation/persona_missions.dart';
+import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 import 'package:rextra_app/features/portfolio/presentation/portfolio_routes.dart';
 import 'package:rextra_app/features/portfolio/presentation/portfolio_tab_view.dart';
 
+import 'package:rextra_app/features/persona/domain/persona_models.dart';
+
 import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
 
 const _semId = '99ecd1eb-0abc-47f6-8dea-7880e87b30ea';
 const _actId = '1ab40a24-ed73-45ee-b9e2-4c466b22c141';
@@ -16,7 +21,7 @@ Map _detail() =>
 Map _activity() => (_detail()['activities'] as List).first as Map;
 
 Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
-    {String location = '/tab'}) async {
+    {String location = '/tab', PersonaState? persona}) async {
   tester.view.physicalSize = const Size(393, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -37,6 +42,8 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     overrides: [
       portfolioRepositoryProvider
           .overrideWithValue(PortfolioRepository(dio: fakeDio(adapter))),
+      ...missionOverrides(adapter,
+          state: persona ?? personaState(PersonaType.builder)),
     ],
     child: MaterialApp.router(routerConfig: router),
   ));
@@ -369,5 +376,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nama Kegiatan'), findsOneWidget);
     expect(find.text('HMSI ITS 2024'), findsOneWidget);
+  });
+
+  group('misi Portofolio (5 kegiatan)', () {
+    FakeReply semesters(List<int> counts) => FakeReply(200, {
+          'success': true,
+          'data': [
+            for (var i = 0; i < counts.length; i++)
+              {
+                'id': 'sem-$i',
+                'semester': i + 1,
+                'status': 'ongoing',
+                'activity_count': counts[i]
+              }
+          ],
+        });
+    final mission =
+        FakeReply(200, fixture('persona_mission_complete_achiever.json'));
+
+    testWidgets('tab dengan total 5 kegiatan mencatat misi', (tester) async {
+      final a = await _pump(tester, {
+        'GET /portfolio/semesters': semesters([3, 2]),
+        'PUT /persona/mission/complete': mission,
+      });
+      expect(sentMissions(a), [missionPortfolio]);
+    });
+
+    testWidgets('tab dengan 4 kegiatan tidak mencatat misi', (tester) async {
+      final a = await _pump(tester, {
+        'GET /portfolio/semesters': semesters([3, 1]),
+        'PUT /persona/mission/complete': mission,
+      });
+      expect(sentMissions(a), isEmpty);
+    });
+
+    testWidgets('misi sudah selesai: tidak dikirim lagi', (tester) async {
+      final a = await _pump(
+          tester,
+          {
+            'GET /portfolio/semesters': semesters([9]),
+            'PUT /persona/mission/complete': mission,
+          },
+          persona: PersonaState(
+              finalPersona: PersonaType.achiever,
+              missionStatus: const {missionPortfolio: true}));
+      expect(sentMissions(a), isEmpty);
+    });
+
+    testWidgets('kegiatan kelima disimpan dari formulir: misi dicatat',
+        (tester) async {
+      final a = await _pump(
+          tester,
+          {
+            'POST /portfolio/semesters/$_semId/activities':
+                FakeReply(201, {'success': true, 'data': _activity()}),
+            'GET /portfolio/activities/$_actId':
+                FakeReply(200, {'success': true, 'data': _activity()}),
+            'GET /portfolio/semesters': semesters([5]),
+            'PUT /persona/mission/complete': mission,
+          },
+          location: '/portofolio/semester/$_semId/kegiatan/baru');
+      await _pick(tester, 'activity-category', 'Organisasi Intra Kampus');
+      await tester.enterText(
+          find.byKey(const Key('activity-name')), 'HMSI ITS 2024');
+      await tester.enterText(find.byKey(const Key('activity-role')), 'Staf');
+      await tester.tap(find.byKey(const Key('activity-start')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('10'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('activity-finished-no')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Simpan'));
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detail Kegiatan'), findsOneWidget);
+      expect(sentMissions(a), [missionPortfolio]);
+    });
   });
 }
