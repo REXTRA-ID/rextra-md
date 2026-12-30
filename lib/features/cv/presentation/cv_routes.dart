@@ -22,7 +22,10 @@ final cvRoutes = <RouteBase>[
               feature: PlanFeature.cvDraft,
               fallback: '/cv',
               child: CvCreatePage()))),
-  GoRoute(path: '/cv/foto', builder: (_, __) => const CvPhotoPage()),
+  GoRoute(
+      path: '/cv/foto',
+      builder: (_, s) =>
+          CvPhotoPage(recover: s.uri.queryParameters['pulihkan'] == '1')),
   GoRoute(
       path: '/cv/:id',
       builder: (_, s) => CvEditorPage(id: s.pathParameters['id']!)),

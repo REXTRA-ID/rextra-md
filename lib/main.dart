@@ -9,6 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:rextra_app/core/theme/app_theme.dart';
 
 import 'core/firebase/firebase_setup.dart';
+import 'core/photo/photo_return.dart';
 import 'core/router.dart';
 import 'features/notifikasi/push_host.dart';
 import 'features/persona/presentation/persona_missions.dart';
@@ -31,8 +32,9 @@ void main() {
     // Debug/dev run (flutter run) selalu mulai bersih: sesi login dan cache
     // lokal (mis. persona terakhir) dari run sebelumnya dihapus. Tidak
     // berlaku di build release (production), supaya user tetap login lintas
-    // sesi seperti seharusnya.
-    if (kDebugMode) {
+    // sesi seperti seharusnya. Kecuali Android mematikan aplikasi saat memilih
+    // foto: itu bukan run baru.
+    if (kDebugMode && !await PhotoReturn.interrupted()) {
       try {
         await AppSecureStorage.clearAllLocal();
       } catch (e) {

@@ -13,6 +13,11 @@ import 'package:rextra_app/features/foto_profil/profile_photo_page.dart';
 import 'package:rextra_app/features/home/presentation/profile_tab_view.dart';
 import 'package:rextra_app/features/persona/data/persona_repository.dart';
 
+import 'package:rextra_app/core/photo/photo_return.dart';
+import 'package:rextra_app/features/notifikasi/push_host.dart';
+import 'package:rextra_app/features/tautan/presentation/tautan_routes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'support/fake_adapter.dart';
 
 const _image = 'GET /profile-photo/image';
@@ -259,5 +264,91 @@ void main() {
     await _tap(tester, find.text('Pilih dari galeri'));
     expect(_crop, findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('aplikasi mati saat kamera terbuka', () {
+    final lost = fixtureBytes('photos/portrait_1200x1600.png');
+    List<String> note(Duration age, [String page = '/profil/foto']) =>
+        [page, DateTime.now().subtract(age).toIso8601String()];
+
+    /// Aplikasi yang menyala lagi: splash, lalu Beranda.
+    Future<GoRouter> restart(WidgetTester tester,
+        {List<String>? saved, bool session = true}) async {
+      SharedPreferences.setMockInitialValues(
+          {if (saved != null) 'photo_return': saved});
+      tester.view.physicalSize = const Size(393, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dio = fakeDio(FakeAdapter({_image: _none}));
+      final router = GoRouter(initialLocation: '/splash', routes: [
+        for (final p in ['/splash', '/home'])
+          GoRoute(path: p, builder: (_, __) => Scaffold(body: Text(p))),
+        ...tautanRoutes,
+      ]);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          clubRepositoryProvider.overrideWithValue(ClubRepository(dio: dio)),
+          profilePhotoRepositoryProvider
+              .overrideWithValue(ProfilePhotoRepository(dio: dio)),
+          pushSessionProvider.overrideWithValue(() async => session),
+          lostPhotoProvider.overrideWithValue(() async => lost),
+        ],
+        child: MaterialApp.router(
+            routerConfig: router,
+            builder: (_, child) => PushHost(router: router, child: child!)),
+      ));
+      await _settle(tester);
+      router.go('/home');
+      await _settle(tester);
+      return router;
+    }
+
+    testWidgets('foto dikembalikan di layar atur posisi, sekali saja',
+        (tester) async {
+      final router = await restart(tester, saved: note(Duration.zero));
+      expect(find.text('Atur Posisi Foto'), findsOneWidget);
+      expect(_crop, findsOneWidget);
+      expect(await PhotoReturn.take(), isNull);
+      router.go('/home');
+      await _settle(tester);
+      expect(find.byType(ProfilePhotoPage), findsNothing);
+    });
+
+    testWidgets('tidak membuka apa pun tanpa catatan, sesi, atau bila basi',
+        (tester) async {
+      for (final (saved, session) in [
+        (null, true),
+        (note(Duration.zero), false),
+        (note(const Duration(minutes: 16)), true),
+        (note(Duration.zero, '/club/status'), true),
+      ]) {
+        await restart(tester, saved: saved, session: session);
+        expect(find.text('/home'), findsOneWidget);
+        expect(find.byType(ProfilePhotoPage), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('catatan hanya ada selama memilih foto', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final during = <bool>[];
+      late WidgetRef ref;
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          pickPhotoProvider.overrideWithValue(({required bool camera}) async {
+            during.add(await PhotoReturn.interrupted());
+            throw Exception('izin ditolak');
+          }),
+        ],
+        child: Consumer(builder: (_, r, __) {
+          ref = r;
+          return const SizedBox();
+        }),
+      ));
+      await expectLater(
+          pickPhotoFor(ref, '/profil/foto', camera: true), throwsException);
+      expect(during, [true]);
+      expect(await PhotoReturn.interrupted(), isFalse);
+    });
   });
 }

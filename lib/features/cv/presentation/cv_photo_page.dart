@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/photo/photo_crop.dart';
+import '../../../core/photo/photo_return.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
@@ -39,7 +40,10 @@ enum _Stage { loading, loadError, overview, crop }
 /// Foto untuk CV Profesional: panduan, cek teknis di perangkat, potong 3:4,
 /// daftar centang, lalu unggah. Kembali dengan `true` bila foto tersimpan.
 class CvPhotoPage extends ConsumerStatefulWidget {
-  const CvPhotoPage({super.key});
+  const CvPhotoPage({super.key, this.recover = false});
+
+  /// Aplikasi sempat mati saat memilih foto: ambil kembali fotonya.
+  final bool recover;
 
   @override
   ConsumerState<CvPhotoPage> createState() => _CvPhotoPageState();
@@ -60,7 +64,9 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load().then((_) {
+      if (widget.recover && mounted) _use(ref.read(lostPhotoProvider));
+    });
   }
 
   @override
@@ -91,7 +97,10 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
     }
   }
 
-  Future<void> _pick({required bool camera}) async {
+  Future<void> _pick({required bool camera}) =>
+      _use(() => pickPhotoFor(ref, '/cv/foto', camera: camera));
+
+  Future<void> _use(Future<Uint8List?> Function() source) async {
     setState(() {
       _picking = true;
       _error = null;
@@ -99,7 +108,7 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
     try {
       final Uint8List? bytes;
       try {
-        bytes = await ref.read(pickPhotoProvider)(camera: camera);
+        bytes = await source();
       } catch (_) {
         _fail(photoPickError);
         return;

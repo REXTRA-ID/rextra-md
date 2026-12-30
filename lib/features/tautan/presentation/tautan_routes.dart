@@ -15,6 +15,9 @@ final tautanRoutes = <RouteBase>[
       _ => null,
     }),
   ),
-  GoRoute(path: '/profil/foto', builder: (_, __) => const ProfilePhotoPage()),
+  GoRoute(
+      path: '/profil/foto',
+      builder: (_, s) =>
+          ProfilePhotoPage(recover: s.uri.queryParameters['pulihkan'] == '1')),
   GoRoute(path: '/profil/tautan', builder: (_, __) => const TautanPage()),
 ];

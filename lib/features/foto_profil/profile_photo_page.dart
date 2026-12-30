@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/brand/brand.dart';
 import '../../core/photo/photo_crop.dart';
+import '../../core/photo/photo_return.dart';
 import '../../core/utils/nav_utils.dart';
 import '../auth/presentation/widgets/auth_kit.dart';
 import '../club/data/club_repository.dart';
@@ -19,7 +20,10 @@ const profilePhotoSize = 512;
 
 /// Foto profil: lihat, ganti dari galeri atau kamera, atur posisi, dan hapus.
 class ProfilePhotoPage extends ConsumerStatefulWidget {
-  const ProfilePhotoPage({super.key});
+  const ProfilePhotoPage({super.key, this.recover = false});
+
+  /// Aplikasi sempat mati saat memilih foto: ambil kembali fotonya.
+  final bool recover;
 
   @override
   ConsumerState<ProfilePhotoPage> createState() => _ProfilePhotoPageState();
@@ -33,6 +37,12 @@ class _ProfilePhotoPageState extends ConsumerState<ProfilePhotoPage> {
   ProfilePhotoRepository get _repo => ref.read(profilePhotoRepositoryProvider);
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.recover) _use(ref.read(lostPhotoProvider));
+  }
+
+  @override
   void dispose() {
     _crop?.dispose();
     super.dispose();
@@ -42,7 +52,10 @@ class _ProfilePhotoPageState extends ConsumerState<ProfilePhotoPage> {
     if (mounted) setState(() => _error = message);
   }
 
-  Future<void> _pick({required bool camera}) async {
+  Future<void> _pick({required bool camera}) =>
+      _use(() => pickPhotoFor(ref, '/profil/foto', camera: camera));
+
+  Future<void> _use(Future<Uint8List?> Function() source) async {
     setState(() {
       _picking = true;
       _error = null;
@@ -50,7 +63,7 @@ class _ProfilePhotoPageState extends ConsumerState<ProfilePhotoPage> {
     try {
       final Uint8List? bytes;
       try {
-        bytes = await ref.read(pickPhotoProvider)(camera: camera);
+        bytes = await source();
       } catch (_) {
         _fail(photoPickError);
         return;

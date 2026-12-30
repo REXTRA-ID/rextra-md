@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/photo/photo_return.dart';
 import '../../core/storage/secure_storage.dart';
 import '../club/data/checkout_repository.dart';
 import 'push.dart';
@@ -12,7 +13,8 @@ final pushSessionProvider =
     Provider<Future<bool> Function()>((_) => AppSecureStorage.hasValidSession);
 
 /// Mendaftarkan HP setelah masuk, membuka halaman dari notifikasi yang
-/// diketuk, dan menampilkan kabar yang datang saat aplikasi terbuka.
+/// diketuk, dan menampilkan kabar yang datang saat aplikasi terbuka. Juga
+/// membuka kembali halaman foto setelah aplikasi mati di tengah memilih foto.
 class PushHost extends ConsumerStatefulWidget {
   const PushHost({super.key, required this.router, required this.child});
   final GoRouter router;
@@ -33,6 +35,7 @@ class _PushHostState extends ConsumerState<PushHost> {
   void initState() {
     super.initState();
     widget.router.routerDelegate.addListener(_moved);
+    _resumePhoto();
     final push = ref.read(pushMessagingProvider);
     if (push.projectId == null) return;
     _subs
@@ -43,6 +46,15 @@ class _PushHostState extends ConsumerState<PushHost> {
       _pending = r;
       if (_path == '/home') _openPending();
     }).catchError((Object e) => debugPrint('Notifikasi: $e'));
+  }
+
+  /// Kembali ke halaman foto kalau aplikasi mati saat kamera terbuka.
+  Future<void> _resumePhoto() async {
+    final route = await PhotoReturn.take();
+    if (route == null || !await ref.read(pushSessionProvider)()) return;
+    if (!mounted) return;
+    _pending = route;
+    if (_path == '/home') _openPending();
   }
 
   @override

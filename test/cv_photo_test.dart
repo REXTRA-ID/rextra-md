@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/photo/photo_crop.dart';
+import 'package:rextra_app/core/photo/photo_return.dart';
 import 'package:rextra_app/features/cv/data/cv_repository.dart';
 import 'package:rextra_app/features/cv/presentation/cv_photo_page.dart';
+
+import 'package:rextra_app/features/cv/presentation/cv_routes.dart';
 
 import 'support/fake_adapter.dart';
 
@@ -264,6 +267,26 @@ void main() {
     adapter.replies[_none] = FakeReply(200, fixture('cv_photo_none.json'));
     await _tap(tester, find.text('Coba lagi'));
     expect(find.text('Pilih dari galeri'), findsOneWidget);
+  });
+
+  testWidgets('aplikasi mati saat kamera terbuka: foto CV dikembalikan',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        cvRepositoryProvider.overrideWithValue(
+            CvRepository(dio: fakeDio(FakeAdapter(_empty())))),
+        lostPhotoProvider.overrideWithValue(
+            () async => fixtureBytes('photos/portrait_1200x1600.png')),
+      ],
+      child: MaterialApp.router(
+          routerConfig: GoRouter(
+              initialLocation: '/cv/foto?pulihkan=1', routes: cvRoutes)),
+    ));
+    await _settle(tester);
+    expect(find.byKey(const Key('cv-crop')), findsOneWidget);
   });
 
   testWidgets('lebar 320 dan teks 1,6x tanpa overflow', (tester) async {
