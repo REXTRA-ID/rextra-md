@@ -84,7 +84,7 @@ class HomeHero extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('${greetingAt(DateTime.now())},',
-                            style: Brand.text(15, color: Brand.onBlue)),
+                            style: Brand.text(15, color: Colors.white)),
                         const SizedBox(height: 2),
                         _FittedName(
                             summary.name ?? (loading ? '' : 'Sobat Rextra')),

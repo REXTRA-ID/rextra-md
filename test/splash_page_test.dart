@@ -22,18 +22,49 @@ void main() {
     await _pump(tester);
     expect(find.byKey(const Key('splash-loops')), findsOneWidget);
     expect(find.byKey(const Key('splash-logo-draw')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump(const Duration(milliseconds: 2000));
     expect(find.text('ONBOARDING'), findsNothing);
-    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
     expect(find.text('ONBOARDING'), findsOneWidget);
+  });
+
+  testWidgets('logogram terisi dulu, baru tulisan terbuka di kanannya',
+      (tester) async {
+    await _pump(tester);
+    final logo = find.byKey(const Key('splash-logo-draw'));
+    final word = find.byKey(const Key('splash-word'));
+    final middle = tester.getSize(find.byType(SplashPage)).width / 2;
+
+    // Selama logogram terisi: di tengah, tanpa tulisan.
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(tester.getSize(word).width, 0);
+    expect(tester.getCenter(logo).dx, closeTo(middle, 1));
+
+    await tester.pump(const Duration(milliseconds: 500));
+    final part = tester.getSize(word).width;
+    expect(part, greaterThan(0));
+
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.getSize(word).width, greaterThan(part));
+    expect(tester.getCenter(logo).dx, lessThan(middle));
+    expect(
+        tester.getTopLeft(word).dx, greaterThan(tester.getTopRight(logo).dx));
+    // Berhenti utuh, tidak mengulang.
+    final full = tester.getSize(word).width;
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.getSize(word).width, full);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('kurangi gerakan: tanpa garis bergerak, tetap lanjut',
       (tester) async {
     await _pump(tester, reduceMotion: true);
     expect(find.byKey(const Key('splash-loops')), findsNothing);
-    await tester.pump(const Duration(milliseconds: 2200));
+    expect(tester.getSize(find.byKey(const Key('splash-word'))).width,
+        greaterThan(0));
+    await tester.pump(splashDuration);
     await tester.pumpAndSettle();
     expect(find.text('ONBOARDING'), findsOneWidget);
   });

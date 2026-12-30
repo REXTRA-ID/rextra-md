@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-/// Lama splash tampil sebelum lanjut ke onboarding: cukup untuk satu kali
-/// logogram tergambar.
-const splashDuration = Duration(milliseconds: 1800);
+/// Lama splash tampil sebelum lanjut ke onboarding: logogram terisi, tulisan
+/// REXTRA terbuka, lalu logo utuh ditahan sebentar.
+const splashDuration = Duration(milliseconds: 2600);
 
 const _icon = 'assets/images/design2025/logo_icon_white.png';
 
@@ -21,11 +21,15 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   Timer? _splashTimer;
 
-  /// Satu putaran: garis logogram tergambar, titik muncul, tahan, memudar.
+  /// Sekali jalan: logogram terisi, titik muncul, lalu tulisan terbuka.
   late final AnimationController _draw = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800),
+    duration: splashDuration,
   );
+
+  late final Animation<double> _word = CurvedAnimation(
+      parent: _draw,
+      curve: const Interval(0.42, 0.74, curve: Curves.easeInOutCubic));
 
   /// Garis melingkar di latar yang menempuh lintasannya dari bawah ke atas.
   late final AnimationController _loops = AnimationController(
@@ -45,9 +49,9 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     if (_started) return;
     _started = true;
     if (MediaQuery.of(context).disableAnimations) {
-      _draw.value = 0.8; // logogram utuh, diam
+      _draw.value = 1; // logo utuh, diam
     } else {
-      _draw.repeat();
+      _draw.forward();
       _loops.repeat();
     }
     // Navigasi setelah frame pertama ter-render.
@@ -80,6 +84,53 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  /// Logo mendatar resmi (GSM): tinggi tulisan 0,6 dan jaraknya 0,16 dari
+  /// tinggi logogram. Baris selalu di tengah, jadi logogram bergeser ke kiri
+  /// sendiri saat tulisan melebar.
+  Widget _lockup() {
+    const h = 66.0;
+    const wordSize = Size(h * 0.605 * 915 / 172, h * 0.605);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: h * 280 / 323,
+          height: h,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Opacity(
+                opacity: 0.25,
+                child: Image.asset(_icon, fit: BoxFit.contain),
+              ),
+              CustomPaint(
+                key: const Key('splash-logo-draw'),
+                painter: _LogoDrawPainter(_draw, _logo),
+              ),
+            ],
+          ),
+        ),
+        AnimatedBuilder(
+          animation: _word,
+          builder: (_, child) => Row(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(width: h * 0.16 * _word.value),
+            ClipRect(
+              key: const Key('splash-word'),
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: _word.value,
+                  child: child),
+            ),
+          ]),
+          child: Image.asset('assets/images/design2025/rextra_white.png',
+              width: wordSize.width,
+              height: wordSize.height,
+              filterQuality: FilterQuality.medium),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
@@ -101,38 +152,30 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
             children: [
               if (!reduceMotion)
                 ExcludeSemantics(
-                  child: CustomPaint(
-                    key: const Key('splash-loops'),
-                    painter: SplashLoopsPainter(_loops),
+                  // Garis memudar di sekitar logo supaya tidak melintasinya.
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (r) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white,
+                        Colors.transparent,
+                        Colors.transparent,
+                        Colors.white
+                      ],
+                      stops: [0.3, 0.44, 0.56, 0.7],
+                    ).createShader(r),
+                    child: CustomPaint(
+                      key: const Key('splash-loops'),
+                      size: Size.infinite,
+                      painter: SplashLoopsPainter(_loops),
+                    ),
                   ),
                 ),
               Semantics(
                 label: 'REXTRA, memuat',
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 76,
-                      height: 88,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Opacity(
-                            opacity: 0.3,
-                            child: Image.asset(_icon, fit: BoxFit.contain),
-                          ),
-                          CustomPaint(
-                            key: const Key('splash-logo-draw'),
-                            painter: _LogoDrawPainter(_draw, _logo),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Image.asset('assets/images/design2025/rextra_white.png',
-                        width: 156, fit: BoxFit.contain),
-                  ],
-                ),
+                child: Center(child: _lockup()),
               ),
             ],
           ),
@@ -195,11 +238,10 @@ class _LogoDrawPainter extends CustomPainter {
     final img = logo;
     if (img == null) return;
     final t = animation.value;
-    final draw = Curves.easeInOut.transform((t / 0.62).clamp(0.0, 1.0));
+    final draw = Curves.easeInOut.transform((t / 0.36).clamp(0.0, 1.0));
     final dot =
-        Curves.easeOutBack.transform(((t - 0.58) / 0.14).clamp(0.0, 1.0));
-    final fade = t < 0.88 ? 1.0 : 1 - (t - 0.88) / 0.12;
-    if (draw == 0 || fade <= 0) return;
+        Curves.easeOutBack.transform(((t - 0.33) / 0.09).clamp(0.0, 1.0));
+    if (draw == 0) return;
 
     // Gambar logo di-skala seperti BoxFit.contain.
     final scale = math.min(size.width / LogoStroke.viewBox.width,
@@ -208,8 +250,7 @@ class _LogoDrawPainter extends CustomPainter {
     final dy = (size.height - LogoStroke.viewBox.height * scale) / 2;
     final bounds = Offset.zero & size;
 
-    canvas.saveLayer(
-        bounds, Paint()..color = Colors.white.withValues(alpha: fade));
+    canvas.saveLayer(bounds, Paint());
     canvas.drawImageRect(
       img,
       Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),

@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-/// Onboarding sesuai desain REXTRA NEW 2025: latar gradien biru-cyan,
-/// ilustrasi di atas, panel lengkung berisi teks, tombol Masuk/Daftar hanya
-/// di halaman terakhir.
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import 'widgets/auth_kit.dart';
+
+/// Onboarding: Rexi di panggung biru, teks di lembar terang yang melengkung,
+/// tombol Masuk/Daftar hanya di halaman terakhir. Arah desain di DESIGN.md.
 class OnboardingPager extends StatefulWidget {
   const OnboardingPager({super.key});
 
@@ -15,26 +18,28 @@ class OnboardingPager extends StatefulWidget {
 }
 
 class _Slide {
+  final RexiPose pose;
   final String title, body;
-  const _Slide(this.title, this.body);
+  const _Slide(this.pose, this.title, this.body);
 }
 
 const _slides = [
   _Slide(
-    'Buat rencana karir yang mudah dan praktis',
-    'Rencanakan tujuan karir kamu dengan lebih jelas dan terarah menggunakan teknologi AI dari REXTRA yang terpersonalisasi.',
+    RexiPose.peta,
+    'Buat rencana karier yang mudah dan praktis',
+    'Rencanakan tujuan karier kamu dengan lebih jelas dan terarah menggunakan teknologi AI dari REXTRA yang terpersonalisasi.',
   ),
   _Slide(
-    'Catat kegiatan yang mendukung capaian karir',
-    'Catat semua kegiatan yang mendukung tujuan karir kamu dan dapatkan rekomendasi kegiatan yang relevan.',
+    RexiPose.dokumen,
+    'Catat kegiatan yang mendukung capaian karier',
+    'Catat semua kegiatan yang mendukung tujuan karier kamu dan dapatkan rekomendasi kegiatan yang relevan.',
   ),
   _Slide(
+    RexiPose.laptop,
     'Tingkatkan Peluang Lolos Seleksi Rekrutmen Kerja',
     'Persiapkan CV terbaik, latihan interview, dan mentoring dari para expert untuk meningkatkan peluang lolos seleksi.',
   ),
 ];
-
-const _blue = Color(0xFF0057FF);
 
 class _OnboardingPagerState extends State<OnboardingPager> {
   final _controller = PageController();
@@ -78,88 +83,106 @@ class _OnboardingPagerState extends State<OnboardingPager> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: DecoratedBox(
-          decoration: BoxDecoration(
-            // Area atas sudah terang tepat di lengkungan, supaya panel biru
-            // tua di bawahnya terlihat jelas (seperti desain).
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: const [Color(0xFF015DFC), Color(0xFF129AF0)],
-              stops: [0, ((panelTop + arcDepth) / size.height).clamp(0.0, 1.0)],
+        body: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: panelTop + arcDepth,
+              child: const _Stage(),
             ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                top: panelTop,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: ClipPath(
-                  clipper: _ArcTopClipper(depth: arcDepth),
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [_blue, Color(0xFF20D4E2)],
+            Positioned(
+              top: panelTop,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ClipPath(
+                clipper: _ArcTopClipper(depth: arcDepth),
+                child: const ColoredBox(color: Brand.canvas),
+              ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _controller,
+                      itemCount: _slides.length,
+                      onPageChanged: (i) => setState(() => _index = i),
+                      itemBuilder: (_, i) => _SlideView(
+                        slide: _slides[i],
+                        index: i,
+                        // Ilustrasi di area atas, teks mulai tepat di bawah
+                        // titik terdalam lengkungan.
+                        heroAreaHeight: panelTop + arcDepth - topInset,
+                        heroHeight: size.height * (compact ? 0.22 : 0.29),
                       ),
                     ),
                   ),
-                ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 250),
+                    child: _isLast
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+                            child: Column(
+                              children: [
+                                AuthPrimaryButton(
+                                  label: 'Masuk',
+                                  onPressed: () => context.go('/login'),
+                                ),
+                                const SizedBox(height: 10),
+                                _SecondaryButton(
+                                  label: 'Daftar',
+                                  onPressed: () => context.go('/register'),
+                                ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                  const SizedBox(height: 20),
+                ],
               ),
-              SafeArea(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: PageView.builder(
-                        controller: _controller,
-                        itemCount: _slides.length,
-                        onPageChanged: (i) => setState(() => _index = i),
-                        itemBuilder: (_, i) => _SlideView(
-                          slide: _slides[i],
-                          index: i,
-                          // Ilustrasi di area atas, teks mulai tepat di bawah
-                          // titik terdalam lengkungan.
-                          heroAreaHeight: panelTop + arcDepth - topInset,
-                          heroHeight: size.height * (compact ? 0.2 : 0.25),
-                        ),
-                      ),
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 250),
-                      child: _isLast
-                          ? Padding(
-                              padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
-                              child: Column(
-                                children: [
-                                  _OnboardingButton(
-                                    label: 'Masuk',
-                                    filled: true,
-                                    onPressed: () => context.go('/login'),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  _OnboardingButton(
-                                    label: 'Daftar',
-                                    filled: false,
-                                    onPressed: () => context.go('/register'),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : const SizedBox(width: double.infinity),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Gradasi merek yang makin terang ke bawah, dengan cahaya lembut di
+/// belakang Rexi supaya badannya yang biru lepas dari latar.
+class _Stage extends StatelessWidget {
+  const _Stage();
+
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Brand.blue, Color(0xFF20B8F0)],
+            ),
+          ),
+        ),
+        Opacity(
+          opacity: 0.35,
+          child: Image.asset('assets/images/brand/latar.webp',
+              fit: BoxFit.cover, excludeFromSemantics: true),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, 0.25),
+              radius: 0.62,
+              colors: [Color(0xB3E0F6FF), Color(0x00E0F6FF)],
+            ),
+          ),
+        ),
+      ]);
 }
 
 class _SlideView extends StatelessWidget {
@@ -183,32 +206,21 @@ class _SlideView extends StatelessWidget {
           SizedBox(
             height: heroAreaHeight,
             child: Align(
-              alignment: const Alignment(0, -0.15),
-              child: Image.asset(
-                'assets/images/design2025/onboarding_hero.png',
-                height: heroHeight,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-              ),
+              alignment: const Alignment(0, 0.45),
+              child: Rexi(slide.pose, height: heroHeight),
             ),
           ),
           const SizedBox(height: 14),
           Text(
             slide.title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              height: 1.45,
-              color: Colors.white,
-            ),
+            style: Brand.title(22),
           ),
           const SizedBox(height: 12),
           Text(
             slide.body,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontSize: 14, height: 1.65, color: Colors.white),
+            style: Brand.text(14).copyWith(height: 1.6),
           ),
           const SizedBox(height: 22),
           _Dots(current: index, total: _slides.length),
@@ -236,29 +248,25 @@ class _ArcTopClipper extends CustomClipper<Path> {
   bool shouldReclip(_ArcTopClipper old) => old.depth != depth;
 }
 
-class _OnboardingButton extends StatelessWidget {
-  const _OnboardingButton(
-      {required this.label, required this.filled, required this.onPressed});
+class _SecondaryButton extends StatelessWidget {
+  const _SecondaryButton({required this.label, required this.onPressed});
   final String label;
-  final bool filled;
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        elevation: 0,
-        backgroundColor: filled ? _blue : Colors.white,
-        foregroundColor: filled ? Colors.white : _blue,
-        minimumSize: const Size.fromHeight(46),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(
-            fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w500),
-      ),
-      child: Text(label),
-    );
-  }
+  Widget build(BuildContext context) => OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Brand.blue,
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: Brand.line),
+          minimumSize: const Size.fromHeight(48),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          textStyle: Brand.text(15, weight: FontWeight.w600),
+        ),
+        child: Text(label),
+      );
 }
 
 class _Dots extends StatelessWidget {
@@ -276,10 +284,10 @@ class _Dots extends StatelessWidget {
           return AnimatedContainer(
             duration: const Duration(milliseconds: 240),
             margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: active ? 48 : 8,
+            width: active ? 32 : 8,
             height: 8,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: active ? Brand.blue : const Color(0xFFB9CFF5),
               borderRadius: BorderRadius.circular(8),
             ),
           );

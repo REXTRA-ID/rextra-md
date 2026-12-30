@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand_widgets.dart';
 import '../domain/persona_models.dart';
 import 'providers/persona_provider.dart';
 
@@ -28,12 +29,9 @@ class PersonaOutcomePage extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Column(
                       children: [
-                        Image.asset(o.image,
+                        Rexi(o.pose,
                             // Layar pendek: gambar mengecil, teks tetap muat.
-                            height: o.imageHeight.clamp(
-                                0, MediaQuery.sizeOf(context).height * 0.2),
-                            fit: BoxFit.contain,
-                            excludeFromSemantics: true),
+                            height: MediaQuery.sizeOf(context).height * 0.22),
                         const SizedBox(height: 28),
                         Text('Sobat Rexi,\nkamu adalah ${o.name}!',
                             textAlign: TextAlign.center,
@@ -92,10 +90,10 @@ final outcomeButtonStyle = ElevatedButton.styleFrom(
 );
 
 class PersonaOutcome {
-  final String name, description, cta, route, image;
-  final double imageHeight;
-  const PersonaOutcome(this.name, this.description, this.cta, this.route,
-      this.image, this.imageHeight);
+  final String name, description, cta, route;
+  final RexiPose pose;
+  const PersonaOutcome(
+      this.name, this.description, this.cta, this.route, this.pose);
 }
 
 /// Teks mengikuti desain. Tujuan tombol: Pathfinder ke Kenali Diri, Builder
@@ -106,20 +104,17 @@ PersonaOutcome outcomeFor(PersonaType type) => switch (type) {
           'Sebagai Pathfinder, kamu sedang dalam proses mencari dan merencanakan karier digital impian. Kamu perlu mengeksplorasi dan mengenali potensi diri terlebih dahulu. Sobat Rexi, mulai perjalananmu dengan fitur KENALI DIRI, untuk membantu kamu menemukan profesi yang sesuai dengan minat dan bakat.',
           'Mulai dengan KENALI DIRI',
           '/kenali',
-          'assets/images/design2025/persona_pathfinder.png',
-          170),
+          RexiPose.peta),
       PersonaType.builder => const PersonaOutcome(
           'Builder',
           'Selamat! Kamu sudah memiliki rencana karier yang jelas. Sekarang waktunya untuk mewujudkannya! Langkah pertama, buat rencana karier yang lebih terstruktur, lalu bangun portofolio kamu dengan mengikuti kursus, pelatihan, sertifikasi, organisasi, magang, dan pengalaman lainnya yang akan memperkuat aspirasi karier digitalmu.',
           'Buat Rencana Karier',
           '/rencana-karier',
-          'assets/images/design2025/onboarding_hero.png',
-          220),
+          RexiPose.tangga),
       PersonaType.achiever => const PersonaOutcome(
           'Achiever',
           'Wow, kamu semakin dekat dengan karir impian! Namun, ingat, proses seleksi adalah tahap yang sangat penting. Jangan santai dulu! Di Karir Lab, kamu bisa persiapkan dirimu dengan maksimal melalui konten edukasi seleksi karier dan CV Generator untuk membuat CV yang sesuai dengan role yang kamu lamar.',
           'Lihat Misi Persona',
           '/persona/result',
-          'assets/images/design2025/persona_achiever.png',
-          130),
+          RexiPose.laptop),
     };

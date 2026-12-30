@@ -21,7 +21,8 @@ direction:
     display: Montserrat Alternates 700 (600 tersedia), 16 sampai 28
     body: Poppins 400 sampai 600, 11 sampai 15
   colour:
-    navy: "#070874"
+    navy: "#070874" # aksen kecil, bukan kepala halaman
+    royal: "#0046E6"
     blue: "#0057FF"
     turquoise: "#23DCE1"
     canvas: "#F2F7FF"
@@ -34,15 +35,18 @@ direction:
     radius: [18, 22, 26, 32]
   depth: satu bayangan lembut, 0x1A0B2A8C blur 28 offset 0 10
   motion:
-    durations: [120, 240, 260, 420]
+    durations: [120, 240, 260, 420, 2600]
     rules: sekali jalan, tidak berulang; mati bila pengguna mengurangi animasi
   imagery: Rexi, ikon, dan supergraphic dari GSM di assets/images/rexi dan assets/images/brand
+  splash: logogram terisi, lalu tulisan REXTRA terbuka dari kiri ke kanan di sebelahnya (logo mendatar GSM)
   signature: Rexi berdiri di belakang tepi lembar; melompat kecil saat diketuk
   ribbon:
     stroke: 20
     base: "#D3E4FF"
     done: [turquoise, blue, navy]
   avoid:
+    - kepala halaman navy; pengguna menilainya terlalu gelap (2026-12-30)
+    - karakter manusia 3D; tokohnya Rexi
     - teks putih kecil di atas ujung gradasi yang terang
     - lebih dari satu kartu gradasi gelap per layar
     - animasi yang terus bergerak
@@ -61,5 +65,5 @@ direction:
 
 ## Status
 
-- Selesai: fondasi, Beranda, Portofolio, Cari, Kegiatan, Profil.
+- Selesai: fondasi, splash, onboarding, Beranda, Portofolio, Cari, Kegiatan, Profil.
 - Baru mendapat latar, app bar, dan font judul: halaman lain.

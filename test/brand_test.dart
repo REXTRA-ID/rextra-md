@@ -27,8 +27,20 @@ void main() {
       expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5),
           reason: '$fg di $bg');
     }
-    // Kepala halaman dan pil tab aktif: teks putih di setiap titik gradasi.
-    for (final c in [...Brand.bar.colors, ...Brand.pill.colors]) {
+    // Kepala halaman terang (bukan navy); teks putih terbaca di 80% pertama,
+    // tempat judul dan ikon berada.
+    const bar = Brand.bar;
+    expect(bar.colors.first.computeLuminance(), greaterThan(0.09));
+    Color barAt(double t) {
+      final i = bar.stops!.lastIndexWhere((s) => s <= t);
+      return Color.lerp(bar.colors[i], bar.colors[i + 1],
+          (t - bar.stops![i]) / (bar.stops![i + 1] - bar.stops![i]))!;
+    }
+
+    for (final c in [
+      for (var t = 0.0; t <= 0.8; t += 0.1) barAt(t),
+      ...Brand.pill.colors
+    ]) {
       expect(_contrast(Colors.white, c), greaterThanOrEqualTo(4.5),
           reason: '$c');
     }

@@ -24,12 +24,14 @@ abstract final class Brand {
 
   static const display = 'MontserratAlternates';
 
-  /// Kepala halaman. Tidak berakhir di biru muda supaya teks putih terbaca
-  /// sampai ujung.
+  static const royal = Color(0xFF0046E6);
+
+  /// Kepala halaman. Biru muda hanya di ujung kanan, di luar judul, supaya
+  /// teks putih tetap terbaca.
   static const bar = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [navy, Color(0xFF0038D6), blue],
+    colors: [royal, blue, Color(0xFF1A86F7)],
     stops: [0, 0.6, 1],
   );
 
@@ -37,7 +39,7 @@ abstract final class Brand {
   static const deep = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [navy, Color(0xFF0038D6), blue, Color(0xFF11A9EE)],
+    colors: [Color(0xFF0038D6), royal, blue, Color(0xFF11A9EE)],
     stops: [0, 0.45, 0.8, 1],
   );
 

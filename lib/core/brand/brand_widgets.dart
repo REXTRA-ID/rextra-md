@@ -259,9 +259,9 @@ class BrandBackdrop extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    const Color(0xE6070874),
-                    Color(wideText ? 0xCC0038D6 : 0xCC003CE0),
-                    Color(wideText ? 0xE60046CC : 0x0011A9EE),
+                    const Color(0xE60046E6),
+                    Color(wideText ? 0xD90050F0 : 0xD90052F5),
+                    Color(wideText ? 0xE60057F0 : 0x0011A9EE),
                   ],
                   stops: const [0, 0.55, 1],
                 ),
@@ -301,7 +301,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: Brand.navy,
+      backgroundColor: Brand.blue,
       surfaceTintColor: Colors.transparent,
       systemOverlayStyle: SystemUiOverlayStyle.light,
       elevation: 0,
