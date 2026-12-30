@@ -49,6 +49,30 @@ final liveSessionProvider =
   }
 });
 
+/// REXTRA Android di project Firestore. Terpisah dari firebase_options.dart,
+/// yang di HP memakai project login Google.
+const _androidOptions = FirebaseOptions(
+  apiKey: 'AIzaSyBryCCfNQeaihovfCSkvGz5u4J-yl015Xs',
+  appId: '1:1012605951105:android:8b57a29b3572867d940180',
+  messagingSenderId: '1012605951105',
+  projectId: 'rextra-environment',
+  storageBucket: 'rextra-environment.firebasestorage.app',
+);
+
+/// Opsi Firebase untuk project Firestore [projectId]; null kalau aplikasi ini
+/// belum terdaftar di sana.
+@visibleForTesting
+FirebaseOptions? liveOptions(String projectId) {
+  final options = DefaultFirebaseOptions.currentPlatform;
+  if (options.projectId == projectId) return options;
+  if (!kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      _androidOptions.projectId == projectId) {
+    return _androidOptions;
+  }
+  return null;
+}
+
 Future<FirebaseApp?> _app(String projectId) async {
   for (final app in Firebase.apps) {
     if (app.name == _appName) {
@@ -56,12 +80,12 @@ Future<FirebaseApp?> _app(String projectId) async {
     }
   }
   const host = Env.firebaseEmulatorHost;
-  var options = DefaultFirebaseOptions.currentPlatform;
-  if (host.isNotEmpty) {
-    options = options.copyWith(projectId: projectId);
-  } else if (options.projectId != projectId) {
-    debugPrint('Pembaruan langsung tidak aktif: aplikasi memakai project '
-        '${options.projectId}, server memakai $projectId.');
+  final options = host.isNotEmpty
+      ? DefaultFirebaseOptions.currentPlatform.copyWith(projectId: projectId)
+      : liveOptions(projectId);
+  if (options == null) {
+    debugPrint('Pembaruan langsung tidak aktif: aplikasi ini belum terdaftar '
+        'di project $projectId.');
     return null;
   }
   final app = await Firebase.initializeApp(name: _appName, options: options);

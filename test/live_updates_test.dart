@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,11 +10,10 @@ import 'package:rextra_app/features/club/data/checkout_repository.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/payment_status_page.dart';
 import 'package:rextra_app/features/club/presentation/token_page.dart';
-
 import 'package:rextra_app/features/kenalidiri/data/career_profile_api.dart';
 import 'package:rextra_app/features/kenalidiri/kenalidiri_controller.dart';
-
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
+import 'package:rextra_app/firebase_options.dart';
 
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
@@ -54,6 +54,19 @@ int _calls(FakeAdapter a, String key) =>
     a.requests.where((r) => '${r.method} ${r.path}'.startsWith(key)).length;
 
 void main() {
+  test('Android memakai opsi Firestore sendiri, bukan opsi login Google', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final live = liveOptions('rextra-environment');
+    expect(live?.projectId, 'rextra-environment');
+    expect(live?.appId, contains(':android:'));
+    expect(DefaultFirebaseOptions.currentPlatform.projectId, 'try-oauth-73caf');
+    expect(liveOptions('project-lain'), isNull);
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(liveOptions('rextra-environment'), isNull);
+  });
+
   testWidgets('halaman bayar berubah jadi lunas tanpa diketuk', (tester) async {
     final docs = StreamController<Map<String, dynamic>?>.broadcast();
     addTearDown(docs.close);
