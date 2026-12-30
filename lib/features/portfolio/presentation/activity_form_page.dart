@@ -10,6 +10,7 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../eksplorasi/data/exploration_repository.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../data/portfolio_repository.dart';
+import 'activity_skills.dart';
 import 'portfolio_widgets.dart';
 
 /// Tambah kegiatan ke semester ([semesterId]), ubah kegiatan
@@ -42,6 +43,8 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
   final locationC = TextEditingController();
   final proofC = TextEditingController();
 
+  List<String> skills = const [];
+  List<String> skillOptions = const [];
   List<String> categories = const [];
   String? category;
   bool finished = true;
@@ -84,7 +87,9 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
       loadError = null;
     });
     try {
+      final options = _repo.skillOptions().catchError((_) => const <String>[]);
       final cats = await _repo.categories();
+      skillOptions = await options;
       if (isEdit) {
         final a = await _repo.activity(widget.activityId!);
         nameC.text = a.name;
@@ -94,6 +99,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         organizationC.text = a.organization;
         locationC.text = a.location;
         proofC.text = a.proofLink;
+        skills = a.skills;
         category = a.category;
         finished = a.isDone;
         start = a.startDate;
@@ -153,6 +159,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
         organization: organizationC.text.trim(),
         location: locationC.text.trim(),
         proofLink: normalizeWebLink(proofC.text) ?? '',
+        skills: skills,
       );
 
   Future<void> _save() async {
@@ -470,6 +477,15 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                         _text('Luaran dalam Kegiatan', 'outcomes', outcomesC,
                             'Jelaskan luaran yang diperoleh',
                             maxLength: 1000, multiline: true),
+                        _gap(),
+                        ActivitySkillField(
+                          options: skillOptions,
+                          initialValue: skills,
+                          enabled: !saving,
+                          sources: [nameC, roleC, activitiesC, outcomesC],
+                          detect: _repo.detectSkills,
+                          onChanged: (v) => skills = v,
+                        ),
                         const SizedBox(height: 8),
                         const Divider(height: 24, color: Color(0xFFE3E6EB)),
                         ..._cvFields(),

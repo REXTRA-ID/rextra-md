@@ -8,6 +8,7 @@ import '../../persona/domain/persona_models.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
 import '../data/portfolio_repository.dart';
+import 'activity_skills.dart';
 import 'portfolio_widgets.dart';
 
 /// Tab Portofolio di Beranda: kartu CV Generator dan daftar
@@ -106,6 +107,29 @@ class _PortfolioTabViewState extends ConsumerState<PortfolioTabView> {
                   label: 'Tambah Portofolio',
                   onPressed: () => _open('/portofolio/tambah'),
                 ),
+                if (totalActivities(semesters) > 0) ...[
+                  const PortfolioSkillSection(),
+                  const SizedBox(height: 32),
+                  Text('Profil publik',
+                      style: poppins.copyWith(
+                          fontSize: 18, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(
+                      'Bagikan kegiatan pilihanmu ke recruiter lewat satu tautan. '
+                      'Kamu yang menentukan isinya.',
+                      style: poppins.copyWith(
+                          fontSize: 13, height: 1.5, color: AuthColors.body)),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: PortfolioOutlineButton(
+                      key: const Key('open-public'),
+                      icon: Icons.link_rounded,
+                      label: 'Atur profil publik',
+                      onPressed: () => _open('/portofolio/publik'),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

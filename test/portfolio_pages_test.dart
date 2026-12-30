@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +56,10 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   await tester.pumpAndSettle();
   return adapter;
 }
+
+/// Permintaan simpan; pembacaan saran skill juga memakai POST.
+bool _saves(RequestOptions r) =>
+    r.method == 'POST' && !r.path.endsWith('/skills/detect');
 
 Future<void> _pick(WidgetTester tester, String key, String option) async {
   await tester.ensureVisible(find.byKey(Key(key)));
@@ -152,7 +157,7 @@ void main() {
     await _pick(tester, 'portfolio-status', 'Dalam Rencana');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
-    final i = adapter.requests.indexWhere((r) => r.method == 'POST');
+    final i = adapter.requests.indexWhere(_saves);
     expect(adapter.bodies[i], {'semester': 3, 'status': 'planned'});
     expect(find.text('Portofolio Masih Kosong'), findsOneWidget);
     expect(find.text('Semester 3'), findsOneWidget);
@@ -200,14 +205,14 @@ void main() {
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     expect(find.text('Isi tanggal selesai'), findsOneWidget);
-    expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
+    expect(adapter.requests.where(_saves), isEmpty);
 
     await tester.tap(find.byKey(const Key('activity-finished-no')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Simpan'));
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
-    final i = adapter.requests.indexWhere((r) => r.method == 'POST');
+    final i = adapter.requests.indexWhere(_saves);
     final body = adapter.bodies[i] as Map;
     expect(body['name'], 'HMSI ITS 2024');
     expect(body['category'], 'Organisasi Intra Kampus');
@@ -367,7 +372,7 @@ void main() {
       await tester.ensureVisible(find.text('Simpan'));
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();
-      final i = adapter.requests.indexWhere((r) => r.method == 'POST');
+      final i = adapter.requests.indexWhere(_saves);
       final body = adapter.bodies[i] as Map;
       expect(body['organization'], 'PT Contoh');
       expect(body['location'], 'Jakarta');
@@ -573,5 +578,41 @@ void main() {
       expect(find.text('Detail Kegiatan'), findsOneWidget);
       expect(sentMissions(a), [missionPortfolio]);
     });
+  });
+
+  testWidgets('tab: skill dari kegiatan dan target yang membutuhkannya',
+      (tester) async {
+    await _pump(tester, {
+      'GET /portfolio/semesters':
+          FakeReply(200, fixture('portfolio_semesters.json')),
+      'GET /portfolio/skills': FakeReply(200, {
+        'success': true,
+        'data': [
+          {
+            'name': 'Golang',
+            'activities': [
+              {'id': 'x', 'name': 'Lomba'},
+              {'id': 'y', 'name': 'Magang'}
+            ],
+            'needed_for': ['Backend Engineer']
+          },
+          for (final n in ['A', 'B', 'C', 'D', 'E'])
+            {
+              'name': 'Skill $n',
+              'activities': [
+                {'id': 'x', 'name': 'Lomba'}
+              ],
+              'needed_for': []
+            },
+        ]
+      }),
+    });
+    expect(find.text('2 kegiatan'), findsOneWidget);
+    expect(find.text('Dibutuhkan untuk Backend Engineer'), findsOneWidget);
+    expect(find.text('Skill E'), findsNothing);
+    await tester.tap(find.text('Lihat 6 skill'));
+    await tester.pumpAndSettle();
+    expect(find.text('Skill E'), findsOneWidget);
+    expect(find.text('Atur profil publik'), findsOneWidget);
   });
 }

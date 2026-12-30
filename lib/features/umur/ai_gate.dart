@@ -57,9 +57,40 @@ class _AiGateState extends ConsumerState<AiGate> {
 bool _passes(AgeInfo info) =>
     info.access == AiAccess.allowed || info.access == AiAccess.unknown;
 
+/// Alasan umur ditanyakan, untuk isi [AiAccessPage].
+class AgeCopy {
+  const AgeCopy(
+      {required this.appBar,
+      required this.ask,
+      required this.restrictedTitle,
+      required this.restrictedBody});
+  final String appBar;
+  final String ask;
+  final String restrictedTitle;
+  final String restrictedBody;
+
+  static const ai = AgeCopy(
+    appBar: 'Fitur AI',
+    ask: 'Cukup diisi sekali, sebelum memakai fitur AI.',
+    restrictedTitle: 'Fitur AI untuk usia $aiMinAge tahun ke atas',
+    restrictedBody:
+        'Batas ini mengikuti ketentuan penyedia AI yang dipakai REXTRA. '
+        'Token kamu tidak terpotong, dan fitur lain tetap bisa dipakai.',
+  );
+  static const publicProfile = AgeCopy(
+    appBar: 'Profil Publik',
+    ask: 'Cukup diisi sekali. Tanggal lahir tidak tampil di profil publikmu.',
+    restrictedTitle: 'Profil publik untuk usia $aiMinAge tahun ke atas',
+    restrictedBody:
+        'Batas ini menjaga data pribadi pengguna yang belum dewasa. '
+        'Portofoliomu tetap tersimpan dan tetap bisa kamu pakai.',
+  );
+}
+
 /// Untuk tombol AI di halaman yang isinya juga berguna tanpa AI. True bila
 /// permintaan boleh dikirim.
-Future<bool> ensureAiAccess(BuildContext context, WidgetRef ref) async {
+Future<bool> ensureAiAccess(BuildContext context, WidgetRef ref,
+    {AgeCopy copy = AgeCopy.ai}) async {
   final info = await ref.read(ageRepositoryProvider).load();
   if (_passes(info)) return true;
   if (!context.mounted) return false;
@@ -67,6 +98,7 @@ Future<bool> ensureAiAccess(BuildContext context, WidgetRef ref) async {
   final ok = await navigator.push<bool>(MaterialPageRoute(
       builder: (_) => AiAccessPage(
           info: info,
+          copy: copy,
           onBack: () => navigator.pop(false),
           onAllowed: () => navigator.pop(true))));
   return ok ?? false;
@@ -78,7 +110,9 @@ class AiAccessPage extends ConsumerStatefulWidget {
       {super.key,
       required this.info,
       required this.onBack,
-      required this.onAllowed});
+      required this.onAllowed,
+      this.copy = AgeCopy.ai});
+  final AgeCopy copy;
   final AgeInfo info;
   final VoidCallback onBack;
   final VoidCallback onAllowed;
@@ -127,7 +161,7 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
         appBar: AuthAppBar(
-            title: 'Fitur AI', onBack: _saving ? null : widget.onBack),
+            title: widget.copy.appBar, onBack: _saving ? null : widget.onBack),
         body: SafeArea(
             top: false,
             child: _info.access == AiAccess.ageRestricted
@@ -154,11 +188,10 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
     return AuthStatusView(
       art: const ExcludeSemantics(
           child: Icon(Icons.event_outlined, size: 72, color: AuthColors.hint)),
-      title: 'Fitur AI untuk usia $aiMinAge tahun ke atas',
+      title: widget.copy.restrictedTitle,
       body: Text('${from == null ? '' : 'Kamu bisa memakainya mulai '
               '${cvDate(from)}. '}'
-          'Batas ini mengikuti ketentuan penyedia AI yang dipakai REXTRA. '
-          'Token kamu tidak terpotong, dan fitur lain tetap bisa dipakai.'),
+          '${widget.copy.restrictedBody}'),
       actions: [
         AuthPrimaryButton(label: 'Kembali', onPressed: widget.onBack),
         _link('Tanggal lahir salah? Hubungi Bantuan', _support),
@@ -182,8 +215,8 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
                       color: AuthColors.ink)),
             ),
             const SizedBox(height: 6),
-            const Text('Cukup diisi sekali, sebelum memakai fitur AI.',
-                style: TextStyle(
+            Text(widget.copy.ask,
+                style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     height: 1.5,

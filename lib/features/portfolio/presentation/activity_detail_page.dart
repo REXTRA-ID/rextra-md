@@ -7,6 +7,7 @@ import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/portfolio_repository.dart';
 import 'activity_quality.dart';
+import 'activity_skills.dart';
 import 'portfolio_widgets.dart';
 
 /// Detail Kegiatan: ringkasan satu item portofolio.
@@ -205,6 +206,7 @@ class _DetailCard extends StatelessWidget {
             const SizedBox(height: 16),
             _field('Luaran', a.outcomes),
           ],
+          ActivitySkillSummary(activity: a, labelStyle: _label),
           if (a.organization.isNotEmpty) ...[
             const SizedBox(height: 16),
             _field('Organisasi / Penyelenggara', a.organization),

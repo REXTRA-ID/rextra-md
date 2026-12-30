@@ -19,6 +19,9 @@ enum SemesterStatus {
 String _date(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+List<String> _strings(Object? v) =>
+    v is List ? v.whereType<String>().toList() : const [];
+
 DateTime? _parseDate(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
 class ActivityInput {
@@ -36,6 +39,9 @@ class ActivityInput {
   final String location;
   final String proofLink;
 
+  /// Tag skill yang dipilih pengguna.
+  final List<String> skills;
+
   const ActivityInput({
     required this.name,
     required this.category,
@@ -48,6 +54,7 @@ class ActivityInput {
     this.organization = '',
     this.location = '',
     this.proofLink = '',
+    this.skills = const [],
   });
 
   ActivityInput copyWith({String? activities, String? outcomes}) =>
@@ -63,6 +70,7 @@ class ActivityInput {
         organization: organization,
         location: location,
         proofLink: proofLink,
+        skills: skills,
       );
 
   Map<String, dynamic> toJson() => {
@@ -77,6 +85,7 @@ class ActivityInput {
         'organization': organization,
         'location': location,
         'proof_link': proofLink,
+        'skills': skills,
       };
 }
 
@@ -98,6 +107,7 @@ class PortfolioActivity extends ActivityInput {
     super.organization,
     super.location,
     super.proofLink,
+    super.skills,
   });
 
   /// Selesai hanya kalau ditandai selesai dan tanggal selesainya sudah
@@ -127,6 +137,7 @@ class PortfolioActivity extends ActivityInput {
         organization: '${j['organization'] ?? ''}',
         location: '${j['location'] ?? ''}',
         proofLink: '${j['proof_link'] ?? ''}',
+        skills: _strings(j['skills']),
       );
 }
 
@@ -157,6 +168,101 @@ class PortfolioSemester {
                 .toList()
             : const [],
       );
+}
+
+/// Skill yang terlihat di Portofolio.
+class PortfolioSkill {
+  final String name;
+  final List<({String id, String name})> activities;
+
+  /// Target posisi di Rencana Karier yang membutuhkannya.
+  final List<String> neededFor;
+  const PortfolioSkill(this.name, this.activities, this.neededFor);
+
+  factory PortfolioSkill.fromJson(Map j) => PortfolioSkill(
+      '${j['name'] ?? ''}',
+      [
+        if (j['activities'] is List)
+          for (final a in (j['activities'] as List).whereType<Map>())
+            (id: '${a['id']}', name: '${a['name'] ?? ''}'),
+      ],
+      _strings(j['needed_for']));
+}
+
+/// Yang dipilih pengguna untuk profil publiknya.
+class PublicProfile {
+  final bool enabled;
+  final String headline;
+  final bool showEducation;
+  final bool showLinks;
+  final bool showProof;
+  final Set<String> activityIds;
+
+  /// Kosong sebelum pernah dibagikan.
+  final String url;
+  final List<PublicActivity> activities;
+
+  const PublicProfile(
+      {this.enabled = false,
+      this.headline = '',
+      this.showEducation = true,
+      this.showLinks = true,
+      this.showProof = false,
+      this.activityIds = const {},
+      this.url = '',
+      this.activities = const []});
+
+  factory PublicProfile.fromJson(Map j) => PublicProfile(
+          enabled: j['enabled'] == true,
+          headline: '${j['headline'] ?? ''}',
+          showEducation: j['show_education'] == true,
+          showLinks: j['show_links'] == true,
+          showProof: j['show_proof'] == true,
+          activityIds: _strings(j['activity_ids']).toSet(),
+          url: '${j['url'] ?? ''}',
+          activities: [
+            if (j['activities'] is List)
+              for (final a in (j['activities'] as List).whereType<Map>())
+                PublicActivity(
+                    '${a['id']}',
+                    '${a['name'] ?? ''}',
+                    '${a['role'] ?? ''} · ${a['period'] ?? ''}',
+                    a['has_proof'] == true),
+          ]);
+
+  PublicProfile copyWith(
+          {bool? enabled,
+          String? headline,
+          bool? showEducation,
+          bool? showLinks,
+          bool? showProof,
+          Set<String>? activityIds}) =>
+      PublicProfile(
+          enabled: enabled ?? this.enabled,
+          headline: headline ?? this.headline,
+          showEducation: showEducation ?? this.showEducation,
+          showLinks: showLinks ?? this.showLinks,
+          showProof: showProof ?? this.showProof,
+          activityIds: activityIds ?? this.activityIds,
+          url: url,
+          activities: activities);
+
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'headline': headline,
+        'show_education': showEducation,
+        'show_links': showLinks,
+        'show_proof': showProof,
+        'activity_ids': activityIds.toList(),
+      };
+}
+
+class PublicActivity {
+  final String id;
+  final String name;
+  final String detail;
+  final bool hasProof;
+  const PublicActivity(this.id, this.name, this.detail, this.hasProof);
 }
 
 class PortfolioException implements Exception {
@@ -241,7 +347,50 @@ class PortfolioRepository {
 
   Future<void> deleteActivity(String id) async => _data(
       await _dio.delete('$_base/activities/$id'), 'Gagal menghapus kegiatan');
+
+  /// Skill di seluruh Portofolio, yang dibutuhkan target karier lebih dulu.
+  Future<List<PortfolioSkill>> skills() async {
+    final d = _data(await _dio.get('$_base/skills'), 'Gagal memuat skill');
+    return d is List
+        ? d.whereType<Map>().map(PortfolioSkill.fromJson).toList()
+        : const [];
+  }
+
+  /// Nama skill dan alat yang dikenal Kamus Karier.
+  Future<List<String>> skillOptions() async => _strings(_data(
+      await _dio.get('$_base/skills/options'), 'Gagal memuat pilihan skill'));
+
+  /// Skill yang disebut di sebuah teks, sebagai saran tag.
+  Future<List<String>> detectSkills(String text) async => _strings(_data(
+      await _dio.post('$_base/skills/detect', data: {'text': text}),
+      'Gagal membaca skill'));
+
+  Future<PublicProfile> publicProfile() async => PublicProfile.fromJson(
+      _data(await _dio.get('$_base/public'), 'Gagal memuat profil publik')
+          as Map);
+
+  Future<PublicProfile> savePublicProfile(PublicProfile p) async =>
+      PublicProfile.fromJson(_data(
+          await _dio.put('$_base/public', data: p.toJson()),
+          'Gagal menyimpan profil publik') as Map);
+
+  /// Tautan lama berhenti berlaku.
+  Future<PublicProfile> newPublicLink() async => PublicProfile.fromJson(
+      _data(await _dio.post('$_base/public/new-link'), 'Gagal mengganti tautan')
+          as Map);
 }
+
+/// Pesan yang aman ditampilkan ke pengguna.
+String portfolioError(Object e) => e is PortfolioException
+    ? e.message
+    : 'Tidak terhubung ke server. Periksa koneksi internetmu, lalu coba lagi.';
+
+/// Null bila belum termuat atau gagal: tampilannya cukup tidak muncul.
+final portfolioSkillsProvider =
+    FutureProvider.autoDispose<List<PortfolioSkill>>((ref) {
+  ref.watch(portfolioRevisionProvider);
+  return ref.watch(portfolioRepositoryProvider).skills();
+});
 
 final portfolioRepositoryProvider =
     Provider<PortfolioRepository>((_) => PortfolioRepository());

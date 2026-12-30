@@ -266,7 +266,7 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
         ),
       ] else ...[
         Text(
-            'Dibandingkan dengan ${target.profession} di Kamus Karier. Skill dianggap terlihat kalau namanya tertulis di kegiatan Portofoliomu.',
+            'Dibandingkan dengan ${target.profession} di Kamus Karier. Skill dianggap terlihat kalau namanya tertulis atau ditandai di kegiatan Portofoliomu.',
             style: _text),
         if (missing.isNotEmpty) ...[
           _group('Belum ada', missing.length),
@@ -301,7 +301,9 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
                 icon: Icons.check_circle_rounded,
                 color: _shownColor,
                 skill: s,
-                note: '${s.activity}: "${s.evidence}"'),
+                note: s.evidence.isEmpty
+                    ? 'Ditandai di ${s.activity}'
+                    : '${s.activity}: "${s.evidence}"'),
         ],
       ],
     ];
