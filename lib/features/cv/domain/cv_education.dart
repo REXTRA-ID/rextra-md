@@ -8,8 +8,7 @@ String _gpa(double? v, String language) {
 }
 
 /// Salinan Jejak Studi untuk CV: studi yang sedang ditempuh dulu, lalu
-/// riwayat studi dari yang terbaru. Data ini disimpan di draf CV karena
-/// Jejak Studi baru ada di perangkat.
+/// riwayat studi dari yang terbaru. Rencana Pendidikan tidak ikut.
 List<CvEducation> cvEducationFrom(EducationData data, String language) {
   final completed = [...data.completed]
     ..sort((a, b) => b.endDate.compareTo(a.endDate));

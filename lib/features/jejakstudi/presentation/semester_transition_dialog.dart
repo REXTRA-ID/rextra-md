@@ -45,6 +45,8 @@ class _SemesterTransitionDialogState extends State<SemesterTransitionDialog> {
     if (_entered) {
       if (_semesterEnd == null) {
         errors['semesterEnd'] = 'Bulan akhir semester wajib diisi';
+      } else if (!_semesterEnd!.isAfter(_e.nextSemesterStart!)) {
+        errors['semesterEnd'] = 'Harus setelah semester ini dimulai';
       }
       if (_gpa.text.trim().isEmpty) {
         errors['gpa'] = 'IPK wajib diisi';
@@ -56,6 +58,8 @@ class _SemesterTransitionDialogState extends State<SemesterTransitionDialog> {
       }
     } else if (_nextStart == null) {
       errors['nextStart'] = 'Perkiraan bulan pergantian semester wajib diisi';
+    } else if (!_nextStart!.isAfter(_e.currentSemesterStart!)) {
+      errors['nextStart'] = 'Harus setelah semester saat ini dimulai';
     }
     setState(() => _errors = errors);
     if (errors.isNotEmpty) return;
@@ -63,7 +67,7 @@ class _SemesterTransitionDialogState extends State<SemesterTransitionDialog> {
     final OngoingEducation updated;
     if (_entered) {
       // Semester berikutnya sekarang jadi semester berjalan.
-      final current = _e.nextSemester;
+      final current = _e.nextSemester!;
       updated = _e.copyWith(
         currentSemester: current,
         currentSemesterStart: _e.nextSemesterStart,
@@ -253,6 +257,79 @@ class _SemesterTransitionDialogState extends State<SemesterTransitionDialog> {
                 child: Text(label,
                     style: const TextStyle(fontSize: 14, height: 1.5)),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Perbarui kelas untuk SMA/MA dan SMK. Pop dengan data yang diperbarui, atau
+/// null kalau dibatalkan.
+class GradeUpdateDialog extends StatefulWidget {
+  final OngoingEducation education;
+  const GradeUpdateDialog({super.key, required this.education});
+
+  @override
+  State<GradeUpdateDialog> createState() => _GradeUpdateDialogState();
+}
+
+class _GradeUpdateDialogState extends State<GradeUpdateDialog> {
+  late int? _grade = widget.education.grade;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Perbarui Kelas',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: JsColors.heading,
+              ),
+            ),
+            const SizedBox(height: 16),
+            JsField(
+              label: 'Kelas saat ini',
+              child: JsSelectField<int>(
+                value: _grade,
+                options: widget.education.level.grades,
+                labelOf: (g) => 'Kelas $g',
+                hint: 'Pilih kelas',
+                onChanged: (v) => setState(() => _grade = v),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: JsButton(
+                    label: 'Simpan Kelas',
+                    height: 48,
+                    fontSize: 14,
+                    onPressed: () => Navigator.of(context)
+                        .pop(widget.education.copyWith(grade: _grade)),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: JsButton.outline(
+                    label: 'Batal',
+                    height: 48,
+                    fontSize: 14,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

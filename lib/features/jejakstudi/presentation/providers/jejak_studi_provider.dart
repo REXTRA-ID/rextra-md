@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../auth/data/auth_service.dart';
 import '../../../persona/data/persona_repository.dart';
 import '../../../persona/presentation/persona_missions.dart';
+import '../../../profil_studi/study_profile.dart';
 import '../../data/education_repository.dart';
 import '../../domain/education_models.dart';
 
@@ -13,58 +15,55 @@ final educationRepositoryProvider =
 /// Sama dengan [personaRepositoryProvider]; nama lama dipertahankan.
 final jejakPersonaRepositoryProvider = personaRepositoryProvider;
 
+/// Data studi dari Lengkapi Profil, untuk isian awal form.
+final studyProfileProvider = FutureProvider.autoDispose<StudyProfile>(
+    (_) async => StudyProfile.fromMe(await AuthService().me()));
+
+/// Dibuang saat tidak ada halaman yang memakainya, supaya data satu akun tidak
+/// terbawa ke akun berikutnya dan perubahan dari HP lain ikut termuat.
 final jejakStudiProvider =
-    AsyncNotifierProvider<JejakStudiNotifier, EducationData>(
+    AsyncNotifierProvider.autoDispose<JejakStudiNotifier, EducationData>(
         JejakStudiNotifier.new);
 
-class JejakStudiNotifier extends AsyncNotifier<EducationData> {
+class JejakStudiNotifier extends AutoDisposeAsyncNotifier<EducationData> {
   EducationRepository get _repo => ref.read(educationRepositoryProvider);
 
   @override
   Future<EducationData> build() => _repo.load();
 
-  EducationData get _data => state.valueOrNull ?? const EducationData();
-
   static String newId() => DateTime.now().microsecondsSinceEpoch.toString();
 
-  Future<void> saveOngoing(OngoingEducation e) async {
-    await _commit(EducationData(ongoing: e, completed: _data.completed));
-    await _completeMission();
-  }
+  Future<void> saveOngoing(OngoingEducation e, {String? planId}) =>
+      _change(() => _repo.saveOngoing(e, planId: planId), mission: true);
 
-  Future<void> deleteOngoing() =>
-      _commit(EducationData(completed: _data.completed));
+  Future<void> saveCompleted(CompletedEducation e, {String? ongoingId}) =>
+      _change(() => _repo.saveCompleted(e, ongoingId: ongoingId),
+          mission: true);
 
-  /// Simpan / perbarui riwayat studi. Kalau [finishedOngoingId] diisi,
-  /// pendidikan yang sedang ditempuh itu ikut dihapus (alur "Selesaikan
-  /// Status").
-  Future<void> saveCompleted(CompletedEducation e,
-      {String? finishedOngoingId}) async {
-    final list = [..._data.completed];
-    final i = list.indexWhere((c) => c.id == e.id);
-    if (i >= 0) {
-      list[i] = e;
-    } else {
-      list.insert(0, e);
+  /// Rencana belum termasuk riwayat, jadi tidak menyelesaikan misi.
+  Future<void> savePlanned(PlannedEducation e) =>
+      _change(() => _repo.savePlanned(e));
+
+  Future<void> delete(String id) => _change(() => _repo.delete(id));
+
+  Future<void> discardLocal() => _change(_repo.discardLocal);
+
+  /// Tetap berjalan sampai selesai walau halamannya sudah ditutup.
+  Future<void> _change(Future<void> Function() write,
+      {bool mission = false}) async {
+    final link = ref.keepAlive();
+    try {
+      await write();
+      await _reload();
+      if (mission) await _completeMission();
+    } finally {
+      link.close();
     }
-    final ongoing = _data.ongoing;
-    await _commit(EducationData(
-      ongoing:
-          ongoing != null && ongoing.id == finishedOngoingId ? null : ongoing,
-      completed: list,
-    ));
-    await _completeMission();
   }
 
-  Future<void> deleteCompleted(String id) => _commit(EducationData(
-        ongoing: _data.ongoing,
-        completed: _data.completed.where((c) => c.id != id).toList(),
-      ));
-
-  Future<void> _commit(EducationData next) async {
-    await _repo.save(next);
-    state = AsyncData(next);
-  }
+  /// Datanya sudah tersimpan; bila gagal dimuat ulang, halaman menampilkan
+  /// tombol coba lagi, bukan pesan gagal menyimpan.
+  Future<void> _reload() async => state = await AsyncValue.guard(_repo.load);
 
   /// Misi wajib "Simpan Data Pendidikan" selesai begitu ada data
   /// pendidikan yang tersimpan. Kalau gagal (mis. offline), dicoba lagi saat

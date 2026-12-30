@@ -321,8 +321,14 @@ final router = GoRouter(
         path: '/jejak-studi', builder: (_, __) => const JejakStudiHomePage()),
     GoRoute(
       path: '/jejak-studi/ditempuh',
+      builder: (_, s) => OngoingEducationFormPage(
+          editId: s.uri.queryParameters['id'],
+          planId: s.uri.queryParameters['rencana']),
+    ),
+    GoRoute(
+      path: '/jejak-studi/rencana',
       builder: (_, s) =>
-          OngoingEducationFormPage(editId: s.uri.queryParameters['id']),
+          PlannedEducationFormPage(editId: s.uri.queryParameters['id']),
     ),
     GoRoute(
       path: '/jejak-studi/selesai',

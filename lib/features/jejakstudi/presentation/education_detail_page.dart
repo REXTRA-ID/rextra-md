@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../profil_studi/study_profile.dart' show noSmaMajor;
 import '../domain/education_models.dart';
+import '../data/education_repository.dart';
 import 'providers/jejak_studi_provider.dart';
+import 'widgets/js_load.dart';
 import 'widgets/js_widgets.dart';
 
 /// Detail Pendidikan (Figma 7582:73306 ditempuh, 7582:72914 selesai)
@@ -15,24 +18,40 @@ class EducationDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(jejakStudiProvider).valueOrNull;
-    if (data == null) {
-      return Scaffold(
-        appBar: jsAppBar(context),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
+    if (data == null) return jsLoadPage(context, ref);
 
     final ongoing = data.ongoing?.id == id ? data.ongoing : null;
     final completed = data.completed.where((c) => c.id == id).firstOrNull;
-    if (ongoing == null && completed == null) {
+    final planned = data.planned.where((p) => p.id == id).firstOrNull;
+    if (ongoing == null && completed == null && planned == null) {
       return Scaffold(
         appBar: jsAppBar(context),
         body: const Center(child: Text('Data pendidikan tidak ditemukan.')),
       );
     }
 
-    final isOngoing = ongoing != null;
-    final rows = isOngoing ? _ongoingRows(ongoing) : _completedRows(completed!);
+    final (rows, editRoute, description, badge) = switch ((ongoing, planned)) {
+      (final o?, _) => (
+          _ongoingRows(o),
+          'ditempuh',
+          o.level.isSchool
+              ? 'Data sekolah yang sedang kamu jalani.'
+              : 'Detail pendidikan untuk mendukung perencanaan karier berbasis semester.',
+          const _StatusBadge('Ditempuh', JsColors.accent),
+        ),
+      (_, final p?) => (
+          _plannedRows(p),
+          'rencana',
+          'Studi yang ingin kamu tempuh. Rencana ini tidak tampil di CV.',
+          const _StatusBadge('Rencana', Color(0xFF92400E)),
+        ),
+      _ => (
+          _completedRows(completed!),
+          'selesai',
+          'Detail pendidikan yang sudah lulus sebagai bagian dari riwayat pendidikan.',
+          const _StatusBadge('Selesai', Color(0xFF15803D)),
+        ),
+    };
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -40,13 +59,11 @@ class EducationDetailPage extends ConsumerWidget {
       bottomNavigationBar: JsBottomBar(children: [
         JsButton(
           label: 'Edit Data',
-          onPressed: () => context.push(isOngoing
-              ? '/jejak-studi/ditempuh?id=$id'
-              : '/jejak-studi/selesai?id=$id'),
+          onPressed: () => context.push('/jejak-studi/$editRoute?id=$id'),
         ),
         JsButton.outline(
           label: 'Hapus Data',
-          onPressed: () => _confirmDelete(context, ref, isOngoing),
+          onPressed: () => _confirmDelete(context, ref),
         ),
       ]),
       body: ListView(
@@ -54,13 +71,16 @@ class EducationDetailPage extends ConsumerWidget {
         children: [
           JsFormHeader(
             title: 'Detail Pendidikan',
-            description: isOngoing
-                ? 'Detail pendidikan untuk mendukung perencanaan karier berbasis semester.'
-                : 'Detail pendidikan yang sudah lulus sebagai bagian dari riwayat pendidikan.',
-            badge: _StatusBadge(ongoing: isOngoing),
+            description: description,
+            badge: badge,
           ),
           for (final r in rows)
             JsField(label: r.$1, child: _ReadOnlyBox(text: r.$2, icon: r.$3)),
+          if (planned != null)
+            JsButton(
+              label: 'Mulai Studi',
+              onPressed: () => startPlannedStudy(context, data, planned),
+            ),
         ],
       ),
     );
@@ -68,6 +88,14 @@ class EducationDetailPage extends ConsumerWidget {
 
   List<(String, String, IconData?)> _ongoingRows(OngoingEducation e) {
     const cal = Icons.calendar_today_outlined;
+    if (e.level.isSchool) {
+      return [
+        ..._schoolRows(e.level, e.university, e.program),
+        ('Kelas Saat Ini', 'Kelas ${e.grade ?? '-'}', null),
+        ('Mulai Sekolah', e.startDate.label, cal),
+        ('Estimasi Kelulusan', e.estimatedGraduation.label, cal),
+      ];
+    }
     return [
       ('Jenjang Pendidikan', e.level.label, Icons.keyboard_arrow_down),
       ('Nama Perguruan Tinggi', e.university, null),
@@ -76,15 +104,47 @@ class EducationDetailPage extends ConsumerWidget {
       ('Tanggal Mulai Perkuliahan', e.startDate.label, cal),
       ('Estimasi Kelulusan', e.estimatedGraduation.label, cal),
       ('Semester Saat Ini', 'Semester ${e.currentSemester}', null),
-      ('Semester Saat Ini Dimulai', e.currentSemesterStart.label, cal),
+      ('Semester Saat Ini Dimulai', e.currentSemesterStart?.label ?? '-', cal),
       ('Semester Berikutnya', '${e.nextSemester}', null),
-      ('Perkiraan Semester Berikutnya Dimulai', e.nextSemesterStart.label, cal),
-      ('IPK Saat Ini', formatGpa(e.gpa), null),
+      (
+        'Perkiraan Semester Berikutnya Dimulai',
+        e.nextSemesterStart?.label ?? '-',
+        cal
+      ),
+      ('IPK Saat Ini', e.gpa == null ? 'Belum ada' : formatGpa(e.gpa!), null),
+    ];
+  }
+
+  List<(String, String, IconData?)> _schoolRows(
+          EducationLevel level, String school, String major) =>
+      [
+        ('Jenjang Pendidikan', level.label, Icons.keyboard_arrow_down),
+        ('Nama Sekolah', school, null),
+        ('Jurusan', major.isEmpty ? noSmaMajor : major, null),
+      ];
+
+  List<(String, String, IconData?)> _plannedRows(PlannedEducation e) {
+    const cal = Icons.calendar_today_outlined;
+    String or(String v) => v.isEmpty ? 'Belum ditentukan' : v;
+    return [
+      ('Jenjang Tujuan', e.level.label, Icons.keyboard_arrow_down),
+      ('Perkiraan Mulai', e.startDate.label, cal),
+      ('Perkiraan Selesai', e.endDate.label, cal),
+      ('Perguruan Tinggi Tujuan', or(e.university), null),
+      ('Program Studi Tujuan', or(e.program), null),
     ];
   }
 
   List<(String, String, IconData?)> _completedRows(CompletedEducation e) {
     const cal = Icons.calendar_today_outlined;
+    if (e.level.isSchool) {
+      return [
+        ..._schoolRows(e.level, e.university, e.program),
+        ('Bulan Mulai Sekolah', e.startDate.label, cal),
+        ('Bulan Kelulusan', e.endDate.label, cal),
+        ('Nilai Akhir', e.finalScore ?? '-', null),
+      ];
+    }
     if (e.isExchange) {
       return [
         ('Jenis Studi', e.type.label, Icons.keyboard_arrow_down),
@@ -113,8 +173,7 @@ class EducationDetailPage extends ConsumerWidget {
     ];
   }
 
-  Future<void> _confirmDelete(
-      BuildContext context, WidgetRef ref, bool isOngoing) async {
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => const DeleteEducationDialog(),
@@ -122,36 +181,47 @@ class EducationDetailPage extends ConsumerWidget {
     if (ok != true) return;
     final notifier = ref.read(jejakStudiProvider.notifier);
     try {
-      if (isOngoing) {
-        await notifier.deleteOngoing();
-      } else {
-        await notifier.deleteCompleted(id);
-      }
+      await notifier.delete(id);
       if (context.mounted) context.go('/jejak-studi/berhasil?aksi=hapus');
-    } catch (_) {
+    } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal menghapus data. Coba lagi.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e is EducationException
+                ? e.message
+                : 'Data belum terhapus. Coba lagi beberapa saat lagi.')));
       }
     }
   }
 }
 
+/// Membuka form "Mulai Studi" dari sebuah rencana, atau memberi tahu bila
+/// masih ada studi lain yang berjalan.
+void startPlannedStudy(
+    BuildContext context, EducationData data, PlannedEducation plan) {
+  if (data.ongoing != null) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Selesaikan dulu pendidikan yang sedang kamu tempuh, '
+            'baru mulai studi ini.')));
+    return;
+  }
+  context.push('/jejak-studi/ditempuh?rencana=${plan.id}');
+}
+
 class _StatusBadge extends StatelessWidget {
-  final bool ongoing;
-  const _StatusBadge({required this.ongoing});
+  final String label;
+  final Color color;
+  const _StatusBadge(this.label, this.color);
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: ongoing ? JsColors.accent : const Color(0xFF16A34A),
+        color: color,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        ongoing ? 'Ditempuh' : 'Selesai',
+        label,
         style: const TextStyle(
           color: Colors.white,
           fontSize: 13,
@@ -184,8 +254,7 @@ class _ReadOnlyBox extends StatelessWidget {
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style:
-                  const TextStyle(fontSize: 15, color: JsColors.disabledText),
+              style: const TextStyle(fontSize: 15, color: JsColors.text),
             ),
           ),
           if (icon != null) Icon(icon, size: 22, color: JsColors.disabledText),

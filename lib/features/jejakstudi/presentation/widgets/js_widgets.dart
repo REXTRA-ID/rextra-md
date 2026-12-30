@@ -116,14 +116,16 @@ class JsButton extends StatelessWidget {
             child:
                 CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
           )
-        : Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w600,
-              color: primary ? Colors.white : const Color(0xFF0D0D12),
+        // Mengecil, bukan terpotong, saat ukuran teks HP diperbesar.
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w600,
+                color: primary ? Colors.white : const Color(0xFF0D0D12),
+              ),
             ),
           );
     return SizedBox(

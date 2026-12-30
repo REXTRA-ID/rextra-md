@@ -20,13 +20,8 @@ enum StudyKind {
 }
 
 /// Pilihan jurusan SMA/MA. Kurikulum Merdeka tidak punya penjurusan.
-const smaMajors = [
-  'IPA',
-  'IPS',
-  'Bahasa',
-  'Keagamaan',
-  'Belum ada penjurusan',
-];
+const smaMajors = ['IPA', 'IPS', 'Bahasa', 'Keagamaan', noSmaMajor];
+const noSmaMajor = 'Belum ada penjurusan';
 
 const maxSemester = 14;
 

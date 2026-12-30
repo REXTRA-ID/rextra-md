@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
+import '../../profil_studi/study_profile.dart';
+import '../data/education_repository.dart';
 import '../domain/education_models.dart';
 import 'providers/jejak_studi_provider.dart';
+import 'widgets/js_load.dart';
 import 'widgets/js_widgets.dart';
 
 String? _required(String v, String msg) => v.trim().isEmpty ? msg : null;
@@ -20,11 +23,64 @@ void _afterSave(BuildContext context, {required bool isEdit}) {
   }
 }
 
-void _showSaveError(BuildContext context) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Gagal menyimpan data. Coba lagi.')),
-  );
+void _showSaveError(BuildContext context, Object error) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(error is EducationException
+          ? error.message
+          : 'Data belum tersimpan. Coba lagi beberapa saat lagi.')));
 }
+
+/// Nama sekolah dan jurusan, dipakai form ditempuh dan diselesaikan.
+/// SMA/MA memilih dari daftar; SMK mengetik jurusannya.
+List<Widget> _schoolFields({
+  required EducationLevel level,
+  required TextEditingController school,
+  required TextEditingController major,
+  required Map<String, String> errors,
+  required VoidCallback onChanged,
+}) =>
+    [
+      JsField(
+        label: 'Nama Sekolah',
+        error: errors['university'],
+        child: JsTextField(
+          controller: school,
+          hint: 'Masukkan nama sekolah',
+          hasError: errors.containsKey('university'),
+        ),
+      ),
+      JsField(
+        label: 'Jurusan',
+        error: errors['program'],
+        child: level == EducationLevel.sma
+            ? JsSelectField<String>(
+                value: major.text.isEmpty ? null : major.text,
+                options: {
+                  ...smaMajors,
+                  if (major.text.isNotEmpty) major.text,
+                }.toList(),
+                labelOf: (m) => m,
+                hint: 'Pilih jurusan',
+                hasError: errors.containsKey('program'),
+                onChanged: (v) {
+                  major.text = v;
+                  onChanged();
+                },
+              )
+            : JsTextField(
+                controller: major,
+                hint: 'Contoh: Teknik Komputer dan Jaringan',
+                hasError: errors.containsKey('program'),
+              ),
+      ),
+    ];
+
+/// Tanpa penjurusan disimpan kosong, supaya tidak tercetak di CV.
+String _majorFromForm(TextEditingController c) =>
+    c.text.trim() == noSmaMajor ? '' : c.text.trim();
+
+String _majorToForm(EducationLevel level, String program) =>
+    level == EducationLevel.sma && program.isEmpty ? noSmaMajor : program;
 
 // ---------------------------------------------------------------------------
 // Tambah / Edit Studi Ditempuh (Figma 7490:75694, 7739:87056, 7683:70448)
@@ -33,7 +89,11 @@ void _showSaveError(BuildContext context) {
 class OngoingEducationFormPage extends ConsumerStatefulWidget {
   /// Null = tambah baru.
   final String? editId;
-  const OngoingEducationFormPage({super.key, this.editId});
+
+  /// Diisi dari tombol "Mulai Studi" di Rencana Pendidikan: form diisi awal
+  /// dari rencana itu, dan rencananya berubah menjadi studi yang ditempuh.
+  final String? planId;
+  const OngoingEducationFormPage({super.key, this.editId, this.planId});
 
   @override
   ConsumerState<OngoingEducationFormPage> createState() =>
@@ -54,12 +114,16 @@ class _OngoingEducationFormPageState
   MonthYear? _semesterStart;
   MonthYear? _nextSemesterStart;
   OngoingEducation? _editing;
+  PlannedEducation? _plan;
+  int? _grade;
+  final _clientId = JejakStudiNotifier.newId();
 
   bool _initialized = false;
   bool _saving = false;
   Map<String, String> _errors = const {};
 
   bool get _isEdit => widget.editId != null;
+  bool get _isSchool => _level?.isSchool ?? false;
 
   @override
   void dispose() {
@@ -78,23 +142,94 @@ class _OngoingEducationFormPageState
 
   void _init(EducationData data) {
     _initialized = true;
+    final plan = data.planned.where((p) => p.id == widget.planId).firstOrNull;
+    if (plan != null) {
+      _plan = plan;
+      _level = plan.level;
+      _university.text = plan.university;
+      _program.text = plan.program;
+      _start = plan.startDate;
+      _graduation = plan.endDate;
+      _semester.text = '1';
+      _semesterStart = plan.startDate;
+      _nextSemester.text = '2';
+      return;
+    }
+    if (!_isEdit) {
+      _fillFromProfile();
+      return;
+    }
     final e = data.ongoing;
-    if (!_isEdit || e == null || e.id != widget.editId) return;
+    if (e == null || e.id != widget.editId) return;
     _editing = e;
     _level = e.level;
     _university.text = e.university;
     _faculty.text = e.faculty;
-    _program.text = e.program;
+    _program.text = _majorToForm(e.level, e.program);
     _start = e.startDate;
     _graduation = e.estimatedGraduation;
-    _semester.text = '${e.currentSemester}';
+    _semester.text = '${e.currentSemester ?? ''}';
     _semesterStart = e.currentSemesterStart;
-    _nextSemester.text = '${e.nextSemester}';
+    _nextSemester.text = '${e.nextSemester ?? ''}';
     _nextSemesterStart = e.nextSemesterStart;
-    _gpa.text = formatGpa(e.gpa);
+    _gpa.text = e.gpa == null ? '' : formatGpa(e.gpa!);
+    _grade = e.grade;
   }
 
+  /// Isian awal dari Lengkapi Profil. Kolom yang sudah diisi tidak ditimpa.
+  Future<void> _fillFromProfile() async {
+    final StudyProfile p;
+    try {
+      p = await ref.read(studyProfileProvider.future);
+    } catch (_) {
+      return; // form tetap bisa diisi sendiri
+    }
+    if (!mounted || _level != null || _university.text.isNotEmpty) return;
+    setState(() {
+      _university.text = p.institution;
+      switch (p.kind) {
+        case StudyKind.sma || StudyKind.smk:
+          _level =
+              p.kind == StudyKind.sma ? EducationLevel.sma : EducationLevel.smk;
+          _program.text = p.major;
+          _grade = p.grade;
+        case StudyKind.mahasiswa when p.semester != null:
+          _semester.text = '${p.semester}';
+          _nextSemester.text = '${p.semester! + 1}';
+        case _:
+          break;
+      }
+    });
+  }
+
+  void _pickLevel(EducationLevel level) => setState(() {
+        // Jurusan sekolah dan program studi bukan isian yang sama.
+        if (_level != null &&
+            _level != level &&
+            (_isSchool || level.isSchool)) {
+          _program.clear();
+        }
+        _level = level;
+        if (!level.grades.contains(_grade)) _grade = null;
+        _errors = const {};
+      });
+
   Map<String, String> _validate() {
+    if (_isSchool) {
+      final e = <String, String?>{
+        'university': _required(_university.text, 'Nama sekolah wajib diisi'),
+        'program': _required(_program.text, 'Jurusan wajib diisi'),
+        'grade': _grade == null ? 'Kelas saat ini wajib dipilih' : null,
+        'start': _start == null ? 'Bulan mulai sekolah wajib diisi' : null,
+        'graduation': _graduation == null
+            ? 'Estimasi kelulusan wajib diisi'
+            : (_start != null && !_graduation!.isAfter(_start!))
+                ? 'Estimasi kelulusan harus setelah bulan mulai'
+                : null,
+      };
+      e.removeWhere((_, v) => v == null);
+      return e.cast<String, String>();
+    }
     final e = <String, String?>{
       'level': _level == null ? 'Jenjang pendidikan wajib dipilih' : null,
       'university':
@@ -127,7 +262,10 @@ class _OngoingEducationFormPageState
               ? 'Harus setelah semester saat ini dimulai'
               : null,
       'gpa': _gpa.text.trim().isEmpty
-          ? 'IPK saat ini wajib diisi'
+          // Belum ada nilai sebelum semester pertama selesai.
+          ? _semester.text == '1'
+              ? null
+              : 'IPK saat ini wajib diisi'
           : parseGpa(_gpa.text) == null
               ? 'Format IPK tidak valid'
               : null,
@@ -142,27 +280,31 @@ class _OngoingEducationFormPageState
     if (errors.isNotEmpty) return;
 
     final e = OngoingEducation(
-      id: _editing?.id ?? JejakStudiNotifier.newId(),
+      id: _editing?.id ?? '',
+      clientId: _editing?.clientId ?? _clientId,
       level: _level!,
       university: _university.text.trim(),
-      faculty: _faculty.text.trim(),
-      program: _program.text.trim(),
+      faculty: _isSchool ? '' : _faculty.text.trim(),
+      program: _majorFromForm(_program),
       startDate: _start!,
       estimatedGraduation: _graduation!,
-      currentSemester: int.parse(_semester.text),
-      currentSemesterStart: _semesterStart!,
-      nextSemester: int.parse(_nextSemester.text),
-      nextSemesterStart: _nextSemesterStart!,
-      gpa: parseGpa(_gpa.text)!,
+      currentSemester: _isSchool ? null : int.parse(_semester.text),
+      currentSemesterStart: _semesterStart,
+      nextSemester: _isSchool ? null : int.parse(_nextSemester.text),
+      nextSemesterStart: _nextSemesterStart,
+      gpa: _isSchool ? null : parseGpa(_gpa.text),
+      grade: _isSchool ? _grade : null,
       isFinalSemester: _editing?.isFinalSemester ?? false,
     );
     setState(() => _saving = true);
     try {
-      await ref.read(jejakStudiProvider.notifier).saveOngoing(e);
+      await ref
+          .read(jejakStudiProvider.notifier)
+          .saveOngoing(e, planId: _plan?.id);
       if (!mounted) return;
       _afterSave(context, isEdit: _isEdit);
-    } catch (_) {
-      if (mounted) _showSaveError(context);
+    } catch (e) {
+      if (mounted) _showSaveError(context, e);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -170,14 +312,8 @@ class _OngoingEducationFormPageState
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(jejakStudiProvider);
-    final data = async.valueOrNull;
-    if (data == null) {
-      return Scaffold(
-        appBar: jsAppBar(context),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
+    final data = ref.watch(jejakStudiProvider).valueOrNull;
+    if (data == null) return jsLoadPage(context, ref);
     if (!_initialized) _init(data);
 
     return Scaffold(
@@ -190,7 +326,11 @@ class _OngoingEducationFormPageState
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
         children: [
           JsFormHeader(
-            title: _isEdit ? 'Edit Studi Ditempuh' : 'Tambah Studi Ditempuh',
+            title: _isEdit
+                ? 'Edit Studi Ditempuh'
+                : _plan != null
+                    ? 'Mulai Studi'
+                    : 'Tambah Studi Ditempuh',
             description:
                 'Lengkapi data pendidikan untuk mendukung perencanaan karier berbasis semester.',
           ),
@@ -203,120 +343,168 @@ class _OngoingEducationFormPageState
               labelOf: (l) => l.label,
               hint: 'Pilih jenjang pendidikan',
               hasError: _errors.containsKey('level'),
-              onChanged: (v) => setState(() => _level = v),
+              onChanged: _pickLevel,
             ),
           ),
-          JsField(
-            label: 'Nama Perguruan Tinggi',
-            error: _errors['university'],
-            child: JsSuggestField(
-              controller: _university,
-              hint: 'Masukkan nama perguruan tinggi',
-              suggestions: kUniversitySuggestions,
-              hasError: _errors.containsKey('university'),
+          if (_isSchool)
+            ..._schoolForm()
+          else ...[
+            JsField(
+              label: 'Nama Perguruan Tinggi',
+              error: _errors['university'],
+              child: JsSuggestField(
+                controller: _university,
+                hint: 'Masukkan nama perguruan tinggi',
+                suggestions: kUniversitySuggestions,
+                hasError: _errors.containsKey('university'),
+              ),
             ),
-          ),
-          JsField(
-            label: 'Nama Fakultas',
-            error: _errors['faculty'],
-            child: JsTextField(
-              controller: _faculty,
-              hint: 'Masukkan nama fakultas',
-              hasError: _errors.containsKey('faculty'),
+            JsField(
+              label: 'Nama Fakultas',
+              error: _errors['faculty'],
+              child: JsTextField(
+                controller: _faculty,
+                hint: 'Masukkan nama fakultas',
+                hasError: _errors.containsKey('faculty'),
+              ),
             ),
-          ),
-          JsField(
-            label: 'Program Studi',
-            error: _errors['program'],
-            child: JsTextField(
-              controller: _program,
-              hint: 'Masukkan nama program studi',
-              hasError: _errors.containsKey('program'),
+            JsField(
+              label: 'Program Studi',
+              error: _errors['program'],
+              child: JsTextField(
+                controller: _program,
+                hint: 'Masukkan nama program studi',
+                hasError: _errors.containsKey('program'),
+              ),
             ),
-          ),
-          JsField(
-            label: 'Tanggal Mulai Perkuliahan',
-            error: _errors['start'],
-            child: JsMonthField(
-              value: _start,
-              hint: 'Pilih bulan dan tahun mulai',
-              hasError: _errors.containsKey('start'),
-              onChanged: (v) => setState(() => _start = v),
+            JsField(
+              label: 'Tanggal Mulai Perkuliahan',
+              error: _errors['start'],
+              child: JsMonthField(
+                value: _start,
+                hint: 'Pilih bulan dan tahun mulai',
+                hasError: _errors.containsKey('start'),
+                onChanged: (v) => setState(() => _start = v),
+              ),
             ),
-          ),
-          JsField(
-            label: 'Estimasi Kelulusan',
-            error: _errors['graduation'],
-            child: JsMonthField(
-              value: _graduation,
-              hint: 'Pilih bulan dan tahun estimasi lulus',
-              hasError: _errors.containsKey('graduation'),
-              onChanged: (v) => setState(() => _graduation = v),
+            JsField(
+              label: 'Estimasi Kelulusan',
+              error: _errors['graduation'],
+              child: JsMonthField(
+                value: _graduation,
+                hint: 'Pilih bulan dan tahun estimasi lulus',
+                hasError: _errors.containsKey('graduation'),
+                onChanged: (v) => setState(() => _graduation = v),
+              ),
             ),
-          ),
-          JsField(
-            label: 'Semester Saat Ini',
-            error: _errors['semester'],
-            child: JsTextField(
-              controller: _semester,
-              hint: 'Masukkan semester saat ini',
-              keyboardType: TextInputType.number,
-              inputFormatters: digitsOnly,
-              hasError: _errors.containsKey('semester'),
-              onChanged: (v) {
-                // Isi otomatis semester berikutnya (masih bisa diubah).
-                final n = int.tryParse(v);
-                if (n != null) _nextSemester.text = '${n + 1}';
-              },
+            JsField(
+              label: 'Semester Saat Ini',
+              error: _errors['semester'],
+              child: JsTextField(
+                controller: _semester,
+                hint: 'Masukkan semester saat ini',
+                keyboardType: TextInputType.number,
+                inputFormatters: digitsOnly,
+                hasError: _errors.containsKey('semester'),
+                onChanged: (v) {
+                  // Isi otomatis semester berikutnya (masih bisa diubah).
+                  final n = int.tryParse(v);
+                  if (n != null) _nextSemester.text = '${n + 1}';
+                },
+              ),
             ),
-          ),
-          JsField(
-            label: 'Semester Saat Ini Dimulai',
-            error: _errors['semesterStart'],
-            child: JsMonthField(
-              value: _semesterStart,
-              hint: 'Pilih bulan dan tahun dimulai',
-              hasError: _errors.containsKey('semesterStart'),
-              onChanged: (v) => setState(() => _semesterStart = v),
+            JsField(
+              label: 'Semester Saat Ini Dimulai',
+              error: _errors['semesterStart'],
+              child: JsMonthField(
+                value: _semesterStart,
+                hint: 'Pilih bulan dan tahun dimulai',
+                hasError: _errors.containsKey('semesterStart'),
+                onChanged: (v) => setState(() => _semesterStart = v),
+              ),
             ),
-          ),
-          JsField(
-            label: 'Semester Berikutnya',
-            error: _errors['nextSemester'],
-            child: JsTextField(
-              controller: _nextSemester,
-              hint: 'Masukkan semester berikutnya',
-              keyboardType: TextInputType.number,
-              inputFormatters: digitsOnly,
-              hasError: _errors.containsKey('nextSemester'),
+            JsField(
+              label: 'Semester Berikutnya',
+              error: _errors['nextSemester'],
+              child: JsTextField(
+                controller: _nextSemester,
+                hint: 'Masukkan semester berikutnya',
+                keyboardType: TextInputType.number,
+                inputFormatters: digitsOnly,
+                hasError: _errors.containsKey('nextSemester'),
+              ),
             ),
-          ),
-          JsField(
-            label: 'Perkiraan Semester Berikutnya Dimulai',
-            error: _errors['nextSemesterStart'],
-            child: JsMonthField(
-              value: _nextSemesterStart,
-              hint: 'Pilih bulan dan tahun dimulai',
-              hasError: _errors.containsKey('nextSemesterStart'),
-              onChanged: (v) => setState(() => _nextSemesterStart = v),
+            JsField(
+              label: 'Perkiraan Semester Berikutnya Dimulai',
+              error: _errors['nextSemesterStart'],
+              child: JsMonthField(
+                value: _nextSemesterStart,
+                hint: 'Pilih bulan dan tahun dimulai',
+                hasError: _errors.containsKey('nextSemesterStart'),
+                onChanged: (v) => setState(() => _nextSemesterStart = v),
+              ),
             ),
-          ),
-          JsField(
-            label: 'IPK Saat Ini',
-            error: _errors['gpa'],
-            child: JsTextField(
-              controller: _gpa,
-              hint: 'Masukkan IPK Saat ini',
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: gpaInputFormatters,
-              hasError: _errors.containsKey('gpa'),
+            JsField(
+              label: 'IPK Saat Ini',
+              error: _errors['gpa'],
+              helper: 'Kosongkan kalau kamu masih di semester 1',
+              child: JsTextField(
+                controller: _gpa,
+                hint: 'Masukkan IPK Saat ini',
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: gpaInputFormatters,
+                hasError: _errors.containsKey('gpa'),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
+
+  List<Widget> _schoolForm() => [
+        ..._schoolFields(
+          level: _level!,
+          school: _university,
+          major: _program,
+          errors: _errors,
+          onChanged: () => setState(() {}),
+        ),
+        JsField(
+          label: 'Kelas Saat Ini',
+          error: _errors['grade'],
+          child: JsSelectField<int>(
+            value: _grade,
+            options: _level!.grades,
+            labelOf: (g) => 'Kelas $g',
+            hint: 'Pilih kelas',
+            hasError: _errors.containsKey('grade'),
+            onChanged: (v) => setState(() => _grade = v),
+          ),
+        ),
+        JsField(
+          label: 'Mulai Sekolah',
+          error: _errors['start'],
+          helper: 'Bulan kamu masuk kelas 10',
+          child: JsMonthField(
+            value: _start,
+            hint: 'Pilih bulan dan tahun mulai',
+            hasError: _errors.containsKey('start'),
+            onChanged: (v) => setState(() => _start = v),
+          ),
+        ),
+        JsField(
+          label: 'Estimasi Kelulusan',
+          error: _errors['graduation'],
+          child: JsMonthField(
+            value: _graduation,
+            hint: 'Pilih bulan dan tahun estimasi lulus',
+            hasError: _errors.containsKey('graduation'),
+            onChanged: (v) => setState(() => _graduation = v),
+          ),
+        ),
+      ];
 }
 
 // ---------------------------------------------------------------------------
@@ -363,6 +551,8 @@ class _CompletedEducationFormPageState
   Map<String, String> _errors = const {};
 
   bool get _isEdit => widget.editId != null;
+  final _clientId = JejakStudiNotifier.newId();
+  bool get _isSchool => _level?.isSchool ?? false;
   bool get _isExchange => _type == CompletedStudyType.studentExchange;
 
   @override
@@ -392,7 +582,7 @@ class _CompletedEducationFormPageState
       _level = e.level;
       _university.text = e.university;
       _faculty.text = e.faculty ?? '';
-      _program.text = e.program;
+      _program.text = _majorToForm(e.level, e.program);
       _start = e.startDate;
       _end = e.endDate;
       _totalSemesters = e.totalSemesters;
@@ -411,13 +601,30 @@ class _CompletedEducationFormPageState
       _level = o.level;
       _university.text = o.university;
       _faculty.text = o.faculty;
-      _program.text = o.program;
+      _program.text = _majorToForm(o.level, o.program);
       _start = o.startDate;
       _end = o.estimatedGraduation;
       _totalSemesters = o.currentSemester;
-      _gpa.text = formatGpa(o.gpa);
+      _gpa.text = o.gpa == null ? '' : formatGpa(o.gpa!);
     }
   }
+
+  static List<EducationLevel> _levelsFor(CompletedStudyType type) =>
+      switch (type) {
+        CompletedStudyType.reguler => EducationLevel.regular,
+        CompletedStudyType.studentExchange => EducationLevel.college,
+        _ => EducationLevel.regular.where((l) => !l.isSchool).toList(),
+      };
+
+  void _pickLevel(EducationLevel level) => setState(() {
+        if (_level != null &&
+            _level != level &&
+            (_isSchool || level.isSchool)) {
+          _program.clear();
+        }
+        _level = level;
+        _errors = const {};
+      });
 
   Map<String, String> _validate() {
     final dateOrder =
@@ -426,9 +633,13 @@ class _CompletedEducationFormPageState
             : null;
     final e = <String, String?>{
       'level': _level == null ? 'Jenjang pendidikan wajib dipilih' : null,
-      'university':
-          _required(_university.text, 'Nama perguruan tinggi wajib diisi'),
-      'program': _required(_program.text, 'Program studi wajib diisi'),
+      'university': _required(
+          _university.text,
+          _isSchool
+              ? 'Nama sekolah wajib diisi'
+              : 'Nama perguruan tinggi wajib diisi'),
+      'program': _required(_program.text,
+          _isSchool ? 'Jurusan wajib diisi' : 'Program studi wajib diisi'),
       'start': _start == null ? 'Bulan mulai wajib diisi' : null,
       'end': _end == null
           ? (_isExchange
@@ -443,7 +654,7 @@ class _CompletedEducationFormPageState
           _hostUniversity.text, 'Perguruan tinggi tujuan wajib diisi');
       e['hostCountry'] =
           _required(_hostCountry.text, 'Negara tujuan wajib diisi');
-    } else {
+    } else if (!_isSchool) {
       e['faculty'] = _required(_faculty.text, 'Nama fakultas wajib diisi');
       e['totalSemesters'] =
           _totalSemesters == null ? 'Total semester wajib dipilih' : null;
@@ -465,30 +676,31 @@ class _CompletedEducationFormPageState
     String? opt(TextEditingController c) =>
         c.text.trim().isEmpty ? null : c.text.trim();
     final e = CompletedEducation(
-      id: _editing?.id ?? JejakStudiNotifier.newId(),
+      id: _editing?.id ?? '',
+      clientId: _editing?.clientId ?? _clientId,
       type: _type,
       level: _level!,
       university: _university.text.trim(),
-      program: _program.text.trim(),
+      program: _majorFromForm(_program),
       startDate: _start!,
       endDate: _end!,
-      faculty: _isExchange ? null : opt(_faculty),
-      totalSemesters: _isExchange ? null : _totalSemesters,
-      finalGpa: _isExchange ? null : parseGpa(_gpa.text),
+      faculty: _isExchange || _isSchool ? null : opt(_faculty),
+      totalSemesters: _isExchange || _isSchool ? null : _totalSemesters,
+      finalGpa: _isExchange || _isSchool ? null : parseGpa(_gpa.text),
       exchangeProgram: _isExchange ? opt(_exchangeProgram) : null,
       hostUniversity: _isExchange ? opt(_hostUniversity) : null,
       hostCountry: _isExchange ? opt(_hostCountry) : null,
-      finalScore: _isExchange ? opt(_finalScore) : null,
+      finalScore: _isExchange || _isSchool ? opt(_finalScore) : null,
     );
     setState(() => _saving = true);
     try {
       await ref
           .read(jejakStudiProvider.notifier)
-          .saveCompleted(e, finishedOngoingId: _fromOngoing?.id);
+          .saveCompleted(e, ongoingId: _fromOngoing?.id);
       if (!mounted) return;
       _afterSave(context, isEdit: _isEdit);
-    } catch (_) {
-      if (mounted) _showSaveError(context);
+    } catch (e) {
+      if (mounted) _showSaveError(context, e);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -496,17 +708,9 @@ class _CompletedEducationFormPageState
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(jejakStudiProvider);
-    final data = async.valueOrNull;
-    if (data == null) {
-      return Scaffold(
-        appBar: jsAppBar(context),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
+    final data = ref.watch(jejakStudiProvider).valueOrNull;
+    if (data == null) return jsLoadPage(context, ref);
     if (!_initialized) _init(data);
-
-    final levels = _isExchange ? EducationLevel.values : EducationLevel.regular;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -534,7 +738,7 @@ class _CompletedEducationFormPageState
               onChanged: (v) => setState(() {
                 _type = v;
                 _errors = const {};
-                if (!levels.contains(_level)) _level = null;
+                if (!_levelsFor(v).contains(_level)) _level = null;
               }),
             ),
           ),
@@ -544,48 +748,58 @@ class _CompletedEducationFormPageState
             error: _errors['level'],
             child: JsSelectField<EducationLevel>(
               value: _level,
-              options: levels,
+              options: _levelsFor(_type),
               labelOf: (l) => l.label,
               hint: 'Pilih jenjang pendidikan',
               hasError: _errors.containsKey('level'),
-              onChanged: (v) => setState(() => _level = v),
+              onChanged: _pickLevel,
             ),
           ),
-          JsField(
-            label: _isExchange
-                ? 'Nama Perguruan Tinggi Asal'
-                : 'Nama Perguruan Tinggi',
-            error: _errors['university'],
-            child: JsSuggestField(
-              controller: _university,
-              hint: _isExchange
-                  ? 'Cari dan pilih perguruan tinggi asal'
-                  : 'Cari dan pilih perguruan tinggi',
-              suggestions: kUniversitySuggestions,
-              hasError: _errors.containsKey('university'),
-            ),
-          ),
-          if (!_isExchange)
+          if (_isSchool)
+            ..._schoolFields(
+              level: _level!,
+              school: _university,
+              major: _program,
+              errors: _errors,
+              onChanged: () => setState(() {}),
+            )
+          else ...[
             JsField(
-              label: 'Nama Fakultas',
-              error: _errors['faculty'],
-              child: JsTextField(
-                controller: _faculty,
-                hint: 'Masukkan nama fakultas',
-                hasError: _errors.containsKey('faculty'),
+              label: _isExchange
+                  ? 'Nama Perguruan Tinggi Asal'
+                  : 'Nama Perguruan Tinggi',
+              error: _errors['university'],
+              child: JsSuggestField(
+                controller: _university,
+                hint: _isExchange
+                    ? 'Cari dan pilih perguruan tinggi asal'
+                    : 'Cari dan pilih perguruan tinggi',
+                suggestions: kUniversitySuggestions,
+                hasError: _errors.containsKey('university'),
               ),
             ),
-          JsField(
-            label: _isExchange ? 'Program Studi Asal' : 'Program Studi',
-            error: _errors['program'],
-            child: JsTextField(
-              controller: _program,
-              hint: _isExchange
-                  ? 'Masukkan program studi asal'
-                  : 'Masukkan nama program studi',
-              hasError: _errors.containsKey('program'),
+            if (!_isExchange)
+              JsField(
+                label: 'Nama Fakultas',
+                error: _errors['faculty'],
+                child: JsTextField(
+                  controller: _faculty,
+                  hint: 'Masukkan nama fakultas',
+                  hasError: _errors.containsKey('faculty'),
+                ),
+              ),
+            JsField(
+              label: _isExchange ? 'Program Studi Asal' : 'Program Studi',
+              error: _errors['program'],
+              child: JsTextField(
+                controller: _program,
+                hint: _isExchange
+                    ? 'Masukkan program studi asal'
+                    : 'Masukkan nama program studi',
+                hasError: _errors.containsKey('program'),
+              ),
             ),
-          ),
+          ],
           if (_isExchange) ...[
             JsField(
               label: 'Nama Program Exchange',
@@ -617,8 +831,11 @@ class _CompletedEducationFormPageState
             ),
           ],
           JsField(
-            label:
-                _isExchange ? 'Bulan Mulai Program' : 'Bulan Mulai Perkuliahan',
+            label: _isExchange
+                ? 'Bulan Mulai Program'
+                : _isSchool
+                    ? 'Bulan Mulai Sekolah'
+                    : 'Bulan Mulai Perkuliahan',
             error: _errors['start'],
             child: JsMonthField(
               value: _start,
@@ -630,7 +847,9 @@ class _CompletedEducationFormPageState
           JsField(
             label: _isExchange
                 ? 'Bulan Selesai Program'
-                : 'Bulan Kelulusan Perkuliahan',
+                : _isSchool
+                    ? 'Bulan Kelulusan'
+                    : 'Bulan Kelulusan Perkuliahan',
             error: _errors['end'],
             child: JsMonthField(
               value: _end,
@@ -641,13 +860,14 @@ class _CompletedEducationFormPageState
               onChanged: (v) => setState(() => _end = v),
             ),
           ),
-          if (_isExchange)
+          if (_isExchange || _isSchool)
             JsField(
-              label: 'Nilai Akhir Program',
+              label: _isSchool ? 'Nilai Akhir' : 'Nilai Akhir Program',
               helper: 'Opsional jika tersedia',
               child: JsTextField(
                 controller: _finalScore,
-                hint: 'Masukkan nilai akhir program',
+                hint:
+                    _isSchool ? 'Contoh: 88,5' : 'Masukkan nilai akhir program',
               ),
             )
           else ...[
@@ -676,6 +896,164 @@ class _CompletedEducationFormPageState
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tambah / Edit Rencana Pendidikan (RFS 3.2.3). Belum ada frame Figma, jadi
+// memakai pola form di atas.
+// ---------------------------------------------------------------------------
+
+class PlannedEducationFormPage extends ConsumerStatefulWidget {
+  /// Null = tambah baru.
+  final String? editId;
+  const PlannedEducationFormPage({super.key, this.editId});
+
+  @override
+  ConsumerState<PlannedEducationFormPage> createState() =>
+      _PlannedEducationFormPageState();
+}
+
+class _PlannedEducationFormPageState
+    extends ConsumerState<PlannedEducationFormPage> {
+  final _university = TextEditingController();
+  final _program = TextEditingController();
+  final _clientId = JejakStudiNotifier.newId();
+  EducationLevel? _level;
+  MonthYear? _start;
+  MonthYear? _end;
+  PlannedEducation? _editing;
+
+  bool _initialized = false;
+  bool _saving = false;
+  Map<String, String> _errors = const {};
+
+  bool get _isEdit => widget.editId != null;
+
+  @override
+  void dispose() {
+    _university.dispose();
+    _program.dispose();
+    super.dispose();
+  }
+
+  void _init(EducationData data) {
+    _initialized = true;
+    final e = data.planned.where((p) => p.id == widget.editId).firstOrNull;
+    if (e == null) return;
+    _editing = e;
+    _level = e.level;
+    _university.text = e.university;
+    _program.text = e.program;
+    _start = e.startDate;
+    _end = e.endDate;
+  }
+
+  Future<void> _save() async {
+    final errors = {
+      if (_level == null) 'level': 'Jenjang tujuan wajib dipilih',
+      if (_start == null) 'start': 'Perkiraan mulai wajib diisi',
+      if (_end == null)
+        'end': 'Perkiraan selesai wajib diisi'
+      else if (_start != null && !_end!.isAfter(_start!))
+        'end': 'Harus setelah perkiraan mulai',
+    };
+    setState(() => _errors = errors);
+    if (errors.isNotEmpty) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(jejakStudiProvider.notifier).savePlanned(PlannedEducation(
+            id: _editing?.id ?? '',
+            clientId: _editing?.clientId ?? _clientId,
+            level: _level!,
+            university: _university.text.trim(),
+            program: _program.text.trim(),
+            startDate: _start!,
+            endDate: _end!,
+          ));
+      if (!mounted) return;
+      _afterSave(context, isEdit: _isEdit);
+    } catch (e) {
+      if (mounted) _showSaveError(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(jejakStudiProvider).valueOrNull;
+    if (data == null) return jsLoadPage(context, ref);
+    if (!_initialized) _init(data);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: jsAppBar(context),
+      bottomNavigationBar: JsBottomBar(children: [
+        JsButton(label: 'Simpan Data', onPressed: _save, loading: _saving),
+      ]),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+        children: [
+          JsFormHeader(
+            title: _isEdit
+                ? 'Edit Rencana Pendidikan'
+                : 'Tambah Rencana Pendidikan',
+            description:
+                'Catat studi yang ingin kamu tempuh berikutnya. Rencana ini tidak tampil di CV sampai studinya kamu mulai.',
+          ),
+          JsField(
+            label: 'Jenjang Tujuan',
+            error: _errors['level'],
+            child: JsSelectField<EducationLevel>(
+              value: _level,
+              options: EducationLevel.college,
+              labelOf: (l) => l.label,
+              hint: 'Pilih jenjang tujuan',
+              hasError: _errors.containsKey('level'),
+              onChanged: (v) => setState(() => _level = v),
+            ),
+          ),
+          JsField(
+            label: 'Perkiraan Mulai',
+            error: _errors['start'],
+            child: JsMonthField(
+              value: _start,
+              hint: 'Pilih bulan dan tahun mulai',
+              hasError: _errors.containsKey('start'),
+              onChanged: (v) => setState(() => _start = v),
+            ),
+          ),
+          JsField(
+            label: 'Perkiraan Selesai',
+            error: _errors['end'],
+            child: JsMonthField(
+              value: _end,
+              hint: 'Pilih bulan dan tahun selesai',
+              hasError: _errors.containsKey('end'),
+              onChanged: (v) => setState(() => _end = v),
+            ),
+          ),
+          JsField(
+            label: 'Perguruan Tinggi Tujuan',
+            helper: 'Opsional',
+            child: JsSuggestField(
+              controller: _university,
+              hint: 'Masukkan nama perguruan tinggi',
+              suggestions: kUniversitySuggestions,
+            ),
+          ),
+          JsField(
+            label: 'Program Studi Tujuan',
+            helper: 'Opsional',
+            child: JsTextField(
+              controller: _program,
+              hint: 'Masukkan nama program studi',
+            ),
+          ),
         ],
       ),
     );

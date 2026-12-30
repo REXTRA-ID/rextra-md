@@ -23,12 +23,21 @@ class _MemoryRepo extends EducationRepository {
   Future<EducationData> load() async => data;
 
   @override
-  Future<void> save(EducationData d) async => data = d;
+  Future<void> saveOngoing(OngoingEducation e, {String? planId}) async =>
+      data = EducationData(
+          ongoing: e, completed: data.completed, planned: data.planned);
+
+  @override
+  Future<void> delete(String id) async => data = EducationData(
+        ongoing: data.ongoing?.id == id ? null : data.ongoing,
+        completed: data.completed.where((c) => c.id != id).toList(),
+        planned: data.planned.where((p) => p.id != id).toList(),
+      );
 }
 
 class _NoopPersonaRepo extends PersonaRepository {
   @override
-  Future<void> completeMission(String missionKey) async {}
+  Future<PersonaTransition?> completeMission(String missionKey) async => null;
 }
 
 class _FakePersonaNotifier extends PersonaNotifier {

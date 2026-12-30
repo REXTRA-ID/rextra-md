@@ -6,9 +6,12 @@ import '../../club/data/club_repository.dart';
 import '../../kenalidiri/kenalidiri_controller.dart';
 import '../../kenalidiri/presentation/kenalidiri_home_page.dart'
     show MembershipStatusCard;
+import '../data/education_repository.dart';
 import '../domain/education_models.dart';
+import 'education_detail_page.dart';
 import 'providers/jejak_studi_provider.dart';
 import 'semester_transition_dialog.dart';
+import 'widgets/js_load.dart';
 import 'widgets/js_widgets.dart';
 
 const _img = 'assets/images/jejak_studi';
@@ -30,21 +33,21 @@ class JejakStudiHomePage extends ConsumerWidget {
       bottomNavigationBar: JsBottomBar(children: [
         JsButton(
           label: 'Tambah Data',
-          onPressed: () => _showAddSheet(context, async.valueOrNull),
+          onPressed: async.hasValue
+              ? () => _showAddSheet(context, async.value!)
+              : null,
         ),
         JsButton.outline(
           label: 'Tambah Riwayat',
-          onPressed: () => context.push('/jejak-studi/selesai'),
+          onPressed: async.hasValue
+              ? () => context.push('/jejak-studi/selesai')
+              : null,
         ),
       ]),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(jejakStudiProvider),
-            child: const Text('Gagal memuat data. Coba lagi'),
-          ),
-        ),
+        loading: () => JsLoadState(error: null, onRetry: () {}),
+        error: (e, _) => JsLoadState(
+            error: e, onRetry: () => ref.invalidate(jejakStudiProvider)),
         data: (data) => ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
@@ -53,6 +56,7 @@ class JejakStudiHomePage extends ConsumerWidget {
               tokenOwned: kenali.balance,
             ),
             const SizedBox(height: 20),
+            if (data.local.isNotEmpty) _LocalNotice(data.local),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: _StatusSection(
@@ -88,6 +92,19 @@ class JejakStudiHomePage extends ConsumerWidget {
                 ),
               ),
             ],
+            if (data.planned.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              const _SectionTitle('Rencana Pendidikan'),
+              const SizedBox(height: 15),
+              for (final p in data.planned)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: _PlanCard(
+                    plan: p,
+                    onStart: () => startPlannedStudy(context, data, p),
+                  ),
+                ),
+            ],
             const SizedBox(height: 24),
             const _SectionTitle('Beasiswa Studi Lanjut'),
             const SizedBox(height: 15),
@@ -108,7 +125,7 @@ class JejakStudiHomePage extends ConsumerWidget {
     );
   }
 
-  void _showAddSheet(BuildContext context, EducationData? data) {
+  void _showAddSheet(BuildContext context, EducationData data) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -116,8 +133,9 @@ class JejakStudiHomePage extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -135,7 +153,7 @@ class JejakStudiHomePage extends ConsumerWidget {
                     'Untuk mencatat pendidikan yang saat ini masih berjalan',
                 onTap: () {
                   Navigator.pop(sheet);
-                  if (data?.ongoing != null) {
+                  if (data.ongoing != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
@@ -156,6 +174,17 @@ class JejakStudiHomePage extends ConsumerWidget {
                 onTap: () {
                   Navigator.pop(sheet);
                   context.push('/jejak-studi/selesai');
+                },
+              ),
+              const SizedBox(height: 16),
+              _AddOption(
+                icon: Icons.event_note_outlined,
+                title: 'Tambah Rencana Pendidikan',
+                subtitle:
+                    'Untuk mencatat studi yang ingin kamu tempuh berikutnya',
+                onTap: () {
+                  Navigator.pop(sheet);
+                  context.push('/jejak-studi/rencana');
                 },
               ),
             ],
@@ -248,9 +277,8 @@ class _StatusSection extends StatelessWidget {
           left: 0,
           top: 0,
           child: Container(
-            height: 26,
+            constraints: const BoxConstraints(minHeight: 26),
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
@@ -366,7 +394,9 @@ class _OngoingCard extends ConsumerWidget {
   Future<void> _updateStatus(BuildContext context, WidgetRef ref) async {
     final updated = await showDialog<OngoingEducation>(
       context: context,
-      builder: (_) => SemesterTransitionDialog(education: education),
+      builder: (_) => education.level.isSchool
+          ? GradeUpdateDialog(education: education)
+          : SemesterTransitionDialog(education: education),
     );
     if (updated == null) return;
     try {
@@ -376,11 +406,12 @@ class _OngoingCard extends ConsumerWidget {
           const SnackBar(content: Text('Status pendidikan diperbarui.')),
         );
       }
-    } catch (_) {
+    } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal memperbarui status. Coba lagi.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e is EducationException
+                ? e.message
+                : 'Status belum diperbarui. Coba lagi beberapa saat lagi.')));
       }
     }
   }
@@ -389,16 +420,22 @@ class _OngoingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final e = education;
     final now = MonthYear.now();
+    final school = e.level.isSchool;
     final notice = e.needsGraduationUpdate(now)
-        ? const _Notice(
-            'Hai Sobat REXTRA! Ini semester terakhirmu. Jika studimu sudah selesai perbarui status untuk menandai kelulusan.',
+        ? _Notice(
+            school
+                ? 'Perkiraan lulusmu sudah lewat. Kalau kamu sudah lulus, ketuk Selesaikan Status.'
+                : 'Hai Sobat REXTRA! Ini semester terakhirmu. Jika studimu sudah selesai perbarui status untuk menandai kelulusan.',
             final_: true,
           )
-        : e.needsSemesterUpdate(now)
+        : e.needsGradeUpdate(now)
             ? const _Notice(
-                'Hai Sobat REXTRA! Sepertinya sudah berganti semester. Perbarui status untuk menyesuaikan semester terkini',
-              )
-            : null;
+                'Tahun ajaran sudah berganti. Kalau kamu sudah naik kelas, perbarui kelasmu.')
+            : e.needsSemesterUpdate(now)
+                ? const _Notice(
+                    'Hai Sobat REXTRA! Sepertinya sudah berganti semester. Perbarui status untuk menyesuaikan semester terkini',
+                  )
+                : null;
 
     return Material(
       color: Colors.white,
@@ -419,7 +456,7 @@ class _OngoingCard extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${e.level.short} - ${e.program}'.toUpperCase(),
+                      e.title.toUpperCase(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -430,21 +467,23 @@ class _OngoingCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF9F9F9),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: JsColors.cardBorder),
+                  if (e.gpa != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF9F9F9),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: JsColors.cardBorder),
+                      ),
+                      child: Text(
+                        'IPK ${formatGpa(e.gpa!)}',
+                        style: const TextStyle(
+                            fontSize: 10, fontWeight: FontWeight.w600),
+                      ),
                     ),
-                    child: Text(
-                      'IPK ${formatGpa(e.gpa)}',
-                      style: const TextStyle(
-                          fontSize: 10, fontWeight: FontWeight.w600),
-                    ),
-                  ),
+                  ],
                 ],
               ),
               const SizedBox(height: 6),
@@ -469,11 +508,17 @@ class _OngoingCard extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: _SemesterBox(
-                      label: e.isFinalSemester
-                          ? 'Semester Terakhir'
-                          : 'Semester Berjalan',
-                      value: 'SEMESTER ${e.currentSemester}',
-                      date: e.currentSemesterStart.label,
+                      label: school
+                          ? 'Kelas Saat Ini'
+                          : e.isFinalSemester
+                              ? 'Semester Terakhir'
+                              : 'Semester Berjalan',
+                      value: school
+                          ? 'KELAS ${e.grade ?? '-'}'
+                          : 'SEMESTER ${e.currentSemester ?? '-'}',
+                      date: school
+                          ? 'Sejak ${e.startDate.label}'
+                          : e.currentSemesterStart?.label ?? '-',
                     ),
                   ),
                   const Padding(
@@ -484,12 +529,12 @@ class _OngoingCard extends ConsumerWidget {
                   Expanded(
                     child: _SemesterBox(
                       label: 'Target Berikutnya',
-                      value: e.isFinalSemester
+                      value: school || e.isFinalSemester
                           ? 'Menuju Lulus!'
-                          : 'SEMESTER ${e.nextSemester}',
-                      date: e.isFinalSemester
+                          : 'SEMESTER ${e.nextSemester ?? '-'}',
+                      date: school || e.isFinalSemester
                           ? e.estimatedGraduation.label
-                          : e.nextSemesterStart.label,
+                          : e.nextSemesterStart?.label ?? '-',
                     ),
                   ),
                 ],
@@ -499,7 +544,7 @@ class _OngoingCard extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: JsButton(
-                      label: 'Perbarui Status',
+                      label: school ? 'Perbarui Kelas' : 'Perbarui Status',
                       height: 40,
                       fontSize: 14,
                       onPressed: () => _updateStatus(context, ref),
@@ -675,14 +720,143 @@ class HistoryCard extends StatelessWidget {
   }
 }
 
+class _PlanCard extends StatelessWidget {
+  final PlannedEducation plan;
+  final VoidCallback onStart;
+  const _PlanCard({required this.plan, required this.onStart});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: JsColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push('/jejak-studi/detail/${plan.id}'),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(15, 12, 8, 12),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(plan.title,
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(
+                        plan.university.isEmpty
+                            ? 'Kampus belum ditentukan'
+                            : plan.university,
+                        style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 2),
+                    Text('${plan.startDate.label} - ${plan.endDate.label}',
+                        style: const TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: onStart,
+                style: TextButton.styleFrom(
+                    foregroundColor: JsColors.primary,
+                    minimumSize: const Size(48, 48)),
+                child: const Text('Mulai Studi'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Data versi lama yang belum masuk ke akun. Tidak dibuang diam-diam:
+/// pengguna bisa mencoba lagi atau menghapusnya sendiri.
+class _LocalNotice extends ConsumerWidget {
+  final List<LocalEducation> local;
+  const _LocalNotice(this.local);
+
+  Future<void> _discard(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus data lama di HP ini?'),
+        content: const Text(
+            'Data yang belum masuk ke akunmu akan hilang. Data yang sudah ada '
+            'di akunmu tidak berubah.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Hapus data lama')),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(jejakStudiProvider.notifier).discardLocal();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF3C7),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFF5D58A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Data lama di HP ini belum masuk ke akunmu',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          for (final l in local)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                  l.problem == null ? l.title : '${l.title}: ${l.problem}',
+                  style: const TextStyle(fontSize: 12, height: 1.5)),
+            ),
+          Wrap(
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: JsColors.primary),
+                onPressed: () => ref.invalidate(jejakStudiProvider),
+                child: const Text('Kirim lagi'),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: JsColors.primary),
+                onPressed: () => _discard(context, ref),
+                child: const Text('Hapus data lama'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AddOption extends StatelessWidget {
-  final String image;
+  final String? image;
+  final IconData? icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   const _AddOption({
-    required this.image,
+    this.image,
+    this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -701,7 +875,14 @@ class _AddOption extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Image.asset(image, width: 71, height: 55, fit: BoxFit.contain),
+            if (image != null)
+              Image.asset(image!, width: 71, height: 55, fit: BoxFit.contain)
+            else
+              SizedBox(
+                width: 71,
+                height: 55,
+                child: Icon(icon, size: 40, color: JsColors.primary),
+              ),
             const SizedBox(width: 15),
             Expanded(
               child: Column(
@@ -731,26 +912,25 @@ class EducationHistoryPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(jejakStudiProvider).valueOrNull?.completed;
+    if (list == null) return jsLoadPage(context, ref);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: jsAppBar(context),
-      body: list == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                const _SectionTitlePlain('Riwayat Studi'),
-                const SizedBox(height: 15),
-                if (list.isEmpty)
-                  const Text('Belum ada riwayat studi.')
-                else
-                  for (final e in list)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: HistoryCard(education: e),
-                    ),
-              ],
-            ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const _SectionTitlePlain('Riwayat Studi'),
+          const SizedBox(height: 15),
+          if (list.isEmpty)
+            const Text('Belum ada riwayat studi.')
+          else
+            for (final e in list)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: HistoryCard(education: e),
+              ),
+        ],
+      ),
     );
   }
 }
