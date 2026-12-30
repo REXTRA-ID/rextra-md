@@ -240,11 +240,17 @@ class RexiMessage extends StatelessWidget {
 /// tidak pernah kosong selama gambar dimuat.
 class BrandBackdrop extends StatelessWidget {
   const BrandBackdrop(
-      {super.key, this.alignment = Alignment.topCenter, this.wideText = false});
+      {super.key,
+      this.alignment = Alignment.topCenter,
+      this.wideText = false,
+      this.glow = false});
   final Alignment alignment;
 
   /// Teks memenuhi lebar kepala, jadi sisi kanan ikut digelapkan.
   final bool wideText;
+
+  /// Cahaya di kanan atas, bila teksnya hanya di kiri.
+  final bool glow;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -267,6 +273,17 @@ class BrandBackdrop extends StatelessWidget {
                 ),
               ),
             ),
+            // Cahaya biru muda di kanan atas, jauh dari teks kiri.
+            if (glow)
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(1, -0.55),
+                    radius: 0.52,
+                    colors: [Color(0xCC20B8F0), Color(0x0020B8F0)],
+                  ),
+                ),
+              ),
           ]),
         ),
       );
@@ -382,7 +399,8 @@ class BrandTabPage extends StatelessWidget {
             right: 0,
             top: 0,
             height: 320,
-            child: BrandBackdrop(wideText: !roomy || below != null)),
+            child:
+                BrandBackdrop(wideText: !roomy || below != null, glow: roomy)),
         SafeArea(
           bottom: false,
           child: Column(children: [
@@ -416,7 +434,7 @@ class BrandTabPage extends StatelessWidget {
                             Text(subtitle,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: Brand.text(13, color: Brand.onBlue)),
+                                style: Brand.text(13, color: Colors.white)),
                           ],
                         ],
                       ),

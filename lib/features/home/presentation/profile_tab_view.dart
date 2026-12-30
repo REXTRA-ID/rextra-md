@@ -226,7 +226,7 @@ class _ProfileHeader extends StatelessWidget {
     // Latar mengikuti warna paket (teks putih ≥4,5:1 di semua paket);
     // biru REXTRA selama status belum diketahui.
     final colors = membership == null
-        ? Brand.bar.colors
+        ? Brand.pill.colors
         : planStyle(membership!.planName).bar;
     return Container(
       key: const Key('profile-header'),

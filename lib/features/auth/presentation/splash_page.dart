@@ -11,6 +11,10 @@ import 'package:go_router/go_router.dart';
 const splashDuration = Duration(milliseconds: 2600);
 
 const _icon = 'assets/images/design2025/logo_icon_white.png';
+const _wordmark = 'assets/images/design2025/rextra_white.png';
+
+/// Harus siap sebelum animasi mulai, supaya logo tidak muncul mendadak.
+const splashImages = [_icon, _wordmark];
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -20,6 +24,9 @@ class SplashPage extends StatefulWidget {
 
 class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   Timer? _splashTimer;
+
+  /// Batas tunggu gambar logo; sesudahnya splash tetap berjalan.
+  Timer? _waitTimer;
 
   /// Sekali jalan: logogram terisi, titik muncul, lalu tulisan terbuka.
   late final AnimationController _draw = AnimationController(
@@ -51,14 +58,22 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     if (MediaQuery.of(context).disableAnimations) {
       _draw.value = 1; // logo utuh, diam
     } else {
-      _draw.forward();
       _loops.repeat();
     }
-    // Navigasi setelah frame pertama ter-render.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _splashTimer = Timer(splashDuration, () {
-        if (mounted) context.go('/onboarding');
-      });
+    _waitTimer = Timer(const Duration(seconds: 1), _begin);
+    Future.wait([
+      for (final a in splashImages)
+        precacheImage(AssetImage(a), context, onError: (_, __) {})
+    ]).then((_) => _begin());
+  }
+
+  /// Animasi dan hitungan menuju onboarding mulai bersamaan, sekali saja.
+  void _begin() {
+    if (!mounted || _splashTimer != null) return;
+    _waitTimer?.cancel();
+    if (!_draw.isCompleted) _draw.forward();
+    _splashTimer = Timer(splashDuration, () {
+      if (mounted) context.go('/onboarding');
     });
   }
 
@@ -78,6 +93,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   @override
   void dispose() {
     _splashTimer?.cancel();
+    _waitTimer?.cancel();
     if (_listener != null) _stream?.removeListener(_listener!);
     _draw.dispose();
     _loops.dispose();
@@ -122,7 +138,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                   child: child),
             ),
           ]),
-          child: Image.asset('assets/images/design2025/rextra_white.png',
+          child: Image.asset(_wordmark,
               width: wordSize.width,
               height: wordSize.height,
               filterQuality: FilterQuality.medium),

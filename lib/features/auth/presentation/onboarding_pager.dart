@@ -6,9 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
-import 'widgets/auth_kit.dart';
 
-/// Onboarding: Rexi di panggung biru, teks di lembar terang yang melengkung,
+/// Onboarding: Rexi di panggung biru, teks di panel biru yang melengkung,
 /// tombol Masuk/Daftar hanya di halaman terakhir. Arah desain di DESIGN.md.
 class OnboardingPager extends StatefulWidget {
   const OnboardingPager({super.key});
@@ -99,7 +98,21 @@ class _OnboardingPagerState extends State<OnboardingPager> {
               bottom: 0,
               child: ClipPath(
                 clipper: _ArcTopClipper(depth: arcDepth),
-                child: const ColoredBox(color: Brand.canvas),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    // Tetap biru tua di belakang teks, sian di bawahnya.
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Brand.blue,
+                        Color(0xFF0468F8),
+                        Color(0xFF20D4E2)
+                      ],
+                      stops: [0, 0.52, 1],
+                    ),
+                  ),
+                ),
               ),
             ),
             SafeArea(
@@ -127,12 +140,14 @@ class _OnboardingPagerState extends State<OnboardingPager> {
                             padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
                             child: Column(
                               children: [
-                                AuthPrimaryButton(
+                                _OnboardingButton(
+                                  filled: true,
                                   label: 'Masuk',
                                   onPressed: () => context.go('/login'),
                                 ),
                                 const SizedBox(height: 10),
-                                _SecondaryButton(
+                                _OnboardingButton(
+                                  filled: false,
                                   label: 'Daftar',
                                   onPressed: () => context.go('/register'),
                                 ),
@@ -214,13 +229,13 @@ class _SlideView extends StatelessWidget {
           Text(
             slide.title,
             textAlign: TextAlign.center,
-            style: Brand.title(22),
+            style: Brand.title(22, color: Colors.white),
           ),
           const SizedBox(height: 12),
           Text(
             slide.body,
             textAlign: TextAlign.center,
-            style: Brand.text(14).copyWith(height: 1.6),
+            style: Brand.text(14, color: Colors.white).copyWith(height: 1.6),
           ),
           const SizedBox(height: 22),
           _Dots(current: index, total: _slides.length),
@@ -248,19 +263,22 @@ class _ArcTopClipper extends CustomClipper<Path> {
   bool shouldReclip(_ArcTopClipper old) => old.depth != depth;
 }
 
-class _SecondaryButton extends StatelessWidget {
-  const _SecondaryButton({required this.label, required this.onPressed});
+/// Di atas biru, tombol utama putih supaya tidak menyatu dengan latar.
+class _OnboardingButton extends StatelessWidget {
+  const _OnboardingButton(
+      {required this.label, required this.filled, required this.onPressed});
   final String label;
+  final bool filled;
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton(
+  Widget build(BuildContext context) => ElevatedButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Brand.blue,
-          backgroundColor: Colors.white,
-          side: const BorderSide(color: Brand.line),
-          minimumSize: const Size.fromHeight(48),
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: filled ? Colors.white : Brand.blue,
+          foregroundColor: filled ? Brand.blue : Colors.white,
+          minimumSize: const Size.fromHeight(50),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           textStyle: Brand.text(15, weight: FontWeight.w600),
@@ -287,7 +305,7 @@ class _Dots extends StatelessWidget {
             width: active ? 32 : 8,
             height: 8,
             decoration: BoxDecoration(
-              color: active ? Brand.blue : const Color(0xFFB9CFF5),
+              color: active ? Colors.white : const Color(0x80FFFFFF),
               borderRadius: BorderRadius.circular(8),
             ),
           );

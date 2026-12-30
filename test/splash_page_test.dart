@@ -3,7 +3,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/auth/presentation/splash_page.dart';
 
-Future<void> _pump(WidgetTester tester, {bool reduceMotion = false}) async {
+Future<void> _pump(WidgetTester tester,
+    {bool reduceMotion = false, bool ready = true}) async {
+  imageCache.clear();
+  imageCache.clearLiveImages();
+  if (ready) {
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      for (final a in splashImages) {
+        await precacheImage(
+            AssetImage(a), tester.element(find.byType(SizedBox)));
+      }
+    });
+  }
   final router = GoRouter(initialLocation: '/', routes: [
     GoRoute(path: '/', builder: (_, __) => const SplashPage()),
     GoRoute(
@@ -14,6 +26,7 @@ Future<void> _pump(WidgetTester tester, {bool reduceMotion = false}) async {
     data: MediaQueryData(disableAnimations: reduceMotion),
     child: MaterialApp.router(routerConfig: router),
   ));
+  await tester.pump(); // tick pertama animasi
 }
 
 void main() {
@@ -56,6 +69,19 @@ void main() {
     expect(tester.getSize(word).width, full);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('animasi menunggu gambar logo, tetapi tidak menahan selamanya',
+      (tester) async {
+    await _pump(tester, ready: false);
+    await tester.pump(const Duration(milliseconds: 900));
+    // Gambar belum siap: belum maju.
+    expect(tester.getSize(find.byKey(const Key('splash-word'))).width, 0);
+    await tester.pump(splashDuration);
+    expect(find.text('ONBOARDING'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.text('ONBOARDING'), findsOneWidget);
   });
 
   testWidgets('kurangi gerakan: tanpa garis bergerak, tetap lanjut',

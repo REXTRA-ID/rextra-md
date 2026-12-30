@@ -194,7 +194,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, {'username': 'Budi'});
-    expect(header(), Brand.bar.colors);
+    expect(header(), Brand.pill.colors);
   });
 
   testWidgets('siswa: status, kelas dan jurusan, dan bisa diubah',
