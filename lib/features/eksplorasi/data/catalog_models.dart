@@ -238,3 +238,67 @@ class CatalogPage {
         j['has_more'] == true,
       );
 }
+
+List<String> _texts(Object? v) => [
+      for (final s in (v as List? ?? const [])) '$s',
+    ];
+
+/// Kegiatan katalog yang menyebut skill yang belum terlihat di portofolio,
+/// atau menyebut posisi target pengguna.
+class CatalogRecommendation {
+  final CatalogItem item;
+  final List<String> skills;
+  final List<String> positions;
+  const CatalogRecommendation(this.item,
+      {this.skills = const [], this.positions = const []});
+
+  /// Alasan yang tampil di kartu. Skill dibatasi tiga supaya tetap terbaca.
+  String get reason => [
+        if (skills.isNotEmpty)
+          'Menyebut ${joinId(skills, max: 3)}, yang belum terlihat di '
+              'portofoliomu.',
+        if (positions.isNotEmpty)
+          'Menyebut posisi targetmu: ${joinId(positions)}.',
+      ].join(' ');
+}
+
+/// "A", "A dan B", "A, B, dan C", atau "A, B, C, dan 4 lainnya".
+String joinId(List<String> v, {int? max}) {
+  final list = max == null || v.length <= max
+      ? v
+      : [...v.take(max), '${v.length - max} lainnya'];
+  return switch (list.length) {
+    0 => '',
+    1 => list.first,
+    2 => '${list.first} dan ${list.last}',
+    _ => '${list.take(list.length - 1).join(', ')}, dan ${list.last}',
+  };
+}
+
+class CatalogRecommendations {
+  final bool hasPlan;
+  final List<String> positions;
+  final List<String> unknownPositions;
+  final List<String> missingSkills;
+  final List<CatalogRecommendation> items;
+  const CatalogRecommendations(
+      {this.hasPlan = false,
+      this.positions = const [],
+      this.unknownPositions = const [],
+      this.missingSkills = const [],
+      this.items = const []});
+
+  factory CatalogRecommendations.fromJson(Map j) => CatalogRecommendations(
+        hasPlan: j['has_plan'] == true,
+        positions: _texts(j['positions']),
+        unknownPositions: _texts(j['unknown_positions']),
+        missingSkills: _texts(j['missing_skills']),
+        items: [
+          for (final i in (j['items'] as List? ?? const []))
+            if (i is Map)
+              CatalogRecommendation(CatalogItem.fromJson(i),
+                  skills: _texts(i['skills']),
+                  positions: _texts(i['positions'])),
+        ],
+      );
+}

@@ -36,6 +36,34 @@ Map<String, FakeReply> _replies({Object? catalog}) => {
           FakeReply(200, catalog ?? fixture('exploration_catalog.json')),
       'GET /exploration/catalog/$_magangId':
           FakeReply(200, fixture('exploration_catalog_item.json')),
+      'GET /exploration/recommendations': _rec(),
+    };
+
+/// Jawaban rekomendasi; bawaan: punya rencana, tidak ada yang cocok.
+FakeReply _rec(
+        {bool plan = true,
+        List<String> unknown = const [],
+        List<String> missing = const [],
+        List<Map> items = const []}) =>
+    FakeReply(200, {
+      'success': true,
+      'data': {
+        'has_plan': plan,
+        'positions': plan ? ['Backend Engineer'] : [],
+        'unknown_positions': unknown,
+        'missing_skills': missing,
+        'items': items,
+      }
+    });
+
+Map _recItem(int n,
+        {List<String> skills = const [], List<String> positions = const []}) =>
+    {
+      ..._magang,
+      'id': 'r$n',
+      'title': 'Cocok $n',
+      'skills': skills,
+      'positions': positions,
     };
 
 Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
@@ -51,6 +79,9 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     ...eksplorasiRoutes,
     GoRoute(
         path: '/home', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+    GoRoute(
+        path: '/rencana-karier/buat',
+        builder: (_, __) => const Scaffold(body: Text('RENCANA'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -120,6 +151,115 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  group('Rekomendasi', () {
+    const key = 'GET /exploration/recommendations';
+
+    testWidgets('kartu memuat alasan, tiga dulu lalu semuanya', (tester) async {
+      await _pump(tester, {
+        ..._replies(),
+        key: _rec(missing: [
+          'Golang',
+          'Redis'
+        ], items: [
+          _recItem(1,
+              skills: ['Golang', 'Redis'], positions: ['Backend Engineer']),
+          _recItem(2, skills: ['A', 'B', 'C', 'D', 'E']),
+          _recItem(3, positions: ['Backend Engineer']),
+          _recItem(4, skills: ['Redis']),
+        ]),
+      });
+      expect(find.text('Cocok dengan rencanamu'), findsOneWidget);
+      expect(find.text('Semua kegiatan'), findsOneWidget);
+      expect(
+          find.text(
+              'Menyebut Golang dan Redis, yang belum terlihat di portofoliomu. '
+              'Menyebut posisi targetmu: Backend Engineer.'),
+          findsOneWidget);
+      expect(
+          find.text('Menyebut A, B, C, dan 2 lainnya, yang belum terlihat di '
+              'portofoliomu.'),
+          findsOneWidget);
+      expect(find.text('Cocok 4'), findsNothing);
+      await _tap(tester, find.text('Tampilkan semua (4)'));
+      expect(find.text('Cocok 4'), findsOneWidget);
+    });
+
+    testWidgets('sedang mencari atau menyaring: tidak menghalangi hasil',
+        (tester) async {
+      await _pump(tester, {
+        ..._replies(),
+        key: _rec(items: [
+          _recItem(1, skills: ['Golang'])
+        ])
+      });
+      await _tap(tester, find.byKey(const Key('group-Rekrutmen Kerja')));
+      expect(find.text('Cocok dengan rencanamu'), findsNothing);
+      expect(find.text('Semua kegiatan'), findsNothing);
+      expect(find.text('Magang Data Analyst'), findsOneWidget);
+    });
+
+    testWidgets('belum punya rencana: arahkan membuatnya', (tester) async {
+      await _pump(tester, {..._replies(), key: _rec(plan: false)});
+      await _tap(tester, find.text('Buat Rencana Karier'));
+      expect(find.text('RENCANA'), findsOneWidget);
+    });
+
+    testWidgets('tidak ada yang cocok: sebut skill yang dicari',
+        (tester) async {
+      await _pump(tester, {
+        ..._replies(),
+        key: _rec(missing: ['Golang', 'Redis'])
+      });
+      expect(
+          find.text('Belum ada kegiatan di katalog yang menyebut posisi '
+              'targetmu atau skill yang belum terlihat di portofoliomu: '
+              'Golang dan Redis.'),
+          findsOneWidget);
+    });
+
+    testWidgets('posisi tidak dikenal Kamus Karier: katakan', (tester) async {
+      await _pump(tester, {
+        ..._replies(),
+        key: _rec(unknown: ['Backend Engineer'])
+      });
+      expect(
+          find.textContaining(
+              'Backend Engineer belum ada di Kamus Karier, jadi skill-nya '
+              'belum bisa dibandingkan.'),
+          findsOneWidget);
+    });
+
+    testWidgets('katalog kosong: skill yang bisa dicari sendiri tetap tampil',
+        (tester) async {
+      await _pump(tester, {
+        ..._replies(catalog: fixture('exploration_catalog_empty.json')),
+        key: _rec(missing: ['Golang', 'Redis'])
+      });
+      expect(find.text('Katalog kegiatan belum tersedia'), findsOneWidget);
+      expect(
+          find.text('Skill untuk targetmu yang belum terlihat di portofolio: '
+              'Golang dan Redis.'),
+          findsOneWidget);
+      expect(find.text('Cocok dengan rencanamu'), findsNothing);
+    });
+
+    testWidgets('gagal dimuat: katalog tetap tampil, bisa dicoba lagi',
+        (tester) async {
+      final a = await _pump(tester, {
+        ..._replies(),
+        key: const FakeReply(500, {'success': false, 'message': 'x'})
+      });
+      expect(find.text('Magang Data Analyst'), findsOneWidget);
+      expect(find.text('Rekomendasi belum bisa dimuat.'), findsOneWidget);
+      int n() => a.requests
+          .where((r) => r.path == '/exploration/recommendations')
+          .length;
+      final before = n();
+      await _tap(tester, find.text('Coba lagi'));
+      expect(n(), before + 1);
+    });
+  });
+
   group('Data', () {
     test('filter: kelompok, label per jenis, dan kota', () async {
       final repo = ExplorationRepository(dio: fakeDio(FakeAdapter(_replies())));

@@ -35,6 +35,11 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
   bool _loadingMore = false;
   Object? _error;
 
+  /// Null selama belum termuat atau saat gagal ([_recFailed]).
+  CatalogRecommendations? _rec;
+  bool _recFailed = false;
+  bool _allRec = false;
+
   /// Naik di setiap muat ulang; jawaban dari permintaan lama dibuang.
   int _request = 0;
 
@@ -61,8 +66,34 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
     super.dispose();
   }
 
+  Future<void> _loadRec() async {
+    CatalogRecommendations? r;
+    try {
+      r = await _repo.recommendations();
+    } catch (_) {
+      // Katalog tetap bisa dipakai; gagalnya ditulis di atas daftar.
+    }
+    if (!mounted) return;
+    setState(() {
+      _rec = r ?? _rec;
+      _recFailed = r == null;
+    });
+  }
+
+  Future<void> _refresh() async {
+    _rec = null;
+    await _load();
+  }
+
+  Future<void> _openPlanForm() async {
+    await context.push('/rencana-karier/buat');
+    if (mounted) await _loadRec();
+  }
+
   Future<void> _load() async {
     if (_filters.types.isEmpty) _loadFilters();
+    // Bersamaan dengan katalog, supaya daftar tidak bergeser sesudah tampil.
+    final rec = _rec == null ? _loadRec() : null;
     final request = ++_request;
     setState(() {
       _loading = true;
@@ -71,6 +102,7 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
     });
     try {
       final p = await _repo.catalog(_q);
+      if (_q.isEmpty) await rec;
       if (!mounted || request != _request) return;
       setState(() {
         _items = p.items;
@@ -137,7 +169,7 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(explorationRevisionProvider, (_, __) => _load());
+    ref.listen(explorationRevisionProvider, (_, __) => _refresh());
     final count = _q.filterCount;
     return Scaffold(
       backgroundColor: Colors.white,
@@ -218,6 +250,7 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
                   'magang, dan kegiatan lainnya. Sementara itu, kamu bisa '
                   'mencatat kegiatan yang kamu temukan sendiri di Pantau '
                   'Kegiatan.',
+              note: _missingNote(),
               action: 'Catat kegiatan sendiri',
               onAction: () => context.push('/eksplorasi/tambah'),
             )
@@ -230,10 +263,11 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
             );
     }
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: _refresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
+          if (_q.isEmpty) ..._recommended(),
           for (final it in _items)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -256,6 +290,118 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
       ),
     );
   }
+
+  /// Skill yang bisa dicari pengguna sendiri selama katalog masih kosong.
+  String? _missingNote() {
+    final missing = _rec?.missingSkills ?? const [];
+    return missing.isEmpty
+        ? null
+        : 'Skill untuk targetmu yang belum terlihat di portofolio: '
+            '${joinId(missing, max: 5)}.';
+  }
+
+  /// Bagian "Cocok dengan rencanamu" di atas seluruh katalog. Saat tidak ada
+  /// yang bisa ditampilkan, alasannya ditulis apa adanya.
+  List<Widget> _recommended() {
+    final r = _rec;
+    if (r == null && !_recFailed) return const [];
+    final items = r?.items ?? const <CatalogRecommendation>[];
+    final shown = _allRec ? items : items.take(3);
+    return [
+      const _Heading('Cocok dengan rencanamu'),
+      const SizedBox(height: 4),
+      if (r == null)
+        _RecNote('Rekomendasi belum bisa dimuat.',
+            action: 'Coba lagi', onAction: _loadRec)
+      else if (!r.hasPlan)
+        _RecNote(
+            'Kegiatan dipilih dari posisi target dan skill di Rencana '
+            'Kariermu. Kamu belum punya rencana.',
+            action: 'Buat Rencana Karier',
+            onAction: _openPlanForm)
+      else if (items.isEmpty)
+        _RecNote(_noMatch(r)),
+      const SizedBox(height: 8),
+      for (final it in shown)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _CatalogCard(
+              item: it.item,
+              reason: it.reason,
+              onTap: () => context.push('/eksplorasi/jelajah/${it.item.id}')),
+        ),
+      if (items.length > 3 && !_allRec)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _LinkButton('Tampilkan semua (${items.length})',
+              () => setState(() => _allRec = true)),
+        ),
+      const SizedBox(height: 12),
+      const _Heading('Semua kegiatan'),
+      const SizedBox(height: 12),
+    ];
+  }
+
+  String _noMatch(CatalogRecommendations r) => [
+        r.missingSkills.isEmpty
+            ? 'Belum ada kegiatan di katalog yang menyebut posisi targetmu.'
+            : 'Belum ada kegiatan di katalog yang menyebut posisi targetmu '
+                'atau skill yang belum terlihat di portofoliomu: '
+                '${joinId(r.missingSkills, max: 5)}.',
+        if (r.unknownPositions.isNotEmpty)
+          '${joinId(r.unknownPositions)} belum ada di Kamus Karier, jadi '
+              'skill-nya belum bisa dibandingkan.',
+      ].join(' ');
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: Text(text,
+            style: poppins.copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
+      );
+}
+
+class _LinkButton extends StatelessWidget {
+  const _LinkButton(this.label, this.onPressed);
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+            foregroundColor: AuthColors.blue,
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(0, 48)),
+        child: Text(label,
+            style: poppins.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AuthColors.blue)),
+      );
+}
+
+class _RecNote extends StatelessWidget {
+  const _RecNote(this.text, {this.action, this.onAction});
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text,
+              style: poppins.copyWith(
+                  fontSize: 14, height: 1.5, color: AuthColors.body)),
+          if (action != null) _LinkButton(action!, onAction!),
+        ],
+      );
 }
 
 class _Empty extends StatelessWidget {
@@ -263,11 +409,13 @@ class _Empty extends StatelessWidget {
       {required this.icon,
       required this.title,
       required this.message,
+      this.note,
       required this.action,
       required this.onAction});
   final IconData icon;
   final String title;
   final String message;
+  final String? note;
   final String action;
   final VoidCallback onAction;
 
@@ -286,6 +434,12 @@ class _Empty extends StatelessWidget {
               textAlign: TextAlign.center,
               style: poppins.copyWith(
                   fontSize: 14, height: 1.5, color: AuthColors.body)),
+          if (note case final note?) ...[
+            const SizedBox(height: 12),
+            Text(note,
+                textAlign: TextAlign.center,
+                style: poppins.copyWith(fontSize: 14, height: 1.5)),
+          ],
           const SizedBox(height: 20),
           Center(
             child: PortfolioOutlineButton(
@@ -320,8 +474,11 @@ class CatalogPill extends StatelessWidget {
 }
 
 class _CatalogCard extends StatelessWidget {
-  const _CatalogCard({required this.item, required this.onTap});
+  const _CatalogCard({required this.item, required this.onTap, this.reason});
   final CatalogItem item;
+
+  /// Kenapa kegiatan ini cocok, hanya di bagian rekomendasi.
+  final String? reason;
   final VoidCallback onTap;
 
   @override
@@ -363,6 +520,14 @@ class _CatalogCard extends StatelessWidget {
                 Text(item.organizer,
                     style:
                         poppins.copyWith(fontSize: 13, color: AuthColors.body)),
+              ],
+              if (reason case final reason?) ...[
+                const SizedBox(height: 8),
+                Text(reason,
+                    style: poppins.copyWith(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: const Color(0xFF17803D))),
               ],
               if (item.chips.isNotEmpty) ...[
                 const SizedBox(height: 10),

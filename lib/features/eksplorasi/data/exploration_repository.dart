@@ -347,6 +347,12 @@ class ExplorationRepository {
       _data(await _dio.get('$_base/catalog/$id'), 'Kegiatan tidak ditemukan')
           as Map);
 
+  Future<CatalogRecommendations> recommendations() async {
+    final d = _data(
+        await _dio.get('$_base/recommendations'), 'Rekomendasi gagal dimuat');
+    return CatalogRecommendations.fromJson(d is Map ? d : const {});
+  }
+
   /// Menyimpan kegiatan yang sudah selesai sebagai item Portofolio.
   Future<PortfolioActivity> saveToPortfolio(
           String id, String semesterId, ActivityInput input) async =>
