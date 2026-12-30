@@ -125,6 +125,20 @@ void main() {
     expect(push.forgotten, isTrue);
   });
 
+  for (final (name, reply) in [
+    ('offline', const FakeReply.offline()),
+    ('sesi habis', const FakeReply(401, {})),
+    ('server tanpa notifikasi', const FakeReply(404, {})),
+  ]) {
+    test('keluar akun tetap menghapus token HP: $name', () async {
+      SharedPreferences.setMockInitialValues({'push_enabled': true});
+      final a = FakeAdapter({'DELETE /push/device': reply}), push = FakePush();
+      await unregisterPush(fakeDio(a), push);
+      expect(_calls(a), ['DELETE /push/device']);
+      expect(push.forgotten, isTrue);
+    });
+  }
+
   test('hanya halaman yang dikenal yang boleh dibuka dari notifikasi', () {
     for (final r in [
       '/club/payment/TRX-1',
