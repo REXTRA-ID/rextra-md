@@ -235,7 +235,6 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
   Widget build(BuildContext context) {
     final title = isEdit ? 'Ubah Rencana' : 'Buat Rencana';
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
         title: title,
         onBack: () => popOrGo(context,

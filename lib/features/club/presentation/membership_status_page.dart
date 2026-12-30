@@ -28,7 +28,6 @@ class MembershipStatusPage extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FB),
         body: SafeArea(
           child: switch (async) {
             AsyncData(value: final MembershipOverview o) => RefreshIndicator(

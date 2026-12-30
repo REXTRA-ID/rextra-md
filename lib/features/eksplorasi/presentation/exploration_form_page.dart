@@ -216,7 +216,6 @@ class _ExplorationFormPageState extends ConsumerState<ExplorationFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
         title: isEdit ? 'Ubah Kegiatan' : 'Tambah Kegiatan',
         onBack: () => popOrGo(context,

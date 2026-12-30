@@ -91,7 +91,6 @@ class _ProfessionFitPageState extends ConsumerState<ProfessionFitPage> {
     final fit = _fit;
     final explanation = fit == null ? null : explainFit(fit);
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(title: 'Cek Kecocokan', onBack: _back),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

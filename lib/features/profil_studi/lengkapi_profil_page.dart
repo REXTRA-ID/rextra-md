@@ -132,7 +132,6 @@ class _LengkapiProfilPageState extends State<LengkapiProfilPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
         appBar: AuthAppBar(
             title: 'Lengkapi Profil',
             onBack: widget.next == null && !_saving ? _leave : null),

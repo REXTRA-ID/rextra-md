@@ -102,7 +102,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     const linkStyle = TextStyle(
         fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w700);
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
         title: 'Masuk Akun',
         onBack: () => popOrGo(context, '/onboarding'),

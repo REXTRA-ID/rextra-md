@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/brand/brand_widgets.dart';
+
 import 'widgets/auth_kit.dart';
 
 /// Dokumen Syarat dan Ketentuan / Kebijakan Privasi. Teks resminya belum
@@ -19,25 +21,11 @@ class LegalDocumentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 2,
-        shadowColor: const Color(0x22000000),
-        automaticallyImplyLeading: false,
-        leading: IconButton(
-          tooltip: 'Tutup',
-          icon: const Icon(Icons.close_rounded, color: Color(0xFF3A4A5C)),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        titleSpacing: 0,
-        title: Text(title,
-            style: const TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 18,
-                fontWeight: FontWeight.w500,
-                color: AuthColors.ink)),
+      appBar: BrandAppBar(
+        title: title,
+        backIcon: Icons.close_rounded,
+        backTooltip: 'Tutup',
+        onBack: () => Navigator.of(context).pop(),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),

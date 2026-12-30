@@ -109,7 +109,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FB),
         appBar: AuthAppBar(title: 'Ringkasan Pembelian', onBack: back),
         body: switch (catalog) {
           AsyncData(value: final PlanCatalog c) => () {

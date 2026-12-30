@@ -39,7 +39,6 @@ class _AiGateState extends ConsumerState<AiGate> {
     void back() => popOrGo(context, widget.fallback);
     if (info == null) {
       return Scaffold(
-        backgroundColor: Colors.white,
         appBar: AuthAppBar(onBack: back),
         body: const Center(
             child: CircularProgressIndicator(semanticsLabel: 'Memuat')),
@@ -159,7 +158,6 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
         appBar: AuthAppBar(
             title: widget.copy.appBar, onBack: _saving ? null : widget.onBack),
         body: SafeArea(

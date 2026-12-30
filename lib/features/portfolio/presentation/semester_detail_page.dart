@@ -110,7 +110,6 @@ class _SemesterDetailPageState extends ConsumerState<SemesterDetailPage> {
   Widget build(BuildContext context) {
     ref.listen(portfolioRevisionProvider, (_, __) => _reload());
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(onBack: () => popOrGo(context, '/home')),
       body: SafeArea(
         top: false,

@@ -95,7 +95,6 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
   Widget build(BuildContext context) {
     final d = _detail;
     return Scaffold(
-      backgroundColor: Colors.white,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : d == null

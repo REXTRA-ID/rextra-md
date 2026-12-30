@@ -129,7 +129,6 @@ class _TransactionDetailPageState extends ConsumerState<TransactionDetailPage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FB),
         appBar: AuthAppBar(
             title: 'Detail Transaksi',
             onBack: () => popOrGo(context, '/club/transactions')),

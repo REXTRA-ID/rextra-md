@@ -98,7 +98,6 @@ class _PersonaQuestionnairePageState
         if (!didPop && _step > 0) setState(() => _step--);
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 30),

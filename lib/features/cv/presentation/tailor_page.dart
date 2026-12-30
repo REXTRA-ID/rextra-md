@@ -156,7 +156,6 @@ class _TailorPageState extends ConsumerState<TailorPage> {
     return PopScope(
       canPop: !working,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F8FA),
         appBar: AuthAppBar(
             title: 'Versi Lowongan', onBack: working ? null : _leave),
         body: _loadError != null

@@ -117,7 +117,6 @@ class _TokenPageState extends ConsumerState<TokenPage>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FB),
         appBar: AuthAppBar(title: 'Token REXTRA', onBack: back),
         body: switch (options) {
           AsyncData(value: final TokenOptions o) => _body(o),

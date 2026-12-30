@@ -85,7 +85,6 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FB),
         appBar: AuthAppBar(
             title: 'Pembayaran',
             // Setelah lunas, halaman paket dan checkout di belakang sudah

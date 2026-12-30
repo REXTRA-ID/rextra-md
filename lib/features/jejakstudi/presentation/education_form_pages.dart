@@ -317,7 +317,6 @@ class _OngoingEducationFormPageState
     if (!_initialized) _init(data);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: jsAppBar(context),
       bottomNavigationBar: JsBottomBar(children: [
         JsButton(label: 'Simpan Data', onPressed: _save, loading: _saving),
@@ -713,7 +712,6 @@ class _CompletedEducationFormPageState
     if (!_initialized) _init(data);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: jsAppBar(context),
       bottomNavigationBar: JsBottomBar(children: [
         JsButton(label: 'Simpan Data', onPressed: _save, loading: _saving),
@@ -990,7 +988,6 @@ class _PlannedEducationFormPageState
     if (!_initialized) _init(data);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: jsAppBar(context),
       bottomNavigationBar: JsBottomBar(children: [
         JsButton(label: 'Simpan Data', onPressed: _save, loading: _saving),

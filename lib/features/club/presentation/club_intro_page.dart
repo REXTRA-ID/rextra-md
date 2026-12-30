@@ -117,7 +117,6 @@ class _ClubIntroPageState extends State<ClubIntroPage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: Colors.white,
         appBar: AuthAppBar(
             title: 'REXTRA CLUB',
             onBack: () => _index > 0
@@ -351,7 +350,6 @@ class _ClubPlansGateState extends ConsumerState<ClubPlansGate> {
     final seen = ref.watch(_introSeenProvider);
     if (status.isLoading || seen.isLoading) {
       return const Scaffold(
-        backgroundColor: Colors.white,
         body: Center(child: CircularProgressIndicator()),
       );
     }

@@ -139,7 +139,6 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(onBack: () => context.go('/login')),
       body: SafeArea(top: false, child: content),
     );

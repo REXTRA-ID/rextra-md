@@ -77,7 +77,6 @@ class _ProfessionPickerPageState extends ConsumerState<ProfessionPickerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: kdAppBar(context, 'PROFESI TARGET', fallback: '/kenali/info'),
       body: Column(
         children: [

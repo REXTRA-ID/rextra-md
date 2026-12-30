@@ -220,7 +220,6 @@ class _TautanPageState extends ConsumerState<TautanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
         title: 'Tautan Profesional',
         onBack: () => popOrGo(context, '/home?tab=profile'),

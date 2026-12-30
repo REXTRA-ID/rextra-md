@@ -172,7 +172,6 @@ class _JelajahPageState extends ConsumerState<JelajahPage> {
     ref.listen(explorationRevisionProvider, (_, __) => _refresh());
     final count = _q.filterCount;
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
           title: 'Jelajah Kegiatan',
           onBack: () => popOrGo(context, '/eksplorasi')),

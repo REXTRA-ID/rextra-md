@@ -29,7 +29,6 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FB),
         appBar: AuthAppBar(
             title: 'Pilih Paket Rextra Club',
             onBack: () => popOrGo(context, '/club/status')),

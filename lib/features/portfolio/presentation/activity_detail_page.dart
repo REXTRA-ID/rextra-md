@@ -67,7 +67,6 @@ class _ActivityDetailPageState extends ConsumerState<ActivityDetailPage> {
   Widget build(BuildContext context) {
     ref.listen(portfolioRevisionProvider, (_, __) => _reload());
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
           title: 'Detail Kegiatan', onBack: () => popOrGo(context, '/home')),
       body: SafeArea(

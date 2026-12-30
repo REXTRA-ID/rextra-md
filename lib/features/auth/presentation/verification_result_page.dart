@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../core/brand/brand_widgets.dart';
 import '../data/auth_service.dart';
 
 /// Halaman yang dibuka dari link verifikasi di email
@@ -52,15 +54,7 @@ class _VerificationResultPageState extends State<VerificationResultPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        automaticallyImplyLeading: false,
-        title: Image.asset('assets/images/rextra.png', height: 26),
-      ),
+      appBar: const BrandAppBar(),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),

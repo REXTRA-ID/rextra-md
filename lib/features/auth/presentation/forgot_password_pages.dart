@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../data/auth_service.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import 'widgets/auth_kit.dart';
 
@@ -9,17 +10,7 @@ class _AuthUi {
   static const softBlue = Color(0xFFDDE7FF);
 
   static PreferredSizeWidget appBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      elevation: 0,
-      centerTitle: true,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new),
-        onPressed: () => popOrGo(context, '/login'),
-      ),
-      title: Image.asset('assets/images/rextra.png', height: 26),
-    );
+    return BrandAppBar(onBack: () => popOrGo(context, '/login'));
   }
 
   static Widget hero({
@@ -171,26 +162,10 @@ class _ForgotPasswordRequestPageState extends State<ForgotPasswordRequestPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       // Desain REXTRA NEW 2025 "Lupa Password".
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/login'),
-        ),
-        title: Image.asset('assets/images/rextra.png',
-            height: 22, semanticLabel: 'REXTRA'),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFE6E8EC)),
-        ),
-      ),
+      appBar: BrandAppBar(
+          onBack: () =>
+              context.canPop() ? context.pop() : context.go('/login')),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -310,7 +285,6 @@ class _ForgotPasswordSentPageState extends State<ForgotPasswordSentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: _AuthUi.appBar(context),
       body: SafeArea(
         child: ListView(
@@ -380,7 +354,6 @@ class _ForgotPasswordExpiredPageState extends State<ForgotPasswordExpiredPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: _AuthUi.appBar(context),
       body: SafeArea(
         child: ListView(
@@ -470,7 +443,6 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
         onBack: () =>
             context.canPop() ? context.pop() : context.go('/login'),
@@ -554,7 +526,6 @@ class PasswordResetSuccessPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(onBack: () => context.go('/login')),
       body: SafeArea(
         top: false,

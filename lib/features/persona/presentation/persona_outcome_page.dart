@@ -17,7 +17,6 @@ class PersonaOutcomePage extends ConsumerWidget {
     }
     final o = outcomeFor(type);
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),

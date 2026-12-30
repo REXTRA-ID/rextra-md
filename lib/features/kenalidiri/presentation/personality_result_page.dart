@@ -101,7 +101,6 @@ class _PersonalityResultPageState extends ConsumerState<PersonalityResultPage> {
             ? const KdLoading()
             : _content(_data!);
     return Scaffold(
-      backgroundColor: const Color(0xFFEFF6FF),
       appBar: kdAppBar(context, 'TES PROFIL KARIER'),
       body: Stack(
         children: [

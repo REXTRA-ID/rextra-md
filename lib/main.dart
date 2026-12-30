@@ -10,6 +10,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:rextra_app/core/theme/app_colors.dart';
 import 'package:rextra_app/core/theme/app_typography.dart';
 
+import 'core/brand/brand.dart';
 import 'core/router.dart';
 import 'features/persona/presentation/persona_missions.dart';
 import 'core/storage/secure_storage.dart';
@@ -92,7 +93,7 @@ class RextraApp extends ConsumerWidget {
               secondary: const Color(0xFF102542),
               surface: Colors.white,
             ),
-            scaffoldBackgroundColor: Colors.white,
+            scaffoldBackgroundColor: Brand.canvas,
             appBarTheme: const AppBarTheme(
               backgroundColor: Colors.white,
               surfaceTintColor: Colors.white,

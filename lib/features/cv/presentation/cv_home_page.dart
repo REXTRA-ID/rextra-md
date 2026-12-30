@@ -79,7 +79,6 @@ class _CvHomePageState extends ConsumerState<CvHomePage> {
   Widget build(BuildContext context) {
     final persona = ref.watch(personaProvider).finalPersona;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
       appBar: AuthAppBar(
           title: 'CV Generator',
           onBack: () => popOrGo(context, '/home?tab=portofolio')),

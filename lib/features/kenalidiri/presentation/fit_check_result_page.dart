@@ -58,7 +58,6 @@ class _FitCheckResultPageState extends ConsumerState<FitCheckResultPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEFF6FF),
       appBar: kdAppBar(context, 'KECOCOKAN PROFESI'),
       body: _error != null
           ? KdErrorView(message: _error!, onRetry: _load)

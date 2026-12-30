@@ -186,7 +186,6 @@ class _RiasecTestPageState extends ConsumerState<RiasecTestPage> {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
         appBar:
             kdAppBar(context, 'RIASEC TEST', onBack: _intro ? null : _leave),
         body: _body(),

@@ -131,7 +131,6 @@ class _TailorResultPageState extends ConsumerState<TailorResultPage> {
           if (!didPop) _leave();
         },
         child: Scaffold(
-          backgroundColor: const Color(0xFFF7F8FA),
           appBar: AuthAppBar(title: 'Perubahan CV', onBack: _leave),
           body: _loadError != null
               ? PortfolioLoadError(

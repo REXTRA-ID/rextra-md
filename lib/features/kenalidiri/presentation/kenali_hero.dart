@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/brand/brand.dart';
 import 'package:flutter/services.dart';
 
 import '../../auth/presentation/widgets/auth_kit.dart';
 
 /// Latar halaman Kenali Diri: abu kebiruan tipis supaya kartu putih
 /// terlihat terangkat.
-const kenaliCanvas = Color(0xFFF5F7FB);
+const kenaliCanvas = Brand.canvas;
 
 /// Garis tepi kartu putih.
 const kenaliCardLine = Color(0xFFE4E7EE);

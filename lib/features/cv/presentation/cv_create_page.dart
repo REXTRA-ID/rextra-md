@@ -228,7 +228,6 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
     return PopScope(
       canPop: !working,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F8FA),
         appBar: AuthAppBar(
             title: 'Buat CV ATS',
             onBack: working ? null : () => popOrGo(context, '/cv')),

@@ -203,7 +203,6 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: _done ? null : kdAppBar(context, 'IKIGAI TEST'),
       body: _body(),
     );

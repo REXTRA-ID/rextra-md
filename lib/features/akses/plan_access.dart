@@ -119,7 +119,6 @@ class _PlanGateState extends ConsumerState<PlanGate> {
     void back() => popOrGo(context, widget.fallback);
     if (!_checked) {
       return Scaffold(
-        backgroundColor: Colors.white,
         appBar: AuthAppBar(onBack: back),
         body: const Center(
             child: CircularProgressIndicator(semanticsLabel: 'Memuat')),
@@ -189,7 +188,6 @@ class PlanBlockPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
         appBar: AuthAppBar(title: 'Rextra Club', onBack: onBack),
         body: SafeArea(
           top: false,

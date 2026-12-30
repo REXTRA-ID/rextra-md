@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/theme/app_colors.dart';
 import 'package:rextra_app/core/theme/app_typography.dart';
 
+import '../../../core/brand/brand_widgets.dart';
+
 class PersonaInfoDetailPage extends StatefulWidget {
   const PersonaInfoDetailPage({super.key});
   @override
@@ -24,34 +26,10 @@ class _PersonaInfoDetailPageState extends State<PersonaInfoDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.1),
-        leading: IconButton(
-          onPressed: () => _popOrGo(context, '/persona/welcome'),
-          icon: const Icon(Icons.arrow_back_ios_new),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        title: ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.blueTop,
-              AppColors.blueBottom,
-            ],
-          ).createShader(bounds),
-          child: Text(
-            'PERSONA REXTRA',
-            style: AppTypography.h5.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
+      appBar: BrandAppBar(
+        title: 'PERSONA REXTRA',
+        sheet: false,
+        onBack: () => _popOrGo(context, '/persona/welcome'),
       ),
       body: ListView(
         padding: EdgeInsets.zero,

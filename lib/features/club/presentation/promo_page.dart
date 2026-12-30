@@ -57,7 +57,6 @@ class _PromoPageState extends ConsumerState<PromoPage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FB),
         appBar: AuthAppBar(
             title: 'Promo REXTRA', onBack: () => Navigator.of(context).pop()),
         body: ListView(

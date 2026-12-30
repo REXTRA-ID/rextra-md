@@ -67,7 +67,6 @@ class _AddSemesterPageState extends ConsumerState<AddSemesterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
           title: 'Tambah Portofolio', onBack: () => popOrGo(context, '/home')),
       body: SafeArea(

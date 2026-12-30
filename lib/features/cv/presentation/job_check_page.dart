@@ -123,7 +123,6 @@ class _JobCheckPageState extends ConsumerState<JobCheckPage> {
           if (!didPop) _leave();
         },
         child: Scaffold(
-          backgroundColor: const Color(0xFFF7F8FA),
           appBar: AuthAppBar(title: 'Cocokkan Lowongan', onBack: _leave),
           body: _loadError != null
               ? PortfolioLoadError(

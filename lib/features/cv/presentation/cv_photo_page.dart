@@ -315,7 +315,6 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F8FA),
         appBar: AuthAppBar(
             title: _stage == _Stage.crop ? 'Atur Posisi Foto' : 'Foto CV',
             onBack: _leave),

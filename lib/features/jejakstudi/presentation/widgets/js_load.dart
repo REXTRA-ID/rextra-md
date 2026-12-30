@@ -54,7 +54,6 @@ class JsLoadState extends StatelessWidget {
 Widget jsLoadPage(BuildContext context, WidgetRef ref) {
   final async = ref.watch(jejakStudiProvider);
   return Scaffold(
-    backgroundColor: Colors.white,
     appBar: jsAppBar(context),
     body: JsLoadState(
       error: async.isLoading ? null : async.error,

@@ -156,7 +156,6 @@ class _ExplorationDetailPageState extends ConsumerState<ExplorationDetailPage> {
   Widget build(BuildContext context) {
     ref.listen(explorationRevisionProvider, (_, __) => _reload());
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
           title: 'Detail Kegiatan',
           onBack: () => popOrGo(context, '/eksplorasi')),

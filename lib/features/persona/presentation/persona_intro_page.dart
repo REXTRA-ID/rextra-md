@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../core/brand/brand_widgets.dart';
 import '../../../../core/theme/app_typography.dart';
 
 class PersonaIntroPage extends StatelessWidget {
@@ -17,19 +19,9 @@ class PersonaIntroPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => _popOrGo(context, '/persona/welcome'),
-          icon: const Icon(Icons.arrow_back_ios_new),
-        ),
-        title: Image.asset('assets/images/rextra.png', height: 22.h),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.1),
-      ),
+      appBar: BrandAppBar(
+          sheet: false,
+          onBack: () => _popOrGo(context, '/persona/welcome')),
       body: Stack(
         children: [
           // 1. LAYER BACKGROUND BAWAH

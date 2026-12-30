@@ -39,7 +39,6 @@ class RewardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(onBack: () => popOrGo(context, '/home')),
       bottomNavigationBar: _BottomAction(
         label: 'Lihat Papan Peringkat',
@@ -107,7 +106,6 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   Widget build(BuildContext context) {
     final period = weekly ? 'mingguan' : 'bulanan';
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(onBack: () => popOrGo(context, '/hadiah')),
       bottomNavigationBar: _BottomAction(
         label: 'Cek Misi Harian',

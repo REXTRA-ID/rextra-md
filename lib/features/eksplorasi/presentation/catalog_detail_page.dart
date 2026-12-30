@@ -50,7 +50,6 @@ class _CatalogDetailPageState extends ConsumerState<CatalogDetailPage> {
       builder: (context, snap) {
         final it = snap.data;
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: AuthAppBar(
               title: 'Detail Kegiatan',
               onBack: () => popOrGo(context, '/eksplorasi/jelajah')),

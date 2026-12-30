@@ -25,7 +25,6 @@ class RencanaKarierPage extends ConsumerWidget {
     });
     final plans = ref.watch(careerPlansProvider);
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(onBack: () => popOrGo(context, '/home')),
       body: SafeArea(
         top: false,

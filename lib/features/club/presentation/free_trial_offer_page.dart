@@ -75,7 +75,6 @@ class _FreeTrialOfferPageState extends ConsumerState<FreeTrialOfferPage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: Colors.white,
         body: SafeArea(
           child: switch (_phase) {
             _Phase.loading => const Center(child: CircularProgressIndicator()),

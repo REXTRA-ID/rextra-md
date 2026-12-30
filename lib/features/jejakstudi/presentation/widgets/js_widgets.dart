@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/brand/brand_widgets.dart';
 import '../../../../core/utils/nav_utils.dart';
 import '../../domain/education_models.dart';
 
@@ -26,28 +27,7 @@ class JsColors {
 
 PreferredSizeWidget jsAppBar(BuildContext context,
     {String title = 'JEJAK STUDI', String fallback = '/jejak-studi'}) {
-  return AppBar(
-    backgroundColor: Colors.white,
-    surfaceTintColor: Colors.white,
-    elevation: 0,
-    centerTitle: true,
-    leading: IconButton(
-      icon: const Icon(Icons.arrow_back_ios_new, color: JsColors.text),
-      onPressed: () => popOrGo(context, fallback),
-    ),
-    title: Text(
-      title,
-      style: const TextStyle(
-        color: JsColors.title,
-        fontSize: 22,
-        fontWeight: FontWeight.w900,
-      ),
-    ),
-    bottom: const PreferredSize(
-      preferredSize: Size.fromHeight(1),
-      child: Divider(height: 1, thickness: 1, color: JsColors.divider),
-    ),
-  );
+  return BrandAppBar(title: title, onBack: () => popOrGo(context, fallback));
 }
 
 /// Bar tombol di bawah layar (putih, garis atas abu).

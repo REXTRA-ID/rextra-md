@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 
 /// Shared pieces of the Kenali Diri test and result screens (Figma
@@ -29,25 +30,8 @@ PreferredSizeWidget kdAppBar(
   VoidCallback? onBack,
   String fallback = '/kenali',
 }) {
-  return AppBar(
-    backgroundColor: Colors.white,
-    surfaceTintColor: Colors.white,
-    elevation: 0,
-    centerTitle: true,
-    leading: IconButton(
-      tooltip: 'Kembali',
-      icon: const Icon(Icons.arrow_back_ios_new),
-      onPressed: onBack ?? () => popOrGo(context, fallback),
-    ),
-    title: Text(
-      title,
-      style: const TextStyle(
-        color: kdTitleBlue,
-        fontSize: 20,
-        fontWeight: FontWeight.w900,
-      ),
-    ),
-  );
+  return BrandAppBar(
+      title: title, onBack: onBack ?? () => popOrGo(context, fallback));
 }
 
 class KdButton extends StatelessWidget {

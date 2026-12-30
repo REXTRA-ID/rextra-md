@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand_widgets.dart';
+
 import 'widgets/js_widgets.dart';
 
 /// Halaman berhasil tambah / hapus data studi (Figma 7754:85125,
@@ -26,22 +28,7 @@ class JejakStudiSuccessPage extends StatelessWidget {
         if (!didPop) back();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
-          elevation: 0,
-          centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new, color: JsColors.text),
-            onPressed: back,
-          ),
-          title: Image.asset('assets/images/rextra.png', height: 26),
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1, thickness: 1, color: JsColors.divider),
-          ),
-        ),
+        appBar: BrandAppBar(onBack: back),
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(

@@ -167,7 +167,6 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
   Widget build(BuildContext context) {
     final plan = _plan, road = _road;
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
           title: 'Rencana Karier',
           onBack: () => popOrGo(context, '/rencana-karier')),

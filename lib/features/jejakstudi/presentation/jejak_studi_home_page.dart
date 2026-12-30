@@ -28,7 +28,6 @@ class JejakStudiHomePage extends ConsumerWidget {
     final kenali = ref.watch(kenaliDiriProvider);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: jsAppBar(context, fallback: '/persona/result'),
       bottomNavigationBar: JsBottomBar(children: [
         JsButton(
@@ -914,7 +913,6 @@ class EducationHistoryPage extends ConsumerWidget {
     final list = ref.watch(jejakStudiProvider).valueOrNull?.completed;
     if (list == null) return jsLoadPage(context, ref);
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: jsAppBar(context),
       body: ListView(
         padding: const EdgeInsets.all(20),

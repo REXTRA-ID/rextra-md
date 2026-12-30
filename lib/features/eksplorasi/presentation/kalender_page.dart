@@ -51,7 +51,6 @@ class _KalenderPageState extends ConsumerState<KalenderPage> {
   Widget build(BuildContext context) {
     ref.listen(explorationRevisionProvider, (_, __) => _reload());
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
           title: 'Kalender', onBack: () => popOrGo(context, '/home')),
       body: SafeArea(

@@ -69,7 +69,6 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
       ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: kdAppBar(context, 'KENALI DIRI'),
       body: Column(
         children: [

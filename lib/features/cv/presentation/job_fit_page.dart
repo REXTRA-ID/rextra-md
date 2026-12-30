@@ -150,7 +150,6 @@ class _JobFitPageState extends ConsumerState<JobFitPage> {
           if (!didPop) _leave();
         },
         child: Scaffold(
-          backgroundColor: const Color(0xFFF7F8FA),
           appBar: AuthAppBar(title: 'Kecocokan CV', onBack: _leave),
           body: _loadError != null
               ? PortfolioLoadError(

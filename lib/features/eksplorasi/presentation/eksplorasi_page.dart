@@ -61,7 +61,6 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
   Widget build(BuildContext context) {
     ref.listen(explorationRevisionProvider, (_, __) => _reload());
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: widget.embedded
           ? null
           : AuthAppBar(

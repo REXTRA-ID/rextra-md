@@ -382,7 +382,6 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F8FA),
         appBar: AuthAppBar(title: 'Edit CV', onBack: _leave),
         body: _doc == null
             ? (_loadError == null

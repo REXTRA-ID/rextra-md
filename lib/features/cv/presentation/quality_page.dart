@@ -238,7 +238,6 @@ class _QualityPageState extends ConsumerState<QualityPage> {
           if (!didPop) _leave();
         },
         child: Scaffold(
-          backgroundColor: const Color(0xFFF7F8FA),
           appBar: AuthAppBar(title: _subject.title, onBack: _leave),
           body: _loadError != null
               ? PortfolioLoadError(

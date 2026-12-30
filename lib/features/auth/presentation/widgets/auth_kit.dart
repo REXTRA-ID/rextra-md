@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/brand/brand_widgets.dart';
+
 /// Gaya bersama halaman akun (daftar, verifikasi, kata sandi) menurut
 /// desain REXTRA NEW 2025: putih bersih, aksen biru #0057FF, Poppins.
 abstract final class AuthColors {
@@ -11,8 +13,8 @@ abstract final class AuthColors {
   static const error = Color(0xFFE5484D);
 }
 
-/// App bar putih dengan tombol kembali dan garis bawah tipis. Tanpa [title]
-/// yang tampil adalah logo REXTRA.
+/// App bar merek dengan tombol kembali. Tanpa [title] yang tampil adalah
+/// logo REXTRA.
 class AuthAppBar extends StatelessWidget implements PreferredSizeWidget {
   const AuthAppBar({super.key, this.title, this.onBack});
 
@@ -20,42 +22,11 @@ class AuthAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onBack;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
+  Size get preferredSize => const BrandAppBar().preferredSize;
 
   @override
-  Widget build(BuildContext context) {
-    return AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      elevation: 0,
-      centerTitle: true,
-      automaticallyImplyLeading: false,
-      leading: onBack == null
-          ? null
-          : IconButton(
-              tooltip: 'Kembali',
-              icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                  size: 20, color: AuthColors.ink),
-              onPressed: onBack,
-            ),
-      title: title != null
-          ? Text(title!,
-              style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AuthColors.blue))
-          : Semantics(
-              label: 'REXTRA',
-              child: Image.asset('assets/images/rextra.png',
-                  height: 22, excludeFromSemantics: true),
-            ),
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1, thickness: 1, color: Color(0xFFEEF0F3)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      BrandAppBar(title: title, onBack: onBack);
 }
 
 /// Label kolom di atas isian.

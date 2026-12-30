@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:rextra_app/core/theme/app_colors.dart';
 import 'package:rextra_app/core/theme/app_typography.dart';
+
+import '../../../core/brand/brand_widgets.dart';
 
 class PersonaWelcomePage extends StatelessWidget {
   const PersonaWelcomePage({super.key});
@@ -10,16 +11,7 @@ class PersonaWelcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Image.asset('assets/images/rextra.png', height: 22.h),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.1),
-      ),
+      appBar: const BrandAppBar(sheet: false),
       body: Stack(
         children: [
           // LAYER 1: BACKGROUND

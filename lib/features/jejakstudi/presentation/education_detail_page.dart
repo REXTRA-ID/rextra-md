@@ -54,7 +54,6 @@ class EducationDetailPage extends ConsumerWidget {
     };
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: jsAppBar(context),
       bottomNavigationBar: JsBottomBar(children: [
         JsButton(

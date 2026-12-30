@@ -157,7 +157,6 @@ class _PublicProfilePageState extends ConsumerState<PublicProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AuthAppBar(
           title: 'Profil Publik',
           onBack: () => popOrGo(context, '/home?tab=portofolio')),

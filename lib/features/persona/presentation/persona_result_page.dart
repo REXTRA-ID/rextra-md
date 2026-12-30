@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../domain/persona_models.dart';
 import 'providers/persona_provider.dart';
@@ -73,17 +75,9 @@ class _PersonaResultPageState extends ConsumerState<PersonaResultPage> {
     final progress = total == 0 ? 0.0 : doneCount / total;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Image.asset('assets/images/rextra.png', height: 22),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        // Sengaja tanpa tombol profil: user baru harus lewat perkenalan
-        // misi dulu, tidak bisa kabur ke profil.
-      ),
+      // Sengaja tanpa tombol profil: user baru harus lewat perkenalan misi
+      // dulu, tidak bisa kabur ke profil.
+      appBar: const BrandAppBar(sheet: false),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 110),
         children: [

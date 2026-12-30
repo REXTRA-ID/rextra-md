@@ -66,8 +66,17 @@ flutter:
     - assets/images/design2025/
     - assets/images/club/
     - assets/images/kamus/
+    - assets/images/rexi/
+    - assets/images/brand/
+    - assets/fonts/MontserratAlternates-OFL.txt
 
   fonts:
+    - family: MontserratAlternates
+      fonts:
+        - asset: assets/fonts/MontserratAlternates-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/MontserratAlternates-Bold.ttf
+          weight: 700
     - family: Poppins
       fonts:
         - asset: assets/fonts/Poppins-Regular.ttf
