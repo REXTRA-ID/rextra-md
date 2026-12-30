@@ -47,7 +47,7 @@ direction:
   avoid:
     - kepala halaman navy; pengguna menilainya terlalu gelap (2026-12-30)
     - karakter manusia 3D; tokohnya Rexi
-    - panel putih atau lapisan lengkung di onboarding; satu gradasi biru mulus (2026-12-30)
+    - panel putih atau lapisan lengkung di onboarding; gradasi mulus dengan biru dan sian seimbang, lingkaran dan garis spiral lembut (2026-12-30)
     - teks putih kecil di atas ujung gradasi yang terang
     - lebih dari satu kartu gradasi gelap per layar
     - animasi yang terus bergerak

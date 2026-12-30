@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
+import 'splash_page.dart' show SplashLoopsPainter;
 
 /// Onboarding: Rexi di panggung biru, teks di bawahnya,
 /// tombol Masuk/Daftar hanya di halaman terakhir. Arah desain di DESIGN.md.
@@ -82,7 +83,9 @@ class _OnboardingPagerState extends State<OnboardingPager> {
       child: Scaffold(
         body: Stack(
           children: [
-            const Positioned.fill(child: _Backdrop()),
+            Positioned.fill(
+                child: _Backdrop(
+                    textTop: heroArea / size.height, buttons: _isLast)),
             SafeArea(
               child: Column(
                 children: [
@@ -133,32 +136,71 @@ class _OnboardingPagerState extends State<OnboardingPager> {
   }
 }
 
-/// Satu gradasi mulus dari atas sampai bawah: biru merek di belakang teks,
-/// sian di ujung bawah, dan cahaya lembut di belakang Rexi.
+/// Gradasi mulus tanpa lapisan: sian di belakang Rexi dan di bawah, biru
+/// hanya di belakang teks ([textTop], 0–1) supaya teks putih terbaca.
 class _Backdrop extends StatelessWidget {
-  const _Backdrop();
+  const _Backdrop({required this.textTop, required this.buttons});
+  final double textTop;
+
+  /// Tombol sedang tampil: spiral bawah disembunyikan.
+  final bool buttons;
 
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
+  Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Brand.blue, Color(0xFF0463FA), Color(0xFF20D4E2)],
-            stops: [0, 0.76, 1],
+            colors: const [
+              Color(0xFF0A78FA),
+              Color(0xFF27C3F0),
+              _textBlue,
+              _textBlue,
+              Color(0xFF20D4E2),
+            ],
+            stops: [0, textTop * 0.58, textTop, 0.76, 1],
           ),
         ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0, -0.26),
-              radius: 0.72,
-              colors: [Color(0xB37CD4FF), Color(0x4D4DB4FF), Color(0x004DB4FF)],
-              stops: [0, 0.5, 1],
-            ),
-          ),
-        ),
+        child: CustomPaint(
+            painter: _CirclesPainter(lowerLoop: !buttons),
+            child: const SizedBox.expand()),
       );
+}
+
+const _textBlue = Color(0xFF0868FB);
+
+/// Lingkaran lembut dan garis spiral (sama dengan splash), diam, dan tidak
+/// ada yang melintas di belakang teks.
+class _CirclesPainter extends CustomPainter {
+  const _CirclesPainter({required this.lowerLoop});
+  final bool lowerLoop;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    void disc(double x, double y, double r, double alpha) => canvas.drawCircle(
+        Offset(w * x, h * y),
+        w * r,
+        Paint()..color = Colors.white.withValues(alpha: alpha));
+    disc(0.12, 0.05, 0.42, 0.10);
+    disc(0.98, 0.24, 0.30, 0.12);
+    disc(0.10, 0.38, 0.16, 0.14);
+    disc(0.94, 0.97, 0.30, 0.14);
+
+    void loop(double x, double radius, double progress, double alpha) =>
+        canvas.drawPath(
+            SplashLoopsPainter.segment(size, x, radius, progress),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeCap = StrokeCap.round
+              ..strokeWidth = 2
+              ..color = Colors.white.withValues(alpha: alpha));
+    loop(0.88, 24, 0.76, 0.40);
+    if (lowerLoop) loop(0.10, 20, 0.16, 0.40);
+  }
+
+  @override
+  bool shouldRepaint(_CirclesPainter old) => old.lowerLoop != lowerLoop;
 }
 
 class _SlideView extends StatelessWidget {
