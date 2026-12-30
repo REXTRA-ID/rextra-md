@@ -12,6 +12,34 @@ class JobFitExit {
   const JobFitExit({this.changed = false, this.toEditor = false});
 }
 
+/// Kartu putih di halaman lowongan, dengan jarak ke kartu berikutnya.
+class JobSurface extends StatelessWidget {
+  const JobSurface(
+      {super.key,
+      required this.child,
+      this.padding = const EdgeInsets.all(14),
+      this.gap = 12});
+  final Widget child;
+  final EdgeInsets padding;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: gap),
+        child: Material(
+          color: Colors.white,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFFE3E6EB)),
+          ),
+          child: Padding(
+              padding: padding,
+              child: SizedBox(width: double.infinity, child: child)),
+        ),
+      );
+}
+
 class JobNotice extends StatelessWidget {
   const JobNotice(
       {super.key, required this.text, this.warn = false, this.error = false});

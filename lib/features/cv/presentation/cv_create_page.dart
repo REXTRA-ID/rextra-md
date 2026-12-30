@@ -14,6 +14,7 @@ import '../../rencana_karier/data/career_plan_repository.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_education.dart';
 import '../domain/cv_models.dart';
+import 'cv_ai_widgets.dart';
 import 'cv_format.dart';
 
 const _languageLevels = ['Penutur asli', 'Mahir', 'Menengah', 'Dasar'];
@@ -237,9 +238,11 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
               title: 'Data CV belum bisa dimuat',
               message: _error,
               onRetry: _load),
-          _Stage.working => const _Working(),
-          _Stage.failed => _Failed(
+          _Stage.working => const CvWorking(title: 'Menyusun draf CV…'),
+          _Stage.failed => CvFailed(
               failure: _failure!,
+              title: 'Draf belum berhasil dibuat',
+              backLabel: 'Kembali ke form',
               onRetry: _generate,
               onTopUp: () => context.push('/token'),
               onBack: () => setState(() => _stage = _Stage.form),
@@ -530,78 +533,4 @@ class _Requirements extends StatelessWidget {
           ],
         ),
       );
-}
-
-class _Working extends StatelessWidget {
-  const _Working();
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 18),
-            Text('Menyusun draf CV…',
-                style: poppins.copyWith(
-                    fontSize: 16, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            Text(
-              'Biasanya 10–30 detik. Biarkan halaman ini terbuka.',
-              textAlign: TextAlign.center,
-              style: poppins.copyWith(height: 1.5, color: AuthColors.body),
-            ),
-          ]),
-        ),
-      );
-}
-
-class _Failed extends StatelessWidget {
-  const _Failed({
-    required this.failure,
-    required this.onRetry,
-    required this.onTopUp,
-    required this.onBack,
-  });
-  final CvException failure;
-  final VoidCallback onRetry;
-  final VoidCallback onTopUp;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    final retryable = failure.uncertain || failure.status == 503;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(
-              failure.insufficientTokens
-                  ? Icons.toll_outlined
-                  : Icons.error_outline_rounded,
-              size: 44,
-              color: AuthColors.hint),
-          const SizedBox(height: 12),
-          Text(
-              failure.insufficientTokens
-                  ? 'Token belum cukup'
-                  : 'Draf belum berhasil dibuat',
-              textAlign: TextAlign.center,
-              style:
-                  poppins.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          Text(failure.message,
-              key: const Key('cv-failure'),
-              textAlign: TextAlign.center,
-              style: poppins.copyWith(height: 1.5, color: AuthColors.body)),
-          const SizedBox(height: 18),
-          if (failure.insufficientTokens)
-            AuthPrimaryButton(label: 'Top Up Token', onPressed: onTopUp)
-          else if (retryable)
-            AuthPrimaryButton(label: 'Coba lagi', onPressed: onRetry),
-          TextButton(onPressed: onBack, child: const Text('Kembali ke form')),
-        ]),
-      ),
-    );
-  }
 }

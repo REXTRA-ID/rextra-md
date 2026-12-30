@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
-import '../domain/cv_models.dart';
 import '../domain/cv_quality.dart';
 import 'cv_format.dart';
 
@@ -53,7 +52,7 @@ class CvSubject extends QualitySubject {
 
   @override
   String intro(int left, int limit) =>
-      'AI membaca ringkasan dan poin kegiatanmu, lalu menunjukkan yang perlu diperjelas. Sisa $left dari $limit penilaian, sudah termasuk dalam $cvDraftCost token untuk draf ini.';
+      'AI membaca ringkasan dan poin kegiatanmu, lalu menunjukkan yang perlu diperjelas. Sisa $left dari $limit penilaian, sudah termasuk dalam biaya CV ini.';
   @override
   String spent(int limit) =>
       'Penilaian AI untuk draf ini sudah dipakai $limit kali. Cek otomatis tetap diperbarui setiap kali CV disimpan.';

@@ -7,6 +7,8 @@ import 'cv_photo_page.dart';
 import 'job_check_page.dart';
 import 'job_fit_page.dart';
 import 'quality_page.dart';
+import 'tailor_page.dart';
+import 'tailor_result_page.dart';
 
 final cvRoutes = <RouteBase>[
   GoRoute(path: '/cv', builder: (_, __) => const CvHomePage()),
@@ -26,4 +28,13 @@ final cvRoutes = <RouteBase>[
       path: '/cv/:id/lowongan/:check',
       builder: (_, s) => JobFitPage(
           cvId: s.pathParameters['id']!, checkId: s.pathParameters['check']!)),
+  GoRoute(
+      path: '/cv/:id/lowongan/:check/versi',
+      builder: (_, s) => TailorPage(
+          cvId: s.pathParameters['id']!,
+          checkId: s.pathParameters['check']!,
+          position: int.tryParse(s.uri.queryParameters['posisi'] ?? '') ?? 0)),
+  GoRoute(
+      path: '/cv/:id/perubahan',
+      builder: (_, s) => TailorResultPage(cvId: s.pathParameters['id']!)),
 ];

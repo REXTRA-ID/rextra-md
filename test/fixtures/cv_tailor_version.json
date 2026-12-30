@@ -1,0 +1,226 @@
+{
+  "data": {
+    "content": {
+      "contact": {
+        "city": "Bandung",
+        "email": "cd49d76a-6f3d-4e20-a655-9204b622c5c7@example.com",
+        "name": "Sari Uji",
+        "phone": "081234"
+      },
+      "education": [
+        {
+          "end": "2026-07",
+          "gpa": "3,61",
+          "institution": "Universitas Uji",
+          "level": "S1",
+          "ongoing": true,
+          "program": "Statistika",
+          "start": "2022-08"
+        }
+      ],
+      "items": [
+        {
+          "activity_id": "316b37ec-0c1e-4e3c-927f-b29ba8984fd6",
+          "bullets": [
+            "Membuat dashboard Looker Studio untuk 3 tim",
+            "Mengolah data Magang Analis Data"
+          ],
+          "category": "Lomba",
+          "end": "",
+          "included": true,
+          "location": "",
+          "name": "Magang Analis Data",
+          "organization": "Org E",
+          "original": "Membuat dashboard Looker Studio. Merapikan laporan.\nLaporan dipakai 3 tim",
+          "proof_link": "",
+          "relevant": true,
+          "section": "project",
+          "start": "2024-05",
+          "suggestion": [
+            "Membuat dashboard Looker Studio untuk 3 tim",
+            "Mengolah data Magang Analis Data"
+          ],
+          "title": "Anggota"
+        },
+        {
+          "activity_id": "f5f4b318-8d5d-4ae7-b398-27761ba83869",
+          "bullets": [
+            "Mengolah data penjualan 1.200 baris dengan SQL"
+          ],
+          "category": "Sertifikasi",
+          "end": "",
+          "included": true,
+          "location": "",
+          "name": "Proyek Penjualan",
+          "organization": "Org D",
+          "original": "Mengolah data penjualan 1.200 baris dengan SQL.\nLaporan dipakai 3 tim",
+          "proof_link": "",
+          "relevant": true,
+          "section": "certification",
+          "start": "2024-04",
+          "suggestion": [
+            "Mengolah data penjualan 1.200 baris dengan SQL"
+          ],
+          "title": "Anggota"
+        },
+        {
+          "activity_id": "47bbe8bd-0f0e-491b-b1ef-015ff69a51cb",
+          "bullets": [
+            "Mengolah data Himpunan Statistika"
+          ],
+          "category": "Organisasi Intra Kampus",
+          "end": "",
+          "included": true,
+          "location": "",
+          "name": "Himpunan Statistika",
+          "organization": "Org C",
+          "original": "Menyusun jadwal rapat.\nLaporan dipakai 3 tim",
+          "proof_link": "",
+          "relevant": true,
+          "section": "organization",
+          "start": "2024-03",
+          "suggestion": [
+            "Mengolah data Himpunan Statistika"
+          ],
+          "title": "Anggota"
+        },
+        {
+          "activity_id": "dccaedc5-7abd-423b-b9ff-22ab7d76a67c",
+          "bullets": [
+            "Mengolah data Paduan Suara"
+          ],
+          "category": "Proyek",
+          "end": "",
+          "included": false,
+          "location": "",
+          "name": "Paduan Suara",
+          "organization": "Org B",
+          "original": "Bernyanyi di 4 acara kampus.\nLaporan dipakai 3 tim",
+          "proof_link": "",
+          "relevant": false,
+          "section": "project",
+          "start": "2024-02",
+          "suggestion": [
+            "Mengolah data Paduan Suara"
+          ],
+          "title": "Anggota"
+        },
+        {
+          "activity_id": "e581e928-892d-417c-a9ea-7504c97edba5",
+          "bullets": [
+            "Mengolah data Panitia Dies Natalis"
+          ],
+          "category": "Magang",
+          "end": "",
+          "included": false,
+          "location": "",
+          "name": "Panitia Dies Natalis",
+          "organization": "Org A",
+          "original": "Mengurus konsumsi.\nLaporan dipakai 3 tim",
+          "proof_link": "",
+          "relevant": false,
+          "section": "experience",
+          "start": "2024-01",
+          "suggestion": [
+            "Mengolah data Panitia Dies Natalis"
+          ],
+          "title": "Anggota"
+        }
+      ],
+      "languages": [
+        {
+          "level": "Penutur asli",
+          "name": "Bahasa Indonesia"
+        }
+      ],
+      "links": [
+        {
+          "label": "GitHub",
+          "platform": "github",
+          "url": "https://github.com/sari"
+        }
+      ],
+      "questions": [],
+      "skills": {
+        "hard": [
+          "SQL"
+        ],
+        "soft": [],
+        "tools": [
+          "Python"
+        ]
+      },
+      "summary": {
+        "suggestion": "Mahasiswa S1 Statistika yang menargetkan posisi Data Analyst Intern. Membuat dashboard Looker Studio dari data penjualan 1.200 baris.",
+        "text": "Mahasiswa S1 Statistika yang menargetkan posisi Data Analyst Intern. Membuat dashboard Looker Studio dari data penjualan 1.200 baris."
+      }
+    },
+    "created_at": "2026-12-30T03:39:23.639322079Z",
+    "id": "6a04624c-9876-4450-af85-47e4bb105d4c",
+    "job": {
+      "changes": [
+        {
+          "activity_id": "summary",
+          "after": "Mahasiswa S1 Statistika yang menargetkan posisi Data Analyst Intern. Membuat dashboard Looker Studio dari data penjualan 1.200 baris.",
+          "before": "Ringkasan dari AI.",
+          "title": "Ringkasan"
+        },
+        {
+          "activity_id": "316b37ec-0c1e-4e3c-927f-b29ba8984fd6",
+          "after": "Membuat dashboard Looker Studio untuk 3 tim",
+          "before": "",
+          "title": "Anggota"
+        },
+        {
+          "activity_id": "f5f4b318-8d5d-4ae7-b398-27761ba83869",
+          "after": "Mengolah data penjualan 1.200 baris dengan SQL",
+          "before": "Mengolah data Proyek Penjualan",
+          "title": "Anggota"
+        }
+      ],
+      "check_id": "d424c31a-9276-4088-b86a-9d664ba7ab6f",
+      "company": "PT Contoh Digital",
+      "rejected": 0,
+      "source_check_id": "67d31fd9-6055-4d0d-93e3-042a47b13088",
+      "source_position": 0,
+      "turned_off": [
+        {
+          "activity_id": "dccaedc5-7abd-423b-b9ff-22ab7d76a67c",
+          "title": "Anggota"
+        },
+        {
+          "activity_id": "e581e928-892d-417c-a9ea-7504c97edba5",
+          "title": "Anggota"
+        }
+      ],
+      "turned_on": []
+    },
+    "language": "id",
+    "layout": {
+      "bullets_cut": false,
+      "pages": 1,
+      "pages_allowed": 1,
+      "trimmed": []
+    },
+    "layouts": {
+      "ats": {
+        "bullets_cut": false,
+        "pages": 1,
+        "pages_allowed": 1,
+        "trimmed": []
+      },
+      "professional": {
+        "bullets_cut": false,
+        "pages": 1,
+        "pages_allowed": 1,
+        "trimmed": []
+      }
+    },
+    "target_position": "Data Analyst Intern",
+    "title": "Data Analyst Intern · PT Contoh Digital",
+    "updated_at": "2026-12-30T03:39:23.639322079Z",
+    "user_id": "40241f52-95a9-4f94-bf68-ee4a57b0f58b"
+  },
+  "message": "ok",
+  "success": true
+}

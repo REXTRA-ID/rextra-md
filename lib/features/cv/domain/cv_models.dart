@@ -2,6 +2,8 @@
 /// (docs/superpowers/plans/2026-12-29-cv-ats.md).
 library;
 
+import 'cv_tailor.dart';
+
 String _s(Object? v) => v == null ? '' : '$v';
 List<String> _strings(Object? v) =>
     v is List ? [for (final e in v) '$e'] : <String>[];
@@ -286,6 +288,9 @@ class CvDocument {
 
   /// Tata letak CV Profesional; sama dengan [layout] bila server lama.
   final CvLayout layoutProfessional;
+
+  /// Diisi bila CV ini versi untuk satu lowongan.
+  final CvJob? job;
   const CvDocument({
     required this.id,
     required this.title,
@@ -295,6 +300,7 @@ class CvDocument {
     this.layout = const CvLayout(),
     this.layoutProfessional = const CvLayout(),
     this.updatedAt,
+    this.job,
   });
 
   CvLayout layoutFor(String variant) =>
@@ -309,6 +315,7 @@ class CvDocument {
         layout: CvLayout.fromJson(j['layout'] is Map ? j['layout'] : {}),
         layoutProfessional: CvLayout.fromJson(
             _map(_map(j['layouts'])[cvVariantProfessional] ?? j['layout'])),
+        job: j['job'] is Map ? CvJob.fromJson(j['job']) : null,
       );
 }
 
@@ -348,14 +355,21 @@ class CvPhotoInfo {
 class CvSummary {
   final String id, title, language, targetPosition;
   final DateTime? updatedAt;
+
+  /// Versi untuk satu lowongan; [company] kosong bila iklan tidak menyebutnya.
+  final bool forJob;
+  final String company;
   const CvSummary(
-      this.id, this.title, this.language, this.targetPosition, this.updatedAt);
+      this.id, this.title, this.language, this.targetPosition, this.updatedAt,
+      {this.forJob = false, this.company = ''});
   factory CvSummary.fromJson(Map j) => CvSummary(
         _s(j['id']),
         _s(j['title']),
         _s(j['language']),
         _s(j['target_position']),
         DateTime.tryParse(_s(j['updated_at']))?.toLocal(),
+        forJob: j['for_job'] == true,
+        company: _s(j['company']),
       );
 }
 

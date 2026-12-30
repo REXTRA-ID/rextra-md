@@ -50,8 +50,26 @@ class CvJobItem {
       );
 }
 
+/// Bisa tidaknya versi CV dibuat untuk lowongan ini.
+enum CvTailorState {
+  ready,
+
+  /// Belum ada kegiatan yang menunjukkan skill yang diminta.
+  noEvidence,
+
+  /// CV ini sendiri sudah versi untuk lowongan ini.
+  version,
+
+  /// Server belum mendukung.
+  unavailable,
+}
+
 class CvJobFit {
   final String id, company, language, adText;
+
+  /// Versi yang sudah dibuat dari hasil ini, atau kosong.
+  final String versionId;
+  final CvTailorState tailor;
   final List<String> positions;
   final int position, met, total;
   final bool enough, asksPayment, languageDiffers;
@@ -69,6 +87,8 @@ class CvJobFit {
     this.asksPayment = false,
     this.languageDiffers = false,
     this.requirements = const [],
+    this.versionId = '',
+    this.tailor = CvTailorState.unavailable,
   });
 
   String get title => cvJobPosition(positions, position);
@@ -91,6 +111,13 @@ class CvJobFit {
         asksPayment: j['asks_payment'] == true,
         languageDiffers: j['language_differs'] == true,
         requirements: _maps(j['requirements']).map(CvJobItem.fromJson).toList(),
+        versionId: _s(j['version_id']),
+        tailor: switch (j['tailor']) {
+          'ready' => CvTailorState.ready,
+          'no_evidence' => CvTailorState.noEvidence,
+          'version' => CvTailorState.version,
+          _ => CvTailorState.unavailable,
+        },
       );
 }
 

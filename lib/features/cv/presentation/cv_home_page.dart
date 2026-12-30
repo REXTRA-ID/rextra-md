@@ -9,6 +9,7 @@ import '../../persona/presentation/providers/persona_provider.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_models.dart';
+import '../domain/cv_tailor.dart';
 import 'cv_format.dart';
 
 /// CV Generator: terbuka untuk Achiever (K1). Berisi tombol buat CV dan
@@ -110,7 +111,7 @@ class _CvHomePageState extends ConsumerState<CvHomePage> {
           ),
           const SizedBox(height: 10),
           Text(
-              'Biaya $cvDraftCost token per draf. Mengedit dan mengunduh ulang gratis.',
+              'Biaya $cvDraftCost token per draf, atau $cvTailorCost token untuk versi yang disesuaikan dengan satu lowongan. Mengedit dan mengunduh ulang gratis.',
               style: poppins.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -220,6 +221,17 @@ class _CvTile extends StatelessWidget {
                         style: poppins.copyWith(
                             fontSize: 15, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
+                    if (cv.forJob)
+                      Text(
+                          [
+                            'Versi untuk lowongan',
+                            if (cv.company.isNotEmpty) cv.company
+                          ].join(' · '),
+                          style: poppins.copyWith(
+                              fontSize: 12.5,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
+                              color: AuthColors.ink)),
                     Text(
                         'ATS & Profesional · ${cvLanguageLabel(cv.language)} · Diubah ${cvDate(cv.updatedAt)}',
                         style: poppins.copyWith(

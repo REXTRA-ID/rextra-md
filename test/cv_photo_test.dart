@@ -74,6 +74,15 @@ Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
     await tester
         .runAsync(() => Future.delayed(const Duration(milliseconds: 60)));
+    await tester.pump();
+    // A busy machine needs longer than 60 ms to decode the photo.
+    for (var n = 0;
+        n < 100 && tester.any(find.byType(CircularProgressIndicator));
+        n++) {
+      await tester
+          .runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     await tester.pumpAndSettle();
   }
 }

@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "company": "PT Contoh Digital",
+      "created_at": "2026-12-30T03:39:23.639322Z",
+      "for_job": true,
+      "id": "6a04624c-9876-4450-af85-47e4bb105d4c",
+      "language": "id",
+      "target_position": "Data Analyst Intern",
+      "title": "Data Analyst Intern · PT Contoh Digital",
+      "updated_at": "2026-12-30T03:39:23.639322Z"
+    },
+    {
+      "company": "",
+      "created_at": "2026-12-30T03:39:23.605223Z",
+      "for_job": false,
+      "id": "617cab28-64e8-4862-8bd8-704a2bbf9567",
+      "language": "id",
+      "target_position": "Data Analyst",
+      "title": "Data Analyst",
+      "updated_at": "2026-12-30T03:39:23.605223Z"
+    }
+  ],
+  "message": "ok",
+  "success": true
+}

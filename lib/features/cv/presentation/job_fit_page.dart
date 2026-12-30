@@ -7,6 +7,7 @@ import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_education.dart';
 import '../domain/cv_job.dart';
+import '../domain/cv_tailor.dart';
 import 'cv_format.dart';
 import 'job_widgets.dart';
 
@@ -187,22 +188,70 @@ class _JobFitPageState extends ConsumerState<JobFitPage> {
             style: poppins.copyWith(fontSize: 14, color: AuthColors.body)),
         const SizedBox(height: 16),
         for (var i = 0; i < f.positions.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _Surface(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                key: Key('job-position-$i'),
-                enabled: !_busy,
-                title: Text(cvJobPosition(f.positions, i),
-                    style: poppins.copyWith(
-                        fontSize: 14, fontWeight: FontWeight.w600)),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _choose(i),
-              ),
+          JobSurface(
+            gap: 10,
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              key: Key('job-position-$i'),
+              enabled: !_busy,
+              title: Text(cvJobPosition(f.positions, i),
+                  style: poppins.copyWith(
+                      fontSize: 14, fontWeight: FontWeight.w600)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _choose(i),
             ),
           ),
       ];
+
+  Future<void> _openTailor(CvJobFit f) async {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    await context.push(
+        '/cv/${widget.cvId}/lowongan/${widget.checkId}/versi?posisi=${f.position}');
+    // A version may exist now, even when its answer was lost.
+    if (mounted) await _load();
+  }
+
+  List<Widget> _tailor(CvJobFit f) {
+    final made = f.versionId.isNotEmpty;
+    if (!made && f.tailor == CvTailorState.noEvidence) {
+      return const [
+        JobNotice(
+            key: Key('tailor-none'),
+            text:
+                'Versi CV khusus lowongan ini belum bisa dibuat, karena belum ada kegiatanmu yang menunjukkan skill yang diminta. Kalau pernah memakainya, tulis di kegiatan Portofolio.'),
+        SizedBox(height: 12),
+      ];
+    }
+    if (!made && f.tailor != CvTailorState.ready) return const [];
+    return [
+      JobSurface(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              made
+                  ? 'Versi untuk lowongan ini'
+                  : 'Buat versi untuk lowongan ini',
+              style:
+                  poppins.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(
+              made
+                  ? 'CV khusus lowongan ini sudah kamu buat dan tersimpan di Riwayat CV.'
+                  : 'REXTRA AI menonjolkan pengalamanmu yang cocok dengan lowongan ini. CV yang sekarang tidak berubah.',
+              style: poppins.copyWith(
+                  fontSize: 13, height: 1.5, color: AuthColors.body)),
+          const SizedBox(height: 12),
+          AuthPrimaryButton(
+              key: const Key('tailor-entry'),
+              label: made ? 'Buka versi' : 'Buat versi · $cvTailorCost token',
+              onPressed: _busy
+                  ? null
+                  : made
+                      ? () => context.go('/cv/${f.versionId}/perubahan')
+                      : () => _openTailor(f)),
+        ]),
+      ),
+    ];
+  }
 
   List<Widget> _result(CvJobFit f) {
     final body =
@@ -247,6 +296,7 @@ class _JobFitPageState extends ConsumerState<JobFitPage> {
                 'Lowongan ini berbahasa ${cvLanguageLabel(f.language)}, sedangkan CV-mu tidak. Pertimbangkan membuat draf CV dalam bahasa ${cvLanguageLabel(f.language)}.'),
       ],
       const SizedBox(height: 16),
+      ..._tailor(f),
       for (final g in _groups)
         if (f.of(g.status) case final items when items.isNotEmpty)
           _GroupCard(
@@ -269,7 +319,7 @@ class _JobFitPageState extends ConsumerState<JobFitPage> {
         label: Text(_showAd ? 'Tutup teks lowongan' : 'Lihat teks lowongan'),
       ),
       if (_showAd)
-        _Surface(
+        JobSurface(
             child: SelectableText(f.adText,
                 style: poppins.copyWith(fontSize: 13, height: 1.5))),
     ];
@@ -288,46 +338,42 @@ class _GroupCard extends StatelessWidget {
   final VoidCallback? onEdit;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: _Surface(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Icon(group.icon, size: 20, color: group.ink),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('${group.title} (${items.length})',
-                    style: poppins.copyWith(
-                        fontSize: 15, fontWeight: FontWeight.w600)),
-              ),
-            ]),
-            if (group.note != null) ...[
-              const SizedBox(height: 4),
-              Text(group.note!,
+  Widget build(BuildContext context) => JobSurface(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(group.icon, size: 20, color: group.ink),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('${group.title} (${items.length})',
                   style: poppins.copyWith(
-                      fontSize: 13, height: 1.5, color: AuthColors.body)),
-            ],
-            for (final it in items)
-              _Requirement(it,
-                  onAdd: group.status == CvJobStatus.missing && it.isSkill
-                      ? () => onAdd?.call(it)
-                      : null,
-                  enabled: onAdd != null),
-            if (group.status == CvJobStatus.inPortfolio)
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: PortfolioOutlineButton(
-                    key: const Key('job-edit'),
-                    icon: Icons.edit_outlined,
-                    label: 'Perbaiki di editor',
-                    onPressed: onEdit),
-              ),
+                      fontSize: 15, fontWeight: FontWeight.w600)),
+            ),
           ]),
-        ),
+          if (group.note != null) ...[
+            const SizedBox(height: 4),
+            Text(group.note!,
+                style: poppins.copyWith(
+                    fontSize: 13, height: 1.5, color: AuthColors.body)),
+          ],
+          for (final it in items)
+            _Requirement(it,
+                onAdd: group.status == CvJobStatus.missing && it.isSkill
+                    ? () => onAdd?.call(it)
+                    : null,
+                enabled: onAdd != null),
+          if (group.status == CvJobStatus.inPortfolio)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: PortfolioOutlineButton(
+                  key: const Key('job-edit'),
+                  icon: Icons.edit_outlined,
+                  label: 'Perbaiki di editor',
+                  onPressed: onEdit),
+            ),
+        ]),
       );
 }
 
@@ -438,25 +484,5 @@ class _SkillDialogState extends State<_SkillDialog> {
               onPressed: _name.text.trim().isEmpty ? null : _done,
               child: const Text('Tambahkan')),
         ],
-      );
-}
-
-class _Surface extends StatelessWidget {
-  const _Surface(
-      {required this.child, this.padding = const EdgeInsets.all(14)});
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFFE3E6EB)),
-        ),
-        child: Padding(
-            padding: padding,
-            child: SizedBox(width: double.infinity, child: child)),
       );
 }

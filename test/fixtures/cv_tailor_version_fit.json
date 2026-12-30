@@ -1,0 +1,71 @@
+{
+  "data": {
+    "ad_text": "PT Contoh membuka lowongan Data Analyst. Kualifikasi: menguasai SQL dan Tableau. Kirim CV ke hr@contoh.id. Kirim CV ke hr@contoh.id. Kirim CV ke hr@contoh.id.",
+    "asks_payment": false,
+    "check_limit": 3,
+    "checks_left": 3,
+    "company": "PT Contoh Digital",
+    "created_at": "2026-12-30T03:39:23.640705Z",
+    "enough": true,
+    "id": "d424c31a-9276-4088-b86a-9d664ba7ab6f",
+    "language": "id",
+    "language_differs": false,
+    "met": 2,
+    "position": 0,
+    "positions": [
+      "Data Analyst Intern"
+    ],
+    "requirements": [
+      {
+        "activity_id": "f5f4b318-8d5d-4ae7-b398-27761ba83869",
+        "evidence": "Mengolah data penjualan 1.200 baris dengan SQL",
+        "hint": "",
+        "kind": "tool",
+        "label": "SQL",
+        "preferred": false,
+        "quote": "SQL",
+        "source": "Anggota",
+        "status": "in_cv"
+      },
+      {
+        "activity_id": "316b37ec-0c1e-4e3c-927f-b29ba8984fd6",
+        "evidence": "Membuat dashboard Looker Studio untuk 3 tim",
+        "hint": "",
+        "kind": "tool",
+        "label": "Looker Studio",
+        "preferred": false,
+        "quote": "Looker Studio",
+        "source": "Anggota",
+        "status": "in_cv"
+      },
+      {
+        "activity_id": "",
+        "evidence": "",
+        "hint": "",
+        "kind": "tool",
+        "label": "Tableau",
+        "preferred": false,
+        "quote": "Tableau",
+        "source": "",
+        "status": "missing"
+      },
+      {
+        "activity_id": "",
+        "evidence": "",
+        "hint": "",
+        "kind": "other",
+        "label": "Penempatan Surabaya",
+        "preferred": false,
+        "quote": "Penempatan Surabaya",
+        "source": "",
+        "status": "self"
+      }
+    ],
+    "tailor": "version",
+    "tailor_cost": 4,
+    "total": 3,
+    "version_id": ""
+  },
+  "message": "ok",
+  "success": true
+}

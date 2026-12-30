@@ -1,0 +1,10 @@
+{
+  "data": {
+    "balance": 1,
+    "required": 4
+  },
+  "error": "insufficient_tokens",
+  "error_code": "E402",
+  "message": "Token belum cukup. Butuh 4 token, saldomu 1.",
+  "success": false
+}

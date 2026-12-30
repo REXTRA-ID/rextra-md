@@ -9,9 +9,8 @@ import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_education.dart';
 import '../domain/cv_models.dart';
+import '../domain/cv_tailor.dart';
 import 'cv_format.dart';
-
-const _maxBullets = 6;
 
 /// Meninjau dan mengedit draf CV. Teks AI hanya saran: pengguna bisa
 /// memakai teks asli, mengubah poin, atau mengeluarkan kegiatan dari CV.
@@ -456,6 +455,23 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
           warn: layout.trimmed.isNotEmpty || layout.bulletsCut,
         ),
         const SizedBox(height: 14),
+        if (doc.job case final job?)
+          _Card(title: 'Versi untuk lowongan', children: [
+            Text(
+                [doc.targetPosition, if (job.company.isNotEmpty) job.company]
+                    .join(' · '),
+                style: poppins.copyWith(
+                    fontSize: 13, height: 1.5, color: AuthColors.body)),
+            const SizedBox(height: 10),
+            PortfolioOutlineButton(
+                key: const Key('cv-changes-entry'),
+                icon: Icons.compare_arrows_rounded,
+                label: 'Lihat perubahan',
+                onPressed: _saving || _downloading
+                    ? null
+                    : () => _openCheck('perubahan')),
+            const SizedBox(height: 6),
+          ]),
         _Card(title: 'Kualitas CV', children: [
           Text(
               'Lihat bagian yang sudah baik dan yang perlu diperbaiki sebelum melamar. Gratis untuk draf ini.',
@@ -663,7 +679,7 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
               ]),
             ),
           Wrap(spacing: 4, runSpacing: 4, children: [
-            if (_bullets[i].length < _maxBullets)
+            if (_bullets[i].length < cvMaxBullets)
               TextButton.icon(
                 onPressed: () => setState(() {
                   _bullets[i].add(_bulletController(''));

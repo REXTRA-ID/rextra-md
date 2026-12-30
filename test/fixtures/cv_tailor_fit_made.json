@@ -1,0 +1,71 @@
+{
+  "data": {
+    "ad_text": "PT Contoh membuka lowongan Data Analyst. Kualifikasi: menguasai SQL dan Tableau. Kirim CV ke hr@contoh.id. Kirim CV ke hr@contoh.id. Kirim CV ke hr@contoh.id.",
+    "asks_payment": false,
+    "check_limit": 3,
+    "checks_left": 2,
+    "company": "PT Contoh Digital",
+    "created_at": "2026-12-30T03:39:23.623898Z",
+    "enough": false,
+    "id": "67d31fd9-6055-4d0d-93e3-042a47b13088",
+    "language": "id",
+    "language_differs": false,
+    "met": 1,
+    "position": 0,
+    "positions": [
+      "Data Analyst Intern"
+    ],
+    "requirements": [
+      {
+        "activity_id": "",
+        "evidence": "",
+        "hint": "Baru ada di daftar skill. Kuatkan dengan menulis pemakaiannya di poin kegiatan.",
+        "kind": "tool",
+        "label": "SQL",
+        "preferred": false,
+        "quote": "SQL",
+        "source": "",
+        "status": "in_cv"
+      },
+      {
+        "activity_id": "316b37ec-0c1e-4e3c-927f-b29ba8984fd6",
+        "evidence": "Membuat dashboard Looker Studio",
+        "hint": "Ada di teks asli kegiatan ini, tetapi belum disebut di poin CV-mu.",
+        "kind": "tool",
+        "label": "Looker Studio",
+        "preferred": false,
+        "quote": "Looker Studio",
+        "source": "Anggota",
+        "status": "in_portfolio"
+      },
+      {
+        "activity_id": "",
+        "evidence": "",
+        "hint": "",
+        "kind": "tool",
+        "label": "Tableau",
+        "preferred": false,
+        "quote": "Tableau",
+        "source": "",
+        "status": "missing"
+      },
+      {
+        "activity_id": "",
+        "evidence": "",
+        "hint": "",
+        "kind": "other",
+        "label": "Penempatan Surabaya",
+        "preferred": false,
+        "quote": "Penempatan Surabaya",
+        "source": "",
+        "status": "self"
+      }
+    ],
+    "tailor": "ready",
+    "tailor_cost": 4,
+    "total": 3,
+    "version_id": "6a04624c-9876-4450-af85-47e4bb105d4c"
+  },
+  "message": "ok",
+  "success": true
+}

@@ -145,6 +145,27 @@ class CvRepository {
     return CvJobFit.fromJson(body['data'] as Map);
   }
 
+  /// Membuat CV baru yang disesuaikan dengan satu lowongan. [requestId] yang
+  /// sama tidak memotong token dua kali.
+  Future<CvDocument> tailorJob(String id, String checkId,
+      {required String requestId,
+      required int position,
+      required String targetPosition}) async {
+    final body = await _send(
+        () => _dio.post('$_base/$id/job-checks/$checkId/tailor',
+            data: {
+              'request_id': requestId,
+              'position': position,
+              'target_position': targetPosition,
+            },
+            options: Options(
+                receiveTimeout: draftTimeout, sendTimeout: draftTimeout)),
+        fallback: 'Versi CV belum bisa dibuat. Coba lagi sebentar.',
+        offline: 'Koneksi terputus. Coba lagi; token hanya terpotong sekali '
+            'untuk versi yang sama.');
+    return CvDocument.fromJson(body['data'] as Map);
+  }
+
   Future<CvDocument> get(String id) async {
     final body = await _send(() => _dio.get('$_base/$id'),
         fallback: 'CV belum bisa dimuat.');
