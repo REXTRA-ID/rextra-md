@@ -222,7 +222,7 @@ void main() {
         const FakeReply(200, {'success': true, 'data': []});
     await tester.tap(find.text('Hapus Rencana'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
     await tester.pumpAndSettle();
     expect(adapter.requests.any((r) => r.method == 'DELETE'), isTrue);
     // daftar dimuat ulang, rencana yang dihapus tidak tertinggal

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/widgets/select_fields.dart';
@@ -9,6 +10,7 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../auth/presentation/widgets/form_scroll.dart';
 import '../../home/data/home_repository.dart';
 import '../../jejakstudi/presentation/providers/jejak_studi_provider.dart';
+import '../../jejakstudi/presentation/widgets/js_widgets.dart';
 import '../../kenalidiri/presentation/kenali_widgets.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../data/career_plan_repository.dart';
@@ -161,19 +163,21 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Hapus rencana ini?'),
-        content: const Text(
-            'Rencana beserta semua langkah roadmapnya terhapus dan tidak bisa dikembalikan.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AuthColors.error),
-            child: const Text('Hapus'),
-          ),
+      builder: (ctx) => JsDialog(
+        title: 'Hapus rencana ini?',
+        children: [
+          Text(
+              'Rencana beserta semua langkah roadmapnya terhapus dan tidak bisa '
+              'dikembalikan.',
+              style: Brand.text(14)),
+          const SizedBox(height: 18),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: jsDangerStyle,
+              child: const Text('Hapus')),
+          const SizedBox(height: 10),
+          AuthSecondaryButton(
+              label: 'Batal', onPressed: () => Navigator.pop(ctx, false)),
         ],
       ),
     );
