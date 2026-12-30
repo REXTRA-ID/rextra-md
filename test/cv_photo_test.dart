@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/core/photo/photo_crop.dart';
 import 'package:rextra_app/features/cv/data/cv_repository.dart';
 import 'package:rextra_app/features/cv/presentation/cv_photo_page.dart';
 
@@ -52,7 +53,7 @@ Future<(FakeAdapter, List<Object?>)> _pump(
     overrides: [
       cvRepositoryProvider
           .overrideWithValue(CvRepository(dio: fakeDio(adapter))),
-      cvPickPhotoProvider.overrideWithValue(picker.pick),
+      pickPhotoProvider.overrideWithValue(picker.pick),
     ],
     child: MaterialApp.router(
       routerConfig: router,

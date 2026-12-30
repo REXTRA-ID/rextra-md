@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/brand/brand.dart';
@@ -210,8 +212,10 @@ class HomeProfileCard extends StatelessWidget {
     required this.persona,
     required this.onTap,
     this.membership,
+    this.photo,
   });
   final MembershipStatus? membership;
+  final Uint8List? photo;
   final PersonaType? persona;
   final VoidCallback onTap;
 
@@ -258,10 +262,10 @@ class HomeProfileCard extends StatelessWidget {
                     decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(15)),
-                    child: MembershipAvatar(status: membership),
+                    child: MembershipAvatar(status: membership, photo: photo),
                   )
                 else
-                  MembershipAvatar(status: membership),
+                  MembershipAvatar(status: membership, photo: photo),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

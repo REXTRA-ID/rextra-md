@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../../club/data/club_repository.dart';
 import '../../club/presentation/membership_widgets.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../foto_profil/profile_photo.dart';
 import '../../notifikasi/push_widgets.dart';
 import '../../persona/data/persona_repository.dart';
 import '../../persona/domain/persona_models.dart';
@@ -114,6 +117,7 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
           email: text('email'),
           persona: persona,
           membership: membership,
+          photo: ref.watch(profilePhotoProvider).photo,
         ),
         const SizedBox(height: 16),
         BrandCard(
@@ -217,11 +221,16 @@ String personaLabel(PersonaType t) => switch (t) {
 
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader(
-      {required this.name, this.email, this.persona, this.membership});
+      {required this.name,
+      this.email,
+      this.persona,
+      this.membership,
+      this.photo});
   final String name;
   final String? email;
   final PersonaType? persona;
   final MembershipStatus? membership;
+  final Uint8List? photo;
 
   @override
   Widget build(BuildContext context) {
@@ -249,13 +258,42 @@ class _ProfileHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Cincin putih supaya bingkai paket tetap terlihat di latar
-          // yang warnanya sama.
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(
-                color: Colors.white, shape: BoxShape.circle),
-            child: MembershipAvatar(status: membership, size: 64, circle: true),
+          Semantics(
+            button: true,
+            label: 'Ubah foto profil',
+            excludeSemantics: true,
+            onTap: () => context.push('/profil/foto'),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: const Key('profile-photo-edit'),
+                onTap: () => context.push('/profil/foto'),
+                borderRadius: BorderRadius.circular(18),
+                child: Column(children: [
+                  // Cincin putih supaya bingkai paket tetap terlihat di latar
+                  // yang warnanya sama.
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle),
+                    child: MembershipAvatar(
+                        status: membership,
+                        size: 64,
+                        circle: true,
+                        photo: photo),
+                  ),
+                  const SizedBox(height: 8),
+                  // Selebar avatar: teks besar turun baris, bukan melebar.
+                  SizedBox(
+                    width: 68,
+                    child: Text('Ubah foto',
+                        textAlign: TextAlign.center,
+                        style: Brand.text(12,
+                            color: Colors.white, weight: FontWeight.w600)),
+                  ),
+                ]),
+              ),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(

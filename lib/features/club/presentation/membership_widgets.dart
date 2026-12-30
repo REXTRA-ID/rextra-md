@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../data/club_repository.dart';
@@ -272,8 +274,12 @@ class MembershipAvatar extends StatelessWidget {
     required this.status,
     this.size = 52,
     this.circle = false,
+    this.photo,
   });
   final MembershipStatus? status;
+
+  /// JPEG foto profil; null menampilkan ikon orang.
+  final Uint8List? photo;
   final double size;
   final bool circle;
 
@@ -290,6 +296,8 @@ class MembershipAvatar extends StatelessWidget {
             gradient: g,
             borderRadius: BorderRadius.circular(size * 0.25 - inset));
     final emblem = size * 0.42;
+    final icon = Icon(Icons.person_rounded,
+        color: const Color(0xFF4F74B8), size: size * 0.56);
     return Semantics(
       container: true,
       label: s == null ? null : 'Status membership: ${membershipLabel(s)}',
@@ -319,8 +327,18 @@ class MembershipAvatar extends StatelessWidget {
                       colors: [Color(0xFFE3EEFF), Color(0xFFD3F5F8)],
                     ),
                     ring),
-                child: Icon(Icons.person_rounded,
-                    color: const Color(0xFF4F74B8), size: size * 0.56),
+                child: photo == null
+                    ? icon
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                            circle ? size : size * 0.25 - ring),
+                        child: Image.memory(photo!,
+                            key: const Key('profile-photo'),
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                            excludeFromSemantics: true,
+                            errorBuilder: (_, __, ___) => icon),
+                      ),
               ),
             ),
             if (style != null)

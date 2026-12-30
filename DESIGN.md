@@ -73,6 +73,8 @@ direction:
 - `js_widgets.dart`: `JsPage` (formulir dan detail, tombol simpan tetap di bawah), `JsSection`, `JsDialog` (aksi bertumpuk), `jsDangerStyle` (hapus permanen), `revealFirstError` (gulir ke isian salah pertama).
 - `BrandCard`: kartu; `onTap` memberi efek tekan, `flat` untuk kartu berwarna.
 - `PushPrompt` (`lib/features/notifikasi/`): ajakan menyalakan notifikasi, kartu `ice` datar dengan dua tombol teks, hanya di tempat yang membutuhkannya. Sakelar tetapnya di Profil.
+- `PhotoCrop`, `PhotoCropFrame`, `PhotoErrorBox` (`core/photo/photo_crop.dart`): pilih dan potong foto; dipakai foto CV (3:4) dan foto profil (persegi, dengan panduan lingkaran).
+- `MembershipAvatar`: foto profil berbingkai warna paket; ikon orang bila belum ada foto. Emblem paket menempati sudut kanan bawah, jadi ajakan mengubah foto ditulis di bawahnya, bukan lencana kamera.
 - `BrandIconTile`, `RexiMessage` (kosong/gagal), `Rexi`, `Reveal`, `Pressable`.
 
 ## Status

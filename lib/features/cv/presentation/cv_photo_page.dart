@@ -1,39 +1,19 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
+import '../../../core/photo/photo_crop.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_models.dart';
 
-/// Memilih foto dari galeri ([camera] false) atau kamera. null = batal.
-typedef CvPickPhoto = Future<Uint8List?> Function({required bool camera});
-
-final cvPickPhotoProvider = Provider<CvPickPhoto>((_) => _pickWithImagePicker);
-
-Future<Uint8List?> _pickWithImagePicker({required bool camera}) async {
-  // Diperkecil di perangkat supaya foto kamera tetap di bawah 5 MB; di HP
-  // langkah ini juga meluruskan orientasi foto.
-  final file = await ImagePicker().pickImage(
-    source: camera ? ImageSource.camera : ImageSource.gallery,
-    maxWidth: 2400,
-    maxHeight: 3200,
-    imageQuality: 92,
-    requestFullMetadata: false,
-  );
-  return file?.readAsBytes();
-}
-
 /// Aturan foto (spec 5.2), sama dengan backend.
-const cvPhotoMaxBytes = 5 << 20;
 const cvPhotoWidth = 600;
 const cvPhotoHeight = 800;
 const cvSelfieWarning =
@@ -74,10 +54,7 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
   bool _picking = false, _uploading = false, _deleting = false;
 
   // Tahap potong.
-  Uint8List? _bytes;
-  ui.Image? _image;
-  double _frameW = 0, _scale0 = 1;
-  final _ctrl = TransformationController();
+  PhotoCrop? _photo;
   bool _formal = false, _background = false, _notSelfie = false;
 
   @override
@@ -88,8 +65,7 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
 
   @override
   void dispose() {
-    _ctrl.dispose();
-    _image?.dispose();
+    _photo?.dispose();
     super.dispose();
   }
 
@@ -123,33 +99,24 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
     try {
       final Uint8List? bytes;
       try {
-        bytes = await ref.read(cvPickPhotoProvider)(camera: camera);
+        bytes = await ref.read(pickPhotoProvider)(camera: camera);
       } catch (_) {
-        _fail('Galeri atau kamera belum bisa dibuka. Periksa izin aplikasi.');
+        _fail(photoPickError);
         return;
       }
       if (bytes == null || !mounted) return;
-      final problem = await _inspect(bytes);
-      if (problem != null) {
-        _fail(problem);
-        return;
-      }
-      if (!mounted) return;
-      final screenW = MediaQuery.sizeOf(context).width;
-      final img = _image!;
-      final fw = math.min(screenW - 64, 300.0);
-      final fh = fw * 4 / 3;
-      final s0 = math.max(fw / img.width, fh / img.height);
-      final cw = img.width * s0, ch = img.height * s0;
-      _ctrl.value = Matrix4.identity()
-        ..translateByDouble(-(cw - fw) / 2, -(ch - fh) / 2, 0, 1);
+      final photo = await PhotoCrop.open(bytes,
+          width: cvPhotoWidth,
+          height: cvPhotoHeight,
+          frameWidth: math.min(MediaQuery.sizeOf(context).width - 64, 300));
+      if (!mounted) return photo.dispose();
       setState(() {
-        _bytes = bytes;
-        _frameW = fw;
-        _scale0 = s0;
+        _photo = photo;
         _formal = _background = _notSelfie = false;
         _stage = _Stage.crop;
       });
+    } on PhotoRejected catch (e) {
+      _fail(e.message);
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -157,60 +124,6 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
 
   void _fail(String message) {
     if (mounted) setState(() => _error = message);
-  }
-
-  /// Cek teknis di perangkat: format, ukuran berkas, dan resolusi.
-  Future<String?> _inspect(Uint8List b) async {
-    if (b.length > cvPhotoMaxBytes) return 'Ukuran foto maksimal 5 MB.';
-    final jpeg = b.length > 3 && b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff;
-    final png = b.length > 8 &&
-        b[0] == 0x89 &&
-        b[1] == 0x50 &&
-        b[2] == 0x4e &&
-        b[3] == 0x47;
-    const format = 'Foto harus berformat JPG atau PNG.';
-    if (!jpeg && !png) return format;
-    try {
-      final codec = await ui.instantiateImageCodec(b);
-      final frame = await codec.getNextFrame();
-      codec.dispose();
-      final img = frame.image;
-      if (img.width < cvPhotoWidth || img.height < cvPhotoHeight) {
-        img.dispose();
-        return 'Resolusi foto minimal 600×800 piksel.';
-      }
-      _image?.dispose();
-      _image = img;
-      return null;
-    } catch (_) {
-      return format;
-    }
-  }
-
-  /// Bagian foto asli yang terlihat di bingkai, dalam piksel foto.
-  Rect _cropRect() {
-    final img = _image!;
-    final view = Rect.fromLTWH(0, 0, _frameW, _frameW * 4 / 3);
-    final child =
-        MatrixUtils.transformRect(Matrix4.inverted(_ctrl.value), view);
-    final r = Rect.fromLTRB(child.left / _scale0, child.top / _scale0,
-        child.right / _scale0, child.bottom / _scale0);
-    return r.intersect(
-        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()));
-  }
-
-  Future<Uint8List> _export() async {
-    final rec = ui.PictureRecorder();
-    Canvas(rec).drawImageRect(
-      _image!,
-      _cropRect(),
-      Rect.fromLTWH(0, 0, cvPhotoWidth.toDouble(), cvPhotoHeight.toDouble()),
-      Paint()..filterQuality = FilterQuality.high,
-    );
-    final out = await rec.endRecording().toImage(cvPhotoWidth, cvPhotoHeight);
-    final data = await out.toByteData(format: ui.ImageByteFormat.png);
-    out.dispose();
-    return data!.buffer.asUint8List();
   }
 
   Future<void> _save() async {
@@ -243,7 +156,7 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
       _error = null;
     });
     try {
-      final png = await _export();
+      final png = await _photo!.export();
       await _repo.uploadPhoto(png, checks);
       if (!mounted) return;
       if (context.canPop()) {
@@ -260,11 +173,14 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
     }
   }
 
-  void _backToOverview() => setState(() {
-        _stage = _Stage.overview;
-        _bytes = null;
-        _error = null;
-      });
+  void _backToOverview() {
+    _photo?.dispose();
+    setState(() {
+      _photo = null;
+      _stage = _Stage.overview;
+      _error = null;
+    });
+  }
 
   Future<void> _delete() async {
     final yes = await showDialog<bool>(
@@ -375,26 +291,7 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
 
   Widget _errorBox() => _error == null
       ? const SizedBox.shrink()
-      : Container(
-          key: const Key('cv-photo-error'),
-          margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFDECEC),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFF3B4B4)),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.error_outline, size: 20, color: Color(0xFFB42318)),
-            const SizedBox(width: 8),
-            Expanded(
-                child: Text(_error!,
-                    style: poppins.copyWith(
-                        fontSize: 13,
-                        height: 1.4,
-                        color: const Color(0xFF7A1A12)))),
-          ]),
-        );
+      : PhotoErrorBox(_error!, key: const Key('cv-photo-error'));
 
   Widget _overview() {
     final current = _current;
@@ -484,10 +381,6 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
   }
 
   Widget _crop() {
-    final img = _image!;
-    final fw = _frameW, fh = _frameW * 4 / 3;
-    final cw = img.width * _scale0, ch = img.height * _scale0;
-    final maxScale = math.max(1.0, fw / (_scale0 * cvPhotoWidth));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
@@ -497,33 +390,7 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
                 fontSize: 13, height: 1.5, color: AuthColors.body)),
         const SizedBox(height: 14),
         Center(
-          child: Container(
-            key: const Key('cv-crop'),
-            width: fw,
-            height: fh,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AuthColors.blue, width: 2),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: InteractiveViewer(
-                transformationController: _ctrl,
-                constrained: false,
-                minScale: 1,
-                maxScale: maxScale,
-                boundaryMargin: EdgeInsets.zero,
-                child: SizedBox(
-                  width: cw,
-                  height: ch,
-                  child: Image.memory(_bytes!,
-                      fit: BoxFit.fill,
-                      gaplessPlayback: true,
-                      semanticLabel: 'Foto yang dipilih'),
-                ),
-              ),
-            ),
-          ),
+          child: PhotoCropFrame(_photo!, key: const Key('cv-crop')),
         ),
         const SizedBox(height: 18),
         _Card(children: [

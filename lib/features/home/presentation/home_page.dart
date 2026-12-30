@@ -8,6 +8,7 @@ import '../../../core/brand/brand_widgets.dart';
 import '../../club/data/club_repository.dart';
 import '../../eksplorasi/presentation/eksplorasi_page.dart';
 import '../../kamus_karier/presentation/kamus_tab_view.dart';
+import '../../foto_profil/profile_photo.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
 import '../../portfolio/presentation/portfolio_tab_view.dart';
 import '../../profil_studi/goal_card.dart';
@@ -181,6 +182,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     child: HomeProfileCard(
                       membership:
                           ref.watch(membershipStatusProvider).valueOrNull,
+                      photo: ref.watch(profilePhotoProvider).photo,
                       persona: ref.watch(personaProvider).finalPersona,
                       onTap: () => _goTab(4),
                     ),
