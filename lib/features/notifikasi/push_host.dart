@@ -96,7 +96,7 @@ class _PushHostState extends ConsumerState<PushHost> {
   Future<void> _open(String? raw) async {
     final route = pushRoute(raw);
     if (route == null) return;
-    // Sesi masuk hanya berlaku satu jam, jadi sering sudah habis.
+    // Sesi masuk bisa sudah habis saat notifikasinya diketuk.
     if (!await ref.read(pushSessionProvider)()) {
       _pending = route;
       if (mounted) widget.router.go('/login');

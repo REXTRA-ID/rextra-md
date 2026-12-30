@@ -9,9 +9,9 @@ class AppSecureStorage {
   /// Persona terakhir akun yang sedang masuk (SharedPreferences).
   static const personaKey = 'last_persona';
 
-  /// Sesi dianggap habis kalau sudah lebih dari durasi ini sejak login,
-  /// terlepas dari masa berlaku JWT-nya sendiri di backend.
-  static const sessionDuration = Duration(hours: 1);
+  /// Sesi dianggap habis kalau sudah lebih dari durasi ini sejak login. Harus
+  /// sama dengan `SessionDuration` di backend (masa berlaku tokennya).
+  static const sessionDuration = Duration(days: 7);
 
   static const _secure = FlutterSecureStorage(
     aOptions: AndroidOptions(

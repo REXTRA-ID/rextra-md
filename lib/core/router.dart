@@ -89,9 +89,7 @@ final router = GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: '/splash',
   redirect: (context, state) async {
-    // Sesi otomatis dianggap habis setelah 1 jam sejak login (lihat
-    // AppSecureStorage.sessionDuration), terlepas dari token backend
-    // masih berlaku atau tidak.
+    // Sesi habis 7 hari sejak login (AppSecureStorage.sessionDuration).
     final isLoggedIn = await AppSecureStorage.hasValidSession();
     final path = state.matchedLocation;
 
