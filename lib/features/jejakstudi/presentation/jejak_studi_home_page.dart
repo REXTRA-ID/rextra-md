@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../club/data/club_repository.dart';
 import '../../kenalidiri/kenalidiri_controller.dart';
+import '../../kenalidiri/presentation/kenali_widgets.dart';
 import '../../kenalidiri/presentation/kenalidiri_home_page.dart'
     show MembershipStatusCard;
 import '../data/education_repository.dart';
@@ -16,137 +20,113 @@ import 'widgets/js_widgets.dart';
 
 const _img = 'assets/images/jejak_studi';
 
-/// Halaman Utama Jejak Studi (Figma TF4): status kosong `6632:50993`,
-/// normal `6809:61862`, transisi semester `7243:70732`, semester akhir
-/// `7754:84484`.
+/// Riwayat yang tampil di beranda; selebihnya lewat "Lihat Semua".
+const _historyPreview = 2;
+
+final _linkStyle = TextButton.styleFrom(
+  foregroundColor: Brand.blue,
+  minimumSize: const Size(48, 48),
+  padding: const EdgeInsets.symmetric(horizontal: 8),
+  textStyle: Brand.text(13.5, weight: FontWeight.w600),
+);
+
+/// Halaman utama Jejak Studi: status, riwayat, dan rencana pendidikan.
 class JejakStudiHomePage extends ConsumerWidget {
   const JejakStudiHomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(jejakStudiProvider);
-    final kenali = ref.watch(kenaliDiriProvider);
+    final data = ref.watch(jejakStudiProvider).valueOrNull;
+    final balance = ref.watch(kenaliDiriProvider).balance;
 
-    return Scaffold(
-      appBar: jsAppBar(context, fallback: '/persona/result'),
-      bottomNavigationBar: JsBottomBar(children: [
-        JsButton(
-          label: 'Tambah Data',
-          onPressed: async.hasValue
-              ? () => _showAddSheet(context, async.value!)
-              : null,
-        ),
-        JsButton.outline(
-          label: 'Tambah Riwayat',
-          onPressed: async.hasValue
-              ? () => context.push('/jejak-studi/selesai')
-              : null,
-        ),
-      ]),
-      body: async.when(
-        loading: () => JsLoadState(error: null, onRetry: () {}),
-        error: (e, _) => JsLoadState(
-            error: e, onRetry: () => ref.invalidate(jejakStudiProvider)),
-        data: (data) => ListView(
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            _Header(
-              status: ref.watch(membershipStatusProvider).valueOrNull,
-              tokenOwned: kenali.balance,
-            ),
-            const SizedBox(height: 20),
-            if (data.local.isNotEmpty) _LocalNotice(data.local),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _StatusSection(
-                child: data.ongoing == null
-                    ? _EmptyStatusCard(
-                        onFill: () => context.push('/jejak-studi/ditempuh'))
-                    : _OngoingCard(education: data.ongoing!),
-              ),
-            ),
-            if (data.completed.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              _SectionTitle(
-                'Riwayat Studi',
-                action: 'Lihat Semua',
-                onAction: () => context.push('/jejak-studi/riwayat'),
-              ),
-              const SizedBox(height: 15),
-              SizedBox(
-                height: 71,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: data.completed.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  // Satu riwayat: kartu selebar layar; lebih dari satu:
-                  // carousel seperti Figma.
-                  itemBuilder: (_, i) => SizedBox(
-                    width: data.completed.length == 1
-                        ? MediaQuery.sizeOf(context).width - 40
-                        : 265,
-                    child: HistoryCard(education: data.completed[i]),
-                  ),
+    return JsPage(
+      heading: 'Pendidikan tercatat, karier terarah',
+      fallback: '/persona/result',
+      bottom: data == null
+          ? null
+          : AuthSecondaryButton(
+              label: 'Tambah Data', onPressed: () => _showAdd(context, data)),
+      child: data == null
+          ? const JsLoadState()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MembershipStatusCard(
+                    status: ref.watch(membershipStatusProvider).valueOrNull,
+                    tokenOwned: balance),
+                if (data.local.isNotEmpty) _LocalNotice(data.local),
+                const JsSection('Status Pendidikan'),
+                Reveal(
+                  order: 1,
+                  child: data.ongoing == null
+                      ? const _EmptyStatusCard()
+                      : _OngoingCard(education: data.ongoing!),
                 ),
-              ),
-            ],
-            if (data.planned.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              const _SectionTitle('Rencana Pendidikan'),
-              const SizedBox(height: 15),
-              for (final p in data.planned)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                  child: _PlanCard(
-                    plan: p,
-                    onStart: () => startPlannedStudy(context, data, p),
-                  ),
-                ),
-            ],
-            const SizedBox(height: 24),
-            const _SectionTitle('Beasiswa Studi Lanjut'),
-            const SizedBox(height: 15),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.asset(
-                  '$_img/banner_beasiswa.png',
-                  width: double.infinity,
-                  fit: BoxFit.fitWidth,
-                ),
-              ),
+                if (data.completed.isNotEmpty) ...[
+                  if (data.completed.length > _historyPreview)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18, bottom: 4),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const KdSectionTitle('Riwayat Studi'),
+                          TextButton(
+                            onPressed: () =>
+                                context.push('/jejak-studi/riwayat'),
+                            style: _linkStyle,
+                            child: const Text('Lihat Semua'),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    const JsSection('Riwayat Studi'),
+                  for (final c in data.completed.take(_historyPreview))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: HistoryCard(education: c),
+                    ),
+                ],
+                if (data.planned.isNotEmpty) ...[
+                  JsSection('Rencana Pendidikan',
+                      top: data.completed.isEmpty ? 28 : 16),
+                  for (final p in data.planned)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _PlanCard(
+                        plan: p,
+                        onStart: () => startPlannedStudy(context, data, p),
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 24),
+                const _ScholarshipCard(),
+              ],
             ),
-          ],
-        ),
-      ),
     );
   }
 
-  void _showAddSheet(BuildContext context, EducationData data) {
+  void _showAdd(BuildContext context, EducationData data) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
-      showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Pilih Jenis Data Pendidikan',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 14),
+              const KdSheetTitle('Pilih Jenis Data Pendidikan'),
+              const SizedBox(height: 12),
               _AddOption(
-                image: '$_img/ic_studi_ditempuh.png',
+                art: Image.asset('$_img/ic_studi_ditempuh.png'),
                 title: 'Tambah Pendidikan Ditempuh',
                 subtitle:
                     'Untuk mencatat pendidikan yang saat ini masih berjalan',
@@ -164,9 +144,9 @@ class JejakStudiHomePage extends ConsumerWidget {
                   context.push('/jejak-studi/ditempuh');
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _AddOption(
-                image: '$_img/ic_studi_selesai.png',
+                art: Image.asset('$_img/ic_studi_selesai.png'),
                 title: 'Tambah Pendidikan Diselesaikan',
                 subtitle:
                     'Untuk menambahkan pendidikan yang sudah lulus sebagai bagian dari riwayat pendidikan',
@@ -175,9 +155,9 @@ class JejakStudiHomePage extends ConsumerWidget {
                   context.push('/jejak-studi/selesai');
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _AddOption(
-                icon: Icons.event_note_outlined,
+                art: Image.asset('assets/images/brand/ikon_kompas.webp'),
                 title: 'Tambah Rencana Pendidikan',
                 subtitle:
                     'Untuk mencatat studi yang ingin kamu tempuh berikutnya',
@@ -194,196 +174,48 @@ class JejakStudiHomePage extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  final MembershipStatus? status;
-  final int? tokenOwned;
-  const _Header({required this.status, required this.tokenOwned});
-
-  @override
-  Widget build(BuildContext context) {
-    // Kartu membership naik 13px menimpa bagian bawah banner, seperti
-    // Figma. Tingginya mengikuti isi, jadi teks banner tidak tertutup.
-    return Column(
-      children: [
-        Image.asset(
-          '$_img/banner_jejak_studi.png',
-          width: double.infinity,
-          fit: BoxFit.fitWidth,
-        ),
-        Transform.translate(
-          offset: const Offset(0, -13),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: MembershipStatusCard(status: status, tokenOwned: tokenOwned),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  final String? action;
-  final VoidCallback? onAction;
-  const _SectionTitle(this.title, {this.action, this.onAction});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: JsColors.heading,
-              ),
-            ),
-          ),
-          if (action != null)
-            GestureDetector(
-              onTap: onAction,
-              child: Text(
-                action!,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: JsColors.accent,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Kartu dengan tab "Status Pendidikan" di pojok kiri atas.
-class _StatusSection extends StatelessWidget {
-  final Widget child;
-  const _StatusSection({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Padding(padding: const EdgeInsets.only(top: 13), child: child),
-        Positioned(
-          left: 0,
-          top: 0,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 26),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: JsColors.cardBorder),
-            ),
-            child: const Text(
-              'Status Pendidikan',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: JsColors.heading,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
+/// Satu-satunya kartu bergradasi di halaman ini, saat belum ada status.
 class _EmptyStatusCard extends StatelessWidget {
-  final VoidCallback onFill;
-  const _EmptyStatusCard({required this.onFill});
+  const _EmptyStatusCard();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 183),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: JsColors.divider),
-        gradient: const LinearGradient(
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-          colors: [Color(0xFF23DCE1), Color(0xFF004FFF), Color(0xFF00BFC4)],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: 14,
-            top: 20,
-            child: Image.asset('$_img/mascot_status_kosong.png', height: 143),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(19, 24, 0, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(
-                  width: 218,
-                  child: Text(
-                    'Belum ada status pendidikan aktif',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      height: 1.4,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const SizedBox(
-                  width: 204,
-                  child: Text(
-                    'Isi pendidikan yang sedang kamu jalani',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      height: 1.55,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: 29,
-                  child: ElevatedButton(
-                    onPressed: onFill,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: JsColors.primary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
+  Widget build(BuildContext context) => BrandCard(
+        gradient: Brand.deep,
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Belum ada status pendidikan aktif',
+                      style: Brand.title(18, color: Colors.white)),
+                  const SizedBox(height: 6),
+                  Text('Isi pendidikan yang sedang kamu jalani',
+                      style: Brand.text(13, color: Colors.white)),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => context.push('/jejak-studi/ditempuh'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Brand.blue,
+                      minimumSize: const Size(120, 48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(5),
-                      ),
+                          borderRadius: BorderRadius.circular(16)),
+                      textStyle: Brand.text(14, weight: FontWeight.w600),
                     ),
-                    child: const Text(
-                      'Isi Status',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: const Text('Isi Status'),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+            if (brandRoomy(context)) ...[
+              const SizedBox(width: 12),
+              const Rexi(RexiPose.ide, height: 108),
+            ],
+          ],
+        ),
+      );
 }
 
 class _OngoingCard extends ConsumerWidget {
@@ -425,7 +257,7 @@ class _OngoingCard extends ConsumerWidget {
             school
                 ? 'Perkiraan lulusmu sudah lewat. Kalau kamu sudah lulus, ketuk Selesaikan Status.'
                 : 'Hai Sobat REXTRA! Ini semester terakhirmu. Jika studimu sudah selesai perbarui status untuk menandai kelulusan.',
-            final_: true,
+            urgent: true,
           )
         : e.needsGradeUpdate(now)
             ? const _Notice(
@@ -435,201 +267,176 @@ class _OngoingCard extends ConsumerWidget {
                     'Hai Sobat REXTRA! Sepertinya sudah berganti semester. Perbarui status untuk menyesuaikan semester terkini',
                   )
                 : null;
+    final toGraduation = school || e.isFinalSemester;
 
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => context.push('/jejak-studi/detail/${e.id}'),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(23, 28, 23, 20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: JsColors.cardBorder),
+    return BrandCard(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Hanya baris ini yang membuka detail; di bawahnya ada tombol lain.
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => context.push('/jejak-studi/detail/${e.id}'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                const BrandIconTile(icon: Icons.school_rounded, size: 48),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(e.title, style: Brand.title(16)),
+                      const SizedBox(height: 2),
+                      Text(e.university, style: Brand.text(13)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+              ]),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      e.title.toUpperCase(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        height: 1.4,
-                        fontWeight: FontWeight.w700,
-                        color: JsColors.text,
-                      ),
-                    ),
-                  ),
-                  if (e.gpa != null) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF9F9F9),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: JsColors.cardBorder),
-                      ),
-                      child: Text(
-                        'IPK ${formatGpa(e.gpa!)}',
-                        style: const TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Image.asset('$_img/ic_kampus.png', width: 22, height: 22),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      e.university.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-              if (notice != null) ...[const SizedBox(height: 12), notice],
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: _SemesterBox(
-                      label: school
-                          ? 'Kelas Saat Ini'
-                          : e.isFinalSemester
-                              ? 'Semester Terakhir'
-                              : 'Semester Berjalan',
-                      value: school
-                          ? 'KELAS ${e.grade ?? '-'}'
-                          : 'SEMESTER ${e.currentSemester ?? '-'}',
-                      date: school
-                          ? 'Sejak ${e.startDate.label}'
-                          : e.currentSemesterStart?.label ?? '-',
-                    ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10),
-                    child: Icon(Icons.arrow_forward,
-                        color: JsColors.primary, size: 28),
-                  ),
-                  Expanded(
-                    child: _SemesterBox(
-                      label: 'Target Berikutnya',
-                      value: school || e.isFinalSemester
-                          ? 'Menuju Lulus!'
-                          : 'SEMESTER ${e.nextSemester ?? '-'}',
-                      date: school || e.isFinalSemester
-                          ? e.estimatedGraduation.label
-                          : e.nextSemesterStart?.label ?? '-',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 21),
-              Row(
-                children: [
-                  Expanded(
-                    child: JsButton(
-                      label: school ? 'Perbarui Kelas' : 'Perbarui Status',
-                      height: 40,
-                      fontSize: 14,
-                      onPressed: () => _updateStatus(context, ref),
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: JsButton.outline(
-                      label: 'Selesaikan Status',
-                      height: 40,
-                      fontSize: 14,
-                      onPressed: () =>
-                          context.push('/jejak-studi/selesai?dari=${e.id}'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          if (e.gpa != null) ...[
+            const SizedBox(height: 4),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: KdPill('IPK ${formatGpa(e.gpa!)}')),
+          ],
+          if (notice != null) ...[const SizedBox(height: 12), notice],
+          const SizedBox(height: 14),
+          _NowAndNext(
+            now: _Stage(
+              label: school
+                  ? 'Kelas Saat Ini'
+                  : e.isFinalSemester
+                      ? 'Semester Terakhir'
+                      : 'Semester Berjalan',
+              value: school
+                  ? 'Kelas ${e.grade ?? '-'}'
+                  : 'Semester ${e.currentSemester ?? '-'}',
+              date: school
+                  ? 'Sejak ${e.startDate.label}'
+                  : e.currentSemesterStart?.label ?? '-',
+              current: true,
+            ),
+            next: _Stage(
+              label: 'Target Berikutnya',
+              value: toGraduation
+                  ? 'Menuju Lulus!'
+                  : 'Semester ${e.nextSemester ?? '-'}',
+              date: toGraduation
+                  ? e.estimatedGraduation.label
+                  : e.nextSemesterStart?.label ?? '-',
+            ),
           ),
-        ),
+          const SizedBox(height: 16),
+          AuthPrimaryButton(
+            label: school ? 'Perbarui Kelas' : 'Perbarui Status',
+            onPressed: () => _updateStatus(context, ref),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            style: _linkStyle,
+            onPressed: () => context.push('/jejak-studi/selesai?dari=${e.id}'),
+            child: const Text('Selesaikan Status'),
+          ),
+        ],
       ),
     );
   }
 }
 
+/// Pengingat di kartu status.
 class _Notice extends StatelessWidget {
   final String text;
-  final bool final_;
-  const _Notice(this.text, {this.final_ = false});
+  final bool urgent;
+  const _Notice(this.text, {this.urgent = false});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: urgent ? const Color(0xFFFDE8E8) : const Color(0xFFFFF4D6),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.notifications_active_outlined,
+                size: 20,
+                color: urgent ? AuthColors.error : const Color(0xFF8A5A00)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(text, style: Brand.text(12.5, color: Brand.ink))),
+          ],
+        ),
+      );
+}
+
+/// Posisi sekarang dan tujuan berikutnya; bertumpuk di layar sempit.
+class _NowAndNext extends StatelessWidget {
+  const _NowAndNext({required this.now, required this.next});
+  final Widget now;
+  final Widget next;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: final_ ? const Color(0xFFFAD4D4) : const Color(0xFFFEF3C7),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: final_ ? const Color(0xFFF3A3A3) : const Color(0xFFF5D58A),
-        ),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 11, height: 1.5, color: JsColors.text),
+    if (!brandRoomy(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [now, const SizedBox(height: 8), next],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: now),
+          const SizedBox(
+            width: 28,
+            child:
+                Icon(Icons.arrow_forward_rounded, color: Brand.blue, size: 20),
+          ),
+          Expanded(child: next),
+        ],
       ),
     );
   }
 }
 
-class _SemesterBox extends StatelessWidget {
+class _Stage extends StatelessWidget {
   final String label;
   final String value;
   final String date;
-  const _SemesterBox(
-      {required this.label, required this.value, required this.date});
+  final bool current;
+  const _Stage(
+      {required this.label,
+      required this.value,
+      required this.date,
+      this.current = false});
 
   @override
   Widget build(BuildContext context) {
+    final soft = current ? Colors.white : Brand.body;
     return Container(
-      padding: const EdgeInsets.fromLTRB(15, 10, 10, 10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: JsColors.disabledFill,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFD3D4D4)),
+        color: current ? null : Brand.tint,
+        gradient: current ? Brand.pill : null,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
+          Text(label, style: Brand.text(11.5, color: soft)),
+          const SizedBox(height: 4),
+          Text(value,
               style:
-                  const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 5),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: JsColors.primary,
-              ),
-            ),
-          ),
-          Text(date, style: const TextStyle(fontSize: 10)),
+                  Brand.title(15, color: current ? Colors.white : Brand.blue)),
+          const SizedBox(height: 2),
+          Text(date, style: Brand.text(11.5, color: soft)),
         ],
       ),
     );
@@ -644,76 +451,27 @@ class HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = education;
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => context.push('/jejak-studi/detail/${e.id}'),
-        child: Container(
-          height: 71,
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: JsColors.border),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x12102A5C),
-                  blurRadius: 14,
-                  offset: Offset(0, 4)),
-            ],
+    return BrandCard(
+      onTap: () => context.push('/jejak-studi/detail/${e.id}'),
+      padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+      child: Row(
+        children: [
+          const BrandIconTile(icon: Icons.workspace_premium_outlined),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(e.title,
+                    style: Brand.text(14,
+                        color: Brand.ink, weight: FontWeight.w600)),
+                Text(e.subtitle, style: Brand.text(12.5)),
+                Text(e.yearRange, style: Brand.text(12.5)),
+              ],
+            ),
           ),
-          child: Row(
-            children: [
-              Image.asset('assets/images/kenali_diri/school-sharp.png',
-                  width: 32, height: 32),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      e.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(e.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10)),
-                    const SizedBox(height: 2),
-                    Text(e.yearRange, style: const TextStyle(fontSize: 10)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Align(
-                alignment: Alignment.topCenter,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCCDDFF),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0xFF99BCFF)),
-                  ),
-                  child: const Text(
-                    'SELESAI',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: JsColors.primary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+          const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+        ],
       ),
     );
   }
@@ -725,56 +483,74 @@ class _PlanCard extends StatelessWidget {
   const _PlanCard({required this.plan, required this.onStart});
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: JsColors.border),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => context.push('/jejak-studi/detail/${plan.id}'),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(15, 12, 8, 12),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(plan.title,
-                        style: const TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(
-                        plan.university.isEmpty
-                            ? 'Kampus belum ditentukan'
-                            : plan.university,
-                        style: const TextStyle(fontSize: 12)),
-                    const SizedBox(height: 2),
-                    Text('${plan.startDate.label} - ${plan.endDate.label}',
-                        style: const TextStyle(fontSize: 12)),
-                  ],
-                ),
+  Widget build(BuildContext context) => BrandCard(
+        padding: const EdgeInsets.fromLTRB(14, 6, 10, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => context.push('/jejak-studi/detail/${plan.id}'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(children: [
+                  const BrandIconTile(icon: Icons.flag_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(plan.title,
+                            style: Brand.text(14,
+                                color: Brand.ink, weight: FontWeight.w600)),
+                        Text(
+                            plan.university.isEmpty
+                                ? 'Kampus belum ditentukan'
+                                : plan.university,
+                            style: Brand.text(12.5)),
+                        Text('${plan.startDate.label} - ${plan.endDate.label}',
+                            style: Brand.text(12.5)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+                ]),
               ),
-              TextButton(
+            ),
+            const Divider(height: 1, color: Brand.line),
+            TextButton(
                 onPressed: onStart,
-                style: TextButton.styleFrom(
-                    foregroundColor: JsColors.primary,
-                    minimumSize: const Size(48, 48)),
-                child: const Text('Mulai Studi'),
-              ),
-            ],
-          ),
+                style: _linkStyle,
+                child: const Text('Mulai Studi')),
+          ],
         ),
-      ),
-    );
-  }
+      );
+}
+
+class _ScholarshipCard extends StatelessWidget {
+  const _ScholarshipCard();
+
+  @override
+  Widget build(BuildContext context) => BrandCard(
+        flat: true,
+        color: Brand.ice,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const KdSectionTitle('Beasiswa Studi Lanjut'),
+                  const SizedBox(height: 4),
+                  Text('Akan segera hadir',
+                      style: Brand.text(13, color: Brand.ink)),
+                ],
+              ),
+            ),
+            if (brandRoomy(context)) const Rexi(RexiPose.sapa, height: 72),
+          ],
+        ),
+      );
 }
 
 /// Data versi lama yang belum masuk ke akun. Tidak dibuang diam-diam:
@@ -786,18 +562,22 @@ class _LocalNotice extends ConsumerWidget {
   Future<void> _discard(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Hapus data lama di HP ini?'),
-        content: const Text(
-            'Data yang belum masuk ke akunmu akan hilang. Data yang sudah ada '
-            'di akunmu tidak berubah.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal')),
+      builder: (ctx) => JsDialog(
+        title: 'Hapus data lama di HP ini?',
+        children: [
+          Text(
+              'Data yang belum masuk ke akunmu akan hilang. Data yang sudah ada '
+              'di akunmu tidak berubah.',
+              style: Brand.text(14)),
+          const SizedBox(height: 18),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Hapus data lama')),
+              style: jsDangerStyle,
+              child:
+                  const Text('Hapus data lama', textAlign: TextAlign.center)),
+          const SizedBox(height: 10),
+          AuthSecondaryButton(
+              label: 'Batal', onPressed: () => Navigator.pop(ctx, false)),
         ],
       ),
     );
@@ -805,145 +585,112 @@ class _LocalNotice extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF3C7),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFF5D58A)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Data lama di HP ini belum masuk ke akunmu',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          for (final l in local)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                  l.problem == null ? l.title : '${l.title}: ${l.problem}',
-                  style: const TextStyle(fontSize: 12, height: 1.5)),
-            ),
-          Wrap(
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: BrandCard(
+          flat: true,
+          color: const Color(0xFFFFF4D6),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: JsColors.primary),
-                onPressed: () => ref.invalidate(jejakStudiProvider),
-                child: const Text('Kirim lagi'),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: JsColors.primary),
-                onPressed: () => _discard(context, ref),
-                child: const Text('Hapus data lama'),
+              Text('Data lama di HP ini belum masuk ke akunmu',
+                  style: Brand.text(14,
+                      color: Brand.ink, weight: FontWeight.w600)),
+              for (final l in local)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                      l.problem == null ? l.title : '${l.title}: ${l.problem}',
+                      style: Brand.text(12.5, color: Brand.ink)),
+                ),
+              Wrap(
+                children: [
+                  TextButton(
+                    style: _linkStyle,
+                    onPressed: () => ref.invalidate(jejakStudiProvider),
+                    child: const Text('Kirim lagi'),
+                  ),
+                  TextButton(
+                    style: _linkStyle,
+                    onPressed: () => _discard(context, ref),
+                    child: const Text('Hapus data lama'),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
 class _AddOption extends StatelessWidget {
-  final String? image;
-  final IconData? icon;
+  final Widget art;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   const _AddOption({
-    this.image,
-    this.icon,
+    required this.art,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(15, 10, 20, 15),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: JsColors.cardBorder),
-        ),
+  Widget build(BuildContext context) => BrandCard(
+        flat: true,
+        color: Brand.canvas,
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            if (image != null)
-              Image.asset(image!, width: 71, height: 55, fit: BoxFit.contain)
-            else
-              SizedBox(
-                width: 71,
-                height: 55,
-                child: Icon(icon, size: 40, color: JsColors.primary),
-              ),
-            const SizedBox(width: 15),
+            ExcludeSemantics(
+                child: SizedBox(width: 56, height: 52, child: art)),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 3),
-                  Text(subtitle,
-                      style: const TextStyle(fontSize: 10.5, height: 1.4)),
+                      style: Brand.text(14,
+                          color: Brand.ink, weight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: Brand.text(12.5)),
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
+      );
 }
 
-/// Daftar semua Riwayat Studi ("Lihat Semua"). Belum ada frame Figma,
-/// jadi memakai kartu riwayat yang sama dalam daftar vertikal.
+/// Daftar semua Riwayat Studi ("Lihat Semua").
 class EducationHistoryPage extends ConsumerWidget {
   const EducationHistoryPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    const heading = 'Riwayat Studi';
+    const message = 'Semua pendidikan yang sudah kamu selesaikan.';
     final list = ref.watch(jejakStudiProvider).valueOrNull?.completed;
-    if (list == null) return jsLoadPage(context, ref);
-    return Scaffold(
-      appBar: jsAppBar(context),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const _SectionTitlePlain('Riwayat Studi'),
-          const SizedBox(height: 15),
-          if (list.isEmpty)
-            const Text('Belum ada riwayat studi.')
-          else
-            for (final e in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: HistoryCard(education: e),
-              ),
-        ],
-      ),
+    if (list == null) return jsLoadPage(heading: heading, message: message);
+    return JsPage(
+      heading: heading,
+      message: message,
+      child: list.isEmpty
+          ? const RexiMessage(
+              pose: RexiPose.kosong,
+              title: 'Belum ada riwayat studi',
+              message: 'Tambahkan pendidikan yang sudah kamu selesaikan lewat '
+                  'Tambah Data di Jejak Studi.')
+          : Column(children: [
+              for (final (i, e) in list.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Reveal(order: i, child: HistoryCard(education: e)),
+                ),
+            ]),
     );
   }
-}
-
-class _SectionTitlePlain extends StatelessWidget {
-  final String text;
-  const _SectionTitlePlain(this.text);
-
-  @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: JsColors.heading,
-        ),
-      );
 }

@@ -1,63 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/brand/brand_widgets.dart';
+import '../../../auth/presentation/widgets/auth_kit.dart';
 import '../../data/education_repository.dart';
 import '../providers/jejak_studi_provider.dart';
 import 'js_widgets.dart';
 
 /// Isi halaman selama data dimuat, atau saat gagal dimuat.
-class JsLoadState extends StatelessWidget {
-  /// Null selama masih memuat.
-  final Object? error;
-  final VoidCallback onRetry;
-  const JsLoadState({super.key, required this.error, required this.onRetry});
+class JsLoadState extends ConsumerWidget {
+  const JsLoadState({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final e = error;
-    if (e == null) return const Center(child: CircularProgressIndicator());
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const Text(
-              'Data pendidikan belum bisa dimuat',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: JsColors.heading),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              e is EducationException
-                  ? e.message
-                  : 'Coba lagi beberapa saat lagi.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 14, height: 1.5, color: JsColors.text),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: 180,
-              child: JsButton(label: 'Coba lagi', onPressed: onRetry),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(jejakStudiProvider);
+    final e = async.isLoading ? null : async.error;
+    if (e == null) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 64),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return RexiMessage(
+      pose: RexiPose.galat,
+      title: 'Data pendidikan belum bisa dimuat',
+      message:
+          e is EducationException ? e.message : 'Coba lagi beberapa saat lagi.',
+      action: SizedBox(
+        width: 200,
+        child: AuthPrimaryButton(
+            label: 'Coba lagi',
+            onPressed: () => ref.invalidate(jejakStudiProvider)),
       ),
     );
   }
 }
 
-/// Halaman utuh untuk [JsLoadState].
-Widget jsLoadPage(BuildContext context, WidgetRef ref) {
-  final async = ref.watch(jejakStudiProvider);
-  return Scaffold(
-    appBar: jsAppBar(context),
-    body: JsLoadState(
-      error: async.isLoading ? null : async.error,
-      onRetry: () => ref.invalidate(jejakStudiProvider),
-    ),
-  );
-}
+/// Halaman utuh untuk [JsLoadState], dengan kepala yang sama dengan halaman
+/// jadinya supaya tidak melompat saat data tiba.
+Widget jsLoadPage({
+  required String heading,
+  String? message,
+  RexiPose pose = RexiPose.wisuda,
+}) =>
+    JsPage(
+        heading: heading,
+        message: message,
+        pose: pose,
+        child: const JsLoadState());

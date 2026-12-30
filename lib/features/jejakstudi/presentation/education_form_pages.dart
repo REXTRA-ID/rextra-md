@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../profil_studi/study_profile.dart';
 import '../data/education_repository.dart';
 import '../domain/education_models.dart';
@@ -277,7 +279,7 @@ class _OngoingEducationFormPageState
   Future<void> _save() async {
     final errors = _validate();
     setState(() => _errors = errors);
-    if (errors.isNotEmpty) return;
+    if (errors.isNotEmpty) return revealFirstError(context);
 
     final e = OngoingEducation(
       id: _editing?.id ?? '',
@@ -310,29 +312,32 @@ class _OngoingEducationFormPageState
     }
   }
 
+  String get _heading => _isEdit
+      ? 'Edit Studi Ditempuh'
+      : widget.planId != null
+          ? 'Mulai Studi'
+          : 'Tambah Studi Ditempuh';
+
   @override
   Widget build(BuildContext context) {
+    const message =
+        'Lengkapi data pendidikan untuk mendukung perencanaan karier berbasis semester.';
     final data = ref.watch(jejakStudiProvider).valueOrNull;
-    if (data == null) return jsLoadPage(context, ref);
+    if (data == null) {
+      return jsLoadPage(
+          heading: _heading, message: message, pose: RexiPose.menulis);
+    }
     if (!_initialized) _init(data);
 
-    return Scaffold(
-      appBar: jsAppBar(context),
-      bottomNavigationBar: JsBottomBar(children: [
-        JsButton(label: 'Simpan Data', onPressed: _save, loading: _saving),
-      ]),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+    return JsPage(
+      heading: _heading,
+      message: message,
+      pose: RexiPose.menulis,
+      bottom: AuthPrimaryButton(
+          label: 'Simpan Data', onPressed: _save, loading: _saving),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          JsFormHeader(
-            title: _isEdit
-                ? 'Edit Studi Ditempuh'
-                : _plan != null
-                    ? 'Mulai Studi'
-                    : 'Tambah Studi Ditempuh',
-            description:
-                'Lengkapi data pendidikan untuk mendukung perencanaan karier berbasis semester.',
-          ),
           JsField(
             label: 'Jenjang Pendidikan',
             error: _errors['level'],
@@ -376,6 +381,7 @@ class _OngoingEducationFormPageState
                 hasError: _errors.containsKey('program'),
               ),
             ),
+            const JsSection('Masa studi', top: 14),
             JsField(
               label: 'Tanggal Mulai Perkuliahan',
               error: _errors['start'],
@@ -396,6 +402,7 @@ class _OngoingEducationFormPageState
                 onChanged: (v) => setState(() => _graduation = v),
               ),
             ),
+            const JsSection('Semester', top: 14),
             JsField(
               label: 'Semester Saat Ini',
               error: _errors['semester'],
@@ -470,6 +477,7 @@ class _OngoingEducationFormPageState
           errors: _errors,
           onChanged: () => setState(() {}),
         ),
+        const JsSection('Kelas dan masa studi', top: 14),
         JsField(
           label: 'Kelas Saat Ini',
           error: _errors['grade'],
@@ -670,7 +678,7 @@ class _CompletedEducationFormPageState
   Future<void> _save() async {
     final errors = _validate();
     setState(() => _errors = errors);
-    if (errors.isNotEmpty) return;
+    if (errors.isNotEmpty) return revealFirstError(context);
 
     String? opt(TextEditingController c) =>
         c.text.trim().isEmpty ? null : c.text.trim();
@@ -705,27 +713,29 @@ class _CompletedEducationFormPageState
     }
   }
 
+  String get _heading =>
+      _isEdit ? 'Edit Studi Diselesaikan' : 'Tambah Studi Diselesaikan';
+
   @override
   Widget build(BuildContext context) {
+    const message =
+        'Lengkapi data pendidikan yang sudah lulus sebagai bagian dari riwayat pendidikan.';
     final data = ref.watch(jejakStudiProvider).valueOrNull;
-    if (data == null) return jsLoadPage(context, ref);
+    if (data == null) {
+      return jsLoadPage(
+          heading: _heading, message: message, pose: RexiPose.menulis);
+    }
     if (!_initialized) _init(data);
 
-    return Scaffold(
-      appBar: jsAppBar(context),
-      bottomNavigationBar: JsBottomBar(children: [
-        JsButton(label: 'Simpan Data', onPressed: _save, loading: _saving),
-      ]),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+    return JsPage(
+      heading: _heading,
+      message: message,
+      pose: RexiPose.menulis,
+      bottom: AuthPrimaryButton(
+          label: 'Simpan Data', onPressed: _save, loading: _saving),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          JsFormHeader(
-            title: _isEdit
-                ? 'Edit Pendidikan Yang Telah Diselesaikan'
-                : 'Tambah Studi Diselesaikan',
-            description:
-                'Lengkapi data pendidikan yang sudah lulus sebagai bagian dari riwayat pendidikan.',
-          ),
           JsField(
             label: 'Jenis Studi Diselesaikan',
             child: JsSelectField<CompletedStudyType>(
@@ -799,6 +809,7 @@ class _CompletedEducationFormPageState
             ),
           ],
           if (_isExchange) ...[
+            const JsSection('Program exchange', top: 14),
             JsField(
               label: 'Nama Program Exchange',
               error: _errors['exchangeProgram'],
@@ -828,6 +839,7 @@ class _CompletedEducationFormPageState
               ),
             ),
           ],
+          const JsSection('Waktu dan hasil', top: 14),
           JsField(
             label: _isExchange
                 ? 'Bulan Mulai Program'
@@ -960,7 +972,7 @@ class _PlannedEducationFormPageState
         'end': 'Harus setelah perkiraan mulai',
     };
     setState(() => _errors = errors);
-    if (errors.isNotEmpty) return;
+    if (errors.isNotEmpty) return revealFirstError(context);
     setState(() => _saving = true);
     try {
       await ref.read(jejakStudiProvider.notifier).savePlanned(PlannedEducation(
@@ -981,27 +993,29 @@ class _PlannedEducationFormPageState
     }
   }
 
+  String get _heading =>
+      _isEdit ? 'Edit Rencana Pendidikan' : 'Tambah Rencana Pendidikan';
+
   @override
   Widget build(BuildContext context) {
+    const message =
+        'Rencana ini tidak tampil di CV sampai studinya kamu mulai.';
     final data = ref.watch(jejakStudiProvider).valueOrNull;
-    if (data == null) return jsLoadPage(context, ref);
+    if (data == null) {
+      return jsLoadPage(
+          heading: _heading, message: message, pose: RexiPose.menulis);
+    }
     if (!_initialized) _init(data);
 
-    return Scaffold(
-      appBar: jsAppBar(context),
-      bottomNavigationBar: JsBottomBar(children: [
-        JsButton(label: 'Simpan Data', onPressed: _save, loading: _saving),
-      ]),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+    return JsPage(
+      heading: _heading,
+      message: message,
+      pose: RexiPose.menulis,
+      bottom: AuthPrimaryButton(
+          label: 'Simpan Data', onPressed: _save, loading: _saving),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          JsFormHeader(
-            title: _isEdit
-                ? 'Edit Rencana Pendidikan'
-                : 'Tambah Rencana Pendidikan',
-            description:
-                'Catat studi yang ingin kamu tempuh berikutnya. Rencana ini tidak tampil di CV sampai studinya kamu mulai.',
-          ),
           JsField(
             label: 'Jenjang Tujuan',
             error: _errors['level'],
@@ -1034,6 +1048,7 @@ class _PlannedEducationFormPageState
               onChanged: (v) => setState(() => _end = v),
             ),
           ),
+          const JsSection('Tujuan studi', top: 14),
           JsField(
             label: 'Perguruan Tinggi Tujuan',
             helper: 'Opsional',

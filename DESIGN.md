@@ -16,7 +16,7 @@ direction:
   philosophy: kepala biru merek sebagai panggung Rexi, isi tenang di lembar terang
   grammar:
     - semua halaman: gradasi biru di atas, lembar terang bersudut bulat di bawahnya
-    - halaman perjalanan (persona dan tes Kenali Diri selesai; roadmap menyusul): jalur pita gradasi
+    - halaman perjalanan (persona, tes Kenali Diri, roadmap Rencana Karier): jalur pita gradasi
   type:
     display: Montserrat Alternates 700 (600 tersedia), 16 sampai 28
     body: Poppins 400 sampai 600, 11 sampai 15
@@ -61,17 +61,20 @@ direction:
 
 ## Components
 
-- `BrandAppBar`: app bar semua halaman (`AuthAppBar`, `kdAppBar`, `jsAppBar` meneruskannya). `sheet: false` untuk halaman bergambar latar sendiri.
+- `BrandAppBar`: app bar semua halaman (`AuthAppBar`, `kdAppBar` meneruskannya). `sheet: false` untuk halaman bergambar latar sendiri.
 - `BrandTabPage`: kepala tetap + lembar untuk tab utama. `below` untuk isian di kepala, `onBack` untuk halaman yang bukan tab.
 - `BrandHeroPage`: kepala biru dengan judul dan Rexi yang ikut tergulir, isi di lembar terang (formulir akun, info dan hasil persona). Isi dibangun utuh; jangan taruh `Form` di `ListView`, karena kolom yang tergulir jauh tidak ikut divalidasi.
 - `BrandSky` dan `RexiStagePage` (`auth/presentation/widgets/brand_sky.dart`): gradasi onboarding, untuk momen singkat saja.
-- `RibbonProgress`, `RibbonStop` (`core/brand/brand_ribbon.dart`): pita kemajuan dan jalur misi, hanya di halaman perjalanan.
+- `RibbonProgress`, `RibbonStop` (`core/brand/brand_ribbon.dart`): pita kemajuan dan jalur misi, hanya di halaman perjalanan. `RibbonStop` memakai nomor atau `icon` (roadmap: kalender).
 - `kenali_widgets.dart`: `KdButton`, `KdOption` (pilihan tunggal), `KdPill`, `KdBar`, `KdStep`, `KdNote`, `RiasecTile`, `KdCodeRow`; dipakai juga oleh Kamus Karier.
 - `auth_kit.dart`: isian (sudut 16), tombol utama dan kedua (sudut 18, tinggi minimal 52), layar status dengan Rexi.
+- `core/theme/app_theme.dart`: `rextraTheme()`, tema aplikasi; warna utama sama dengan `blue`, dialog putih sudut 28.
+- `core/widgets/select_fields.dart`: `SelectFieldBox`, `SelectOptionsPanel`, `SelectOptionRow`; semua pilihan memakai kotak dan daftar yang sama.
+- `js_widgets.dart`: `JsPage` (formulir dan detail, tombol simpan tetap di bawah), `JsSection`, `JsDialog` (aksi bertumpuk), `jsDangerStyle` (hapus permanen), `revealFirstError` (gulir ke isian salah pertama).
 - `BrandCard`: kartu; `onTap` memberi efek tekan, `flat` untuk kartu berwarna.
 - `BrandIconTile`, `RexiMessage` (kosong/gagal), `Rexi`, `Reveal`, `Pressable`.
 
 ## Status
 
-- Selesai: fondasi, splash, onboarding, masuk, daftar, lupa password, verifikasi, persona, Beranda, Portofolio, Cari, Kegiatan, Profil, Kenali Diri (beranda, info, tes, hasil, riwayat), Kamus Karier (detail, cek kecocokan).
+- Selesai: fondasi, splash, onboarding, masuk, daftar, lupa password, verifikasi, persona, Beranda, Portofolio, Cari, Kegiatan, Profil, Kenali Diri (beranda, info, tes, hasil, riwayat), Kamus Karier (detail, cek kecocokan), Jejak Studi (beranda, riwayat, formulir, detail, dialog), Rencana Karier (daftar, formulir, roadmap, langkah).
 - Baru mendapat latar, app bar, dan font judul: halaman lain.

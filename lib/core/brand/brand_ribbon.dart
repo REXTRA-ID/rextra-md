@@ -88,14 +88,18 @@ class _WavePainter extends CustomPainter {
 class RibbonStop extends StatelessWidget {
   const RibbonStop({
     super.key,
-    required this.number,
+    this.number,
+    this.icon,
     required this.done,
     required this.child,
     this.previousDone = false,
     this.first = false,
     this.last = false,
   });
-  final int number;
+  final int? number;
+
+  /// Pengganti nomor, untuk perhentian yang punya nama sendiri.
+  final IconData? icon;
   final bool done;
 
   /// Status perhentian di atasnya, untuk ruas yang menuju ke sini.
@@ -154,10 +158,12 @@ class RibbonStop extends StatelessWidget {
               child: done
                   ? const Icon(Icons.check_rounded,
                       size: 18, color: Colors.white)
-                  : Text('$number',
-                      textScaler: TextScaler.noScaling,
-                      style: Brand.text(12,
-                          color: Brand.blue, weight: FontWeight.w600)),
+                  : icon != null
+                      ? Icon(icon, size: 16, color: Brand.blue)
+                      : Text('$number',
+                          textScaler: TextScaler.noScaling,
+                          style: Brand.text(12,
+                              color: Brand.blue, weight: FontWeight.w600)),
             ),
           ),
         ),

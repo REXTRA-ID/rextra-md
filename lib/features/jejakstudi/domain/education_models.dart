@@ -90,14 +90,14 @@ class MonthYear implements Comparable<MonthYear> {
     'Feb',
     'Mar',
     'Apr',
-    'May',
+    'Mei',
     'Jun',
     'Jul',
-    'Aug',
+    'Agu',
     'Sep',
-    'Oct',
+    'Okt',
     'Nov',
-    'Dec',
+    'Des',
   ];
 
   String get label => '${monthNames[month - 1]} $year';

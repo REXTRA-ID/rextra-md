@@ -14,6 +14,8 @@ import 'package:rextra_app/features/persona/data/persona_repository.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 import 'package:rextra_app/features/profil_studi/study_profile.dart';
 
+import 'support/phone_form.dart';
+
 class _MemoryRepo extends EducationRepository {
   EducationData data;
 
@@ -255,9 +257,9 @@ void main() {
         ],
       ));
       await pump(tester, '/jejak-studi');
-      expect(find.text('S1 - SISTEM INFORMASI'), findsOneWidget);
+      expect(find.text('S1 - Sistem Informasi'), findsOneWidget);
       expect(find.text('IPK 3.60'), findsOneWidget);
-      expect(find.text('SEMESTER 7'), findsOneWidget);
+      expect(find.text('Semester 7'), findsOneWidget);
       expect(find.textContaining('Sepertinya sudah berganti semester'),
           findsOneWidget);
       expect(find.text('D3 - Ilmu Komputer'), findsOneWidget);
@@ -285,6 +287,26 @@ void main() {
         expect(find.text(msg), findsOneWidget, reason: msg);
       }
       expect(repo.data.isEmpty, isTrue);
+    });
+
+    testWidgets('isian salah di luar layar digulir sampai terlihat',
+        (tester) async {
+      for (final (path, message) in [
+        ('/jejak-studi/ditempuh', 'Jenjang pendidikan wajib dipilih'),
+        ('/jejak-studi/selesai', 'Jenjang pendidikan wajib dipilih'),
+        ('/jejak-studi/rencana', 'Jenjang tujuan wajib dipilih'),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await pump(tester, path);
+        tester.view.physicalSize = const Size(393 * 3, 640 * 3);
+        await tester.pumpAndSettle();
+        await tester.drag(
+            find.byType(SingleChildScrollView), const Offset(0, -3000));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Simpan Data'));
+        await tester.pumpAndSettle();
+        expectOnScreen(tester, message, height: 640);
+      }
     });
 
     testWidgets('edit ditempuh -> simpan & tandai misi education_saved',
@@ -379,7 +401,7 @@ void main() {
       await month('Pilih bulan dan tahun estimasi lulus');
       await tester.tap(find.byIcon(Icons.chevron_right));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('May'));
+      await tester.tap(find.text('Mei'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Simpan Data'));
       await tester.pumpAndSettle();
@@ -403,12 +425,13 @@ void main() {
               grade: 10)));
       await pump(tester, '/jejak-studi');
       expect(find.text('SMK - RPL'), findsOneWidget);
-      expect(find.text('KELAS 10'), findsOneWidget);
+      expect(find.text('Kelas 10'), findsOneWidget);
       expect(find.textContaining('IPK'), findsNothing);
       expect(find.textContaining('naik kelas'), findsOneWidget);
       await tester.tap(find.text('Perbarui Kelas'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Kelas 10'));
+      await tester.tap(find.descendant(
+          of: find.byType(Dialog), matching: find.text('Kelas 10')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Kelas 13'));
       await tester.pumpAndSettle();
@@ -455,7 +478,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.chevron_right));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Aug'));
+      await tester.tap(find.text('Agu'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Simpan Data'));
       await tester.pumpAndSettle();

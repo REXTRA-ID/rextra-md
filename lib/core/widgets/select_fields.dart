@@ -5,14 +5,19 @@ import '../brand/brand.dart';
 
 /// Kotak kolom yang bisa diketuk untuk membuka daftar pilihan tepat di
 /// bawahnya (gaya desain REXTRA NEW 2025).
-class _SelectBox extends StatelessWidget {
-  const _SelectBox({
-    required this.fieldKey,
+class SelectFieldBox extends StatelessWidget {
+  const SelectFieldBox({
+    super.key,
+    this.fieldKey,
     required this.open,
     required this.hasError,
     required this.onTap,
     required this.child,
+    this.icon,
   });
+
+  /// Pengganti panah buka/tutup, misalnya kalender.
+  final IconData? icon;
 
   final Key? fieldKey;
   final bool open;
@@ -38,16 +43,18 @@ class _SelectBox extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(Brand.fieldRadius),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 50),
+          constraints: const BoxConstraints(minHeight: 53),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+            padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
             child: Row(
               children: [
                 Expanded(child: child),
                 Icon(
-                  open
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
+                  icon ??
+                      (open
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded),
+                  size: icon == null ? 24 : 20,
                   color: AuthColors.ink,
                 ),
               ],
@@ -59,8 +66,8 @@ class _SelectBox extends StatelessWidget {
   }
 }
 
-class _OptionsPanel extends StatelessWidget {
-  const _OptionsPanel({required this.children});
+class SelectOptionsPanel extends StatelessWidget {
+  const SelectOptionsPanel({super.key, required this.children});
   final List<Widget> children;
 
   @override
@@ -91,10 +98,17 @@ Widget _errorText(String? error) => error == null
                 fontFamily: 'Poppins', fontSize: 12, color: AuthColors.error)),
       );
 
-const _valueStyle =
-    TextStyle(fontFamily: 'Poppins', fontSize: 14, color: AuthColors.ink);
-const _hintStyle =
-    TextStyle(fontFamily: 'Poppins', fontSize: 14, color: AuthColors.hint);
+/// Teks nilai dan contoh di dalam isian pilihan.
+const selectValueStyle = TextStyle(
+    fontFamily: 'Poppins',
+    fontSize: 14,
+    letterSpacing: 0,
+    color: AuthColors.ink);
+const selectHintStyle = TextStyle(
+    fontFamily: 'Poppins',
+    fontSize: 14,
+    letterSpacing: 0,
+    color: AuthColors.hint);
 
 /// Pilih satu, daftar terbuka di bawah kolom dengan tanda centang.
 class InlineSelectField<T> extends FormField<T> {
@@ -155,20 +169,20 @@ class _InlineSelectState<T> extends State<_InlineSelect<T>> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SelectBox(
+        SelectFieldBox(
           fieldKey: widget.fieldKey,
           open: open,
           hasError: widget.state.hasError,
           onTap: widget.enabled ? () => setState(() => open = !open) : null,
           child: Text(
             value == null ? widget.hint : widget.labelOf(value),
-            style: value == null ? _hintStyle : _valueStyle,
+            style: value == null ? selectHintStyle : selectValueStyle,
           ),
         ),
         if (open)
-          _OptionsPanel(children: [
+          SelectOptionsPanel(children: [
             for (final o in widget.options)
-              _OptionRow(
+              SelectOptionRow(
                 label: widget.labelOf(o),
                 selected: o == value,
                 trailingCheck: true,
@@ -185,8 +199,9 @@ class _InlineSelectState<T> extends State<_InlineSelect<T>> {
   }
 }
 
-class _OptionRow extends StatelessWidget {
-  const _OptionRow({
+class SelectOptionRow extends StatelessWidget {
+  const SelectOptionRow({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -201,9 +216,7 @@ class _OptionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected && trailingCheck
-          ? const Color(0xFFF3F5F8)
-          : Colors.transparent,
+      color: selected && trailingCheck ? Brand.tint : Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -225,7 +238,7 @@ class _OptionRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                 ],
-                Expanded(child: Text(label, style: _valueStyle)),
+                Expanded(child: Text(label, style: selectValueStyle)),
                 if (trailingCheck && selected)
                   const Icon(Icons.check_rounded,
                       size: 20, color: AuthColors.ink),
@@ -331,7 +344,7 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
     final rows = [
       for (final o in all)
         if (!long || o.toLowerCase().contains(q))
-          _OptionRow(
+          SelectOptionRow(
             label: o,
             selected: _value.contains(o),
             onTap: () => _toggle(o),
@@ -340,7 +353,7 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SelectBox(
+        SelectFieldBox(
           fieldKey: widget.fieldKey,
           open: open,
           hasError: widget.state.hasError,
@@ -351,7 +364,7 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
                   })
               : null,
           child: _value.isEmpty
-              ? Text(widget.hint, style: _hintStyle)
+              ? Text(widget.hint, style: selectHintStyle)
               : Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -363,10 +376,10 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
                             fontFamily: 'Poppins',
                             fontSize: 12.5,
                             color: AuthColors.ink),
-                        backgroundColor: const Color(0xFFF3F5F8),
-                        side: const BorderSide(color: Color(0xFFD5DAE1)),
+                        backgroundColor: Brand.tint,
+                        side: BorderSide.none,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6)),
+                            borderRadius: BorderRadius.circular(10)),
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         deleteIcon: const Icon(Icons.close_rounded, size: 14),
@@ -379,13 +392,13 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
                 ),
         ),
         if (open)
-          _OptionsPanel(
+          SelectOptionsPanel(
               children: long
                   ? [
                       TextField(
                         onChanged: (v) => setState(() => query = v),
                         textInputAction: TextInputAction.search,
-                        style: _valueStyle,
+                        style: selectValueStyle,
                         decoration: authInputDecoration('Cari pilihan',
                             suffixIcon: const Icon(Icons.search_rounded,
                                 color: AuthColors.ink)),
@@ -395,7 +408,7 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
                         const Padding(
                           padding: EdgeInsets.all(12),
                           child: Text('Tidak ada pilihan yang cocok',
-                              style: _valueStyle),
+                              style: selectValueStyle),
                         )
                       else
                         ConstrainedBox(

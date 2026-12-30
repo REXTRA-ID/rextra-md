@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../kenalidiri/presentation/kenali_widgets.dart';
 import '../../profil_studi/study_profile.dart' show noSmaMajor;
-import '../domain/education_models.dart';
 import '../data/education_repository.dart';
+import '../domain/education_models.dart';
 import 'providers/jejak_studi_provider.dart';
 import 'widgets/js_load.dart';
 import 'widgets/js_widgets.dart';
 
-/// Detail Pendidikan (Figma 7582:73306 ditempuh, 7582:72914 selesai)
-/// + modal hapus (7582:77837).
+/// Kelompok isian di halaman detail: judul, lalu pasangan label dan nilai.
+typedef _Group = (String, List<(String, String)>);
+
+/// Detail satu pendidikan, beserta ubah dan hapus.
 class EducationDetailPage extends ConsumerWidget {
   final String id;
   const EducationDetailPage({super.key, required this.id});
@@ -18,157 +24,231 @@ class EducationDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(jejakStudiProvider).valueOrNull;
-    if (data == null) return jsLoadPage(context, ref);
+    if (data == null) return jsLoadPage(heading: 'Detail Pendidikan');
 
     final ongoing = data.ongoing?.id == id ? data.ongoing : null;
     final completed = data.completed.where((c) => c.id == id).firstOrNull;
     final planned = data.planned.where((p) => p.id == id).firstOrNull;
     if (ongoing == null && completed == null && planned == null) {
-      return Scaffold(
-        appBar: jsAppBar(context),
-        body: const Center(child: Text('Data pendidikan tidak ditemukan.')),
+      return JsPage(
+        heading: 'Detail Pendidikan',
+        child: RexiMessage(
+          pose: RexiPose.kosong,
+          title: 'Data pendidikan tidak ditemukan.',
+          message: 'Mungkin datanya sudah dihapus.',
+          action: SizedBox(
+            width: 220,
+            child: AuthPrimaryButton(
+                label: 'Buka Jejak Studi',
+                onPressed: () => context.go('/jejak-studi')),
+          ),
+        ),
       );
     }
 
-    final (rows, editRoute, description, badge) = switch ((ongoing, planned)) {
+    final (title, groups, editRoute, message, badge) =
+        switch ((ongoing, planned)) {
       (final o?, _) => (
-          _ongoingRows(o),
+          o.title,
+          _ongoingGroups(o),
           'ditempuh',
-          o.level.isSchool
-              ? 'Data sekolah yang sedang kamu jalani.'
-              : 'Detail pendidikan untuk mendukung perencanaan karier berbasis semester.',
-          const _StatusBadge('Ditempuh', JsColors.accent),
+          'Pendidikan yang sedang kamu jalani.',
+          const KdPill('Ditempuh'),
         ),
       (_, final p?) => (
-          _plannedRows(p),
+          p.title,
+          _plannedGroups(p),
           'rencana',
           'Studi yang ingin kamu tempuh. Rencana ini tidak tampil di CV.',
-          const _StatusBadge('Rencana', Color(0xFF92400E)),
+          const KdPill('Rencana', fg: Color(0xFF7A4B00), bg: Color(0xFFFFF0C7)),
         ),
       _ => (
-          _completedRows(completed!),
+          completed!.title,
+          _completedGroups(completed),
           'selesai',
-          'Detail pendidikan yang sudah lulus sebagai bagian dari riwayat pendidikan.',
-          const _StatusBadge('Selesai', Color(0xFF15803D)),
+          'Bagian dari riwayat pendidikanmu.',
+          const KdPill('Selesai', fg: Color(0xFF0B6B43), bg: Color(0xFFDDF6E9)),
         ),
     };
+    void edit() => context.push('/jejak-studi/$editRoute?id=$id');
 
-    return Scaffold(
-      appBar: jsAppBar(context),
-      bottomNavigationBar: JsBottomBar(children: [
-        JsButton(
-          label: 'Edit Data',
-          onPressed: () => context.push('/jejak-studi/$editRoute?id=$id'),
-        ),
-        JsButton.outline(
-          label: 'Hapus Data',
-          onPressed: () => _confirmDelete(context, ref),
-        ),
-      ]),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-        children: [
-          JsFormHeader(
-            title: 'Detail Pendidikan',
-            description: description,
-            badge: badge,
-          ),
-          for (final r in rows)
-            JsField(label: r.$1, child: _ReadOnlyBox(text: r.$2, icon: r.$3)),
-          if (planned != null)
-            JsButton(
+    return JsPage(
+      heading: title,
+      message: message,
+      bottom: planned == null
+          ? AuthPrimaryButton(label: 'Edit Data', onPressed: edit)
+          : AuthPrimaryButton(
               label: 'Mulai Studi',
-              onPressed: () => startPlannedStudy(context, data, planned),
+              onPressed: () => startPlannedStudy(context, data, planned)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(alignment: Alignment.centerLeft, child: badge),
+          for (final (i, (name, rows)) in groups.indexed) ...[
+            JsSection(name, top: i == 0 ? 16 : 22),
+            Reveal(order: i + 1, child: _RowsCard(rows)),
+          ],
+          const SizedBox(height: 20),
+          if (planned != null) ...[
+            AuthSecondaryButton(label: 'Edit Data', onPressed: edit),
+            const SizedBox(height: 4),
+          ],
+          TextButton.icon(
+            onPressed: () => _confirmDelete(context, ref),
+            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+            label: const Text('Hapus Data'),
+            style: TextButton.styleFrom(
+              foregroundColor: AuthColors.error,
+              minimumSize: const Size(48, 48),
+              textStyle: Brand.text(14.5, weight: FontWeight.w600),
             ),
+          ),
         ],
       ),
     );
   }
 
-  List<(String, String, IconData?)> _ongoingRows(OngoingEducation e) {
-    const cal = Icons.calendar_today_outlined;
-    if (e.level.isSchool) {
-      return [
-        ..._schoolRows(e.level, e.university, e.program),
-        ('Kelas Saat Ini', 'Kelas ${e.grade ?? '-'}', null),
-        ('Mulai Sekolah', e.startDate.label, cal),
-        ('Estimasi Kelulusan', e.estimatedGraduation.label, cal),
-      ];
-    }
-    return [
-      ('Jenjang Pendidikan', e.level.label, Icons.keyboard_arrow_down),
-      ('Nama Perguruan Tinggi', e.university, null),
-      ('Nama Fakultas', e.faculty, null),
-      ('Program Studi', e.program, null),
-      ('Tanggal Mulai Perkuliahan', e.startDate.label, cal),
-      ('Estimasi Kelulusan', e.estimatedGraduation.label, cal),
-      ('Semester Saat Ini', 'Semester ${e.currentSemester}', null),
-      ('Semester Saat Ini Dimulai', e.currentSemesterStart?.label ?? '-', cal),
-      ('Semester Berikutnya', '${e.nextSemester}', null),
-      (
-        'Perkiraan Semester Berikutnya Dimulai',
-        e.nextSemesterStart?.label ?? '-',
-        cal
-      ),
-      ('IPK Saat Ini', e.gpa == null ? 'Belum ada' : formatGpa(e.gpa!), null),
-    ];
-  }
+  List<_Group> _ongoingGroups(OngoingEducation e) => e.level.isSchool
+      ? [
+          _school(e.level, e.university, e.program),
+          (
+            'Masa sekolah',
+            [
+              ('Kelas Saat Ini', 'Kelas ${e.grade ?? '-'}'),
+              ('Mulai Sekolah', e.startDate.label),
+              ('Estimasi Kelulusan', e.estimatedGraduation.label),
+            ]
+          ),
+        ]
+      : [
+          (
+            'Tempat studi',
+            [
+              ('Jenjang Pendidikan', e.level.label),
+              ('Nama Perguruan Tinggi', e.university),
+              ('Nama Fakultas', e.faculty),
+              ('Program Studi', e.program),
+            ]
+          ),
+          (
+            'Masa studi',
+            [
+              ('Tanggal Mulai Perkuliahan', e.startDate.label),
+              ('Estimasi Kelulusan', e.estimatedGraduation.label),
+              ('IPK Saat Ini', e.gpa == null ? 'Belum ada' : formatGpa(e.gpa!)),
+            ]
+          ),
+          (
+            'Semester',
+            [
+              ('Semester Saat Ini', 'Semester ${e.currentSemester ?? '-'}'),
+              (
+                'Semester Saat Ini Dimulai',
+                e.currentSemesterStart?.label ?? '-'
+              ),
+              ('Semester Berikutnya', 'Semester ${e.nextSemester ?? '-'}'),
+              (
+                'Perkiraan Semester Berikutnya Dimulai',
+                e.nextSemesterStart?.label ?? '-'
+              ),
+            ]
+          ),
+        ];
 
-  List<(String, String, IconData?)> _schoolRows(
-          EducationLevel level, String school, String major) =>
-      [
-        ('Jenjang Pendidikan', level.label, Icons.keyboard_arrow_down),
-        ('Nama Sekolah', school, null),
-        ('Jurusan', major.isEmpty ? noSmaMajor : major, null),
-      ];
+  _Group _school(EducationLevel level, String school, String major) => (
+        'Sekolah',
+        [
+          ('Jenjang Pendidikan', level.label),
+          ('Nama Sekolah', school),
+          ('Jurusan', major.isEmpty ? noSmaMajor : major),
+        ]
+      );
 
-  List<(String, String, IconData?)> _plannedRows(PlannedEducation e) {
-    const cal = Icons.calendar_today_outlined;
+  List<_Group> _plannedGroups(PlannedEducation e) {
     String or(String v) => v.isEmpty ? 'Belum ditentukan' : v;
     return [
-      ('Jenjang Tujuan', e.level.label, Icons.keyboard_arrow_down),
-      ('Perkiraan Mulai', e.startDate.label, cal),
-      ('Perkiraan Selesai', e.endDate.label, cal),
-      ('Perguruan Tinggi Tujuan', or(e.university), null),
-      ('Program Studi Tujuan', or(e.program), null),
+      (
+        'Tujuan studi',
+        [
+          ('Jenjang Tujuan', e.level.label),
+          ('Perguruan Tinggi Tujuan', or(e.university)),
+          ('Program Studi Tujuan', or(e.program)),
+        ]
+      ),
+      (
+        'Perkiraan waktu',
+        [
+          ('Perkiraan Mulai', e.startDate.label),
+          ('Perkiraan Selesai', e.endDate.label),
+        ]
+      ),
     ];
   }
 
-  List<(String, String, IconData?)> _completedRows(CompletedEducation e) {
-    const cal = Icons.calendar_today_outlined;
+  List<_Group> _completedGroups(CompletedEducation e) {
     if (e.level.isSchool) {
       return [
-        ..._schoolRows(e.level, e.university, e.program),
-        ('Bulan Mulai Sekolah', e.startDate.label, cal),
-        ('Bulan Kelulusan', e.endDate.label, cal),
-        ('Nilai Akhir', e.finalScore ?? '-', null),
+        _school(e.level, e.university, e.program),
+        (
+          'Waktu dan hasil',
+          [
+            ('Bulan Mulai Sekolah', e.startDate.label),
+            ('Bulan Kelulusan', e.endDate.label),
+            ('Nilai Akhir', e.finalScore ?? '-'),
+          ]
+        ),
       ];
     }
     if (e.isExchange) {
       return [
-        ('Jenis Studi', e.type.label, Icons.keyboard_arrow_down),
-        ('Jenjang Pendidikan Asal', e.level.label, Icons.keyboard_arrow_down),
-        ('Nama Perguruan Tinggi Asal', e.university, null),
-        ('Program Studi Asal', e.program, null),
-        ('Nama Program Exchange', e.exchangeProgram ?? '-', null),
-        ('Perguruan Tinggi Tujuan', e.hostUniversity ?? '-', null),
-        ('Negara Tujuan', e.hostCountry ?? '-', null),
-        ('Bulan Mulai Program', e.startDate.label, cal),
-        ('Bulan Selesai Program', e.endDate.label, cal),
-        ('Nilai Akhir Program', e.finalScore ?? '-', null),
+        (
+          'Program exchange',
+          [
+            ('Jenis Studi', e.type.label),
+            ('Nama Program Exchange', e.exchangeProgram ?? '-'),
+            ('Perguruan Tinggi Tujuan', e.hostUniversity ?? '-'),
+            ('Negara Tujuan', e.hostCountry ?? '-'),
+          ]
+        ),
+        (
+          'Studi asal',
+          [
+            ('Jenjang Pendidikan Asal', e.level.label),
+            ('Nama Perguruan Tinggi Asal', e.university),
+            ('Program Studi Asal', e.program),
+          ]
+        ),
+        (
+          'Waktu dan hasil',
+          [
+            ('Bulan Mulai Program', e.startDate.label),
+            ('Bulan Selesai Program', e.endDate.label),
+            ('Nilai Akhir Program', e.finalScore ?? '-'),
+          ]
+        ),
       ];
     }
     return [
-      if (e.type != CompletedStudyType.reguler)
-        ('Jenis Studi', e.type.label, Icons.keyboard_arrow_down),
-      ('Jenjang Pendidikan', e.level.label, Icons.keyboard_arrow_down),
-      ('Nama Perguruan Tinggi', e.university, null),
-      ('Nama Fakultas', e.faculty ?? '-', null),
-      ('Program Studi', e.program, null),
-      ('Bulan Mulai Perkuliahan', e.startDate.label, cal),
-      ('Bulan Kelulusan Perkuliahan', e.endDate.label, cal),
-      ('Total Semester Ditempuh', '${e.totalSemesters ?? '-'}', null),
-      ('IPK Final', e.finalGpa == null ? '-' : formatGpa(e.finalGpa!), null),
+      (
+        'Tempat studi',
+        [
+          if (e.type != CompletedStudyType.reguler)
+            ('Jenis Studi', e.type.label),
+          ('Jenjang Pendidikan', e.level.label),
+          ('Nama Perguruan Tinggi', e.university),
+          ('Nama Fakultas', e.faculty ?? '-'),
+          ('Program Studi', e.program),
+        ]
+      ),
+      (
+        'Waktu dan hasil',
+        [
+          ('Bulan Mulai Perkuliahan', e.startDate.label),
+          ('Bulan Kelulusan Perkuliahan', e.endDate.label),
+          ('Total Semester Ditempuh', '${e.totalSemesters ?? '-'}'),
+          ('IPK Final', e.finalGpa == null ? '-' : formatGpa(e.finalGpa!)),
+        ]
+      ),
     ];
   }
 
@@ -206,65 +286,41 @@ void startPlannedStudy(
   context.push('/jejak-studi/ditempuh?rencana=${plan.id}');
 }
 
-class _StatusBadge extends StatelessWidget {
-  final String label;
-  final Color color;
-  const _StatusBadge(this.label, this.color);
+class _RowsCard extends StatelessWidget {
+  const _RowsCard(this.rows);
+  final List<(String, String)> rows;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
+  Widget build(BuildContext context) => BrandCard(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, (label, value)) in rows.indexed) ...[
+              if (i > 0) const Divider(height: 1, color: Brand.line),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: Brand.text(12.5)),
+                      const SizedBox(height: 2),
+                      Text(value,
+                          style: Brand.text(14.5,
+                              color: Brand.ink, weight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
-      ),
-    );
-  }
+      );
 }
 
-class _ReadOnlyBox extends StatelessWidget {
-  final String text;
-  final IconData? icon;
-  const _ReadOnlyBox({required this.text, this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: JsColors.disabledFill,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: JsColors.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, color: JsColors.text),
-            ),
-          ),
-          if (icon != null) Icon(icon, size: 22, color: JsColors.disabledText),
-        ],
-      ),
-    );
-  }
-}
-
-/// Modal "Hapus Data Pendidikan": tombol hapus aktif setelah checkbox
-/// konfirmasi dicentang. Pop `true` kalau user setuju menghapus.
+/// Tombol hapus aktif setelah konfirmasi dicentang. Pop `true` kalau
+/// pengguna setuju menghapus.
 class DeleteEducationDialog extends StatefulWidget {
   const DeleteEducationDialog({super.key});
 
@@ -276,94 +332,36 @@ class _DeleteEducationDialogState extends State<DeleteEducationDialog> {
   bool _agree = false;
 
   @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Hapus Data Pendidikan',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: JsColors.heading,
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text(
+  Widget build(BuildContext context) => JsDialog(
+        title: 'Hapus Data Pendidikan',
+        children: [
+          Text(
               'Data pendidikan ini akan dihapus secara permanen dan tidak dapat dikembalikan',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, height: 1.5, color: JsColors.text),
-            ),
-            const SizedBox(height: 12),
-            InkWell(
-              onTap: () => setState(() => _agree = !_agree),
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFAD4D4),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: JsColors.error),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: Checkbox(
-                        value: _agree,
-                        activeColor: JsColors.error,
-                        side:
-                            const BorderSide(color: JsColors.error, width: 1.5),
-                        onChanged: (v) => setState(() => _agree = v ?? false),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Saya mengerti bahwa data ini akan dihapus permanen',
-                        style: TextStyle(fontSize: 12, color: JsColors.text),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: JsButton(
-                    label: 'Hapus Data',
-                    height: 40,
-                    fontSize: 14,
-                    onPressed:
-                        _agree ? () => Navigator.of(context).pop(true) : null,
-                  ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: JsButton.outline(
-                    label: 'Batal',
-                    height: 40,
-                    fontSize: 14,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+              style: Brand.text(14)),
+          const SizedBox(height: 14),
+          CheckboxListTile(
+            value: _agree,
+            onChanged: (v) => setState(() => _agree = v ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            horizontalTitleGap: 4,
+            activeColor: AuthColors.error,
+            tileColor: const Color(0xFFFDE8E8),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Brand.fieldRadius)),
+            title: Text('Saya mengerti bahwa data ini akan dihapus permanen',
+                style: Brand.text(13, color: Brand.ink)),
+          ),
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: _agree ? () => Navigator.of(context).pop(true) : null,
+            style: jsDangerStyle,
+            child: const Text('Hapus Data'),
+          ),
+          const SizedBox(height: 10),
+          AuthSecondaryButton(
+              label: 'Batal',
+              onPressed: () => Navigator.of(context).pop(false)),
+        ],
+      );
 }

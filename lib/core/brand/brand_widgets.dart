@@ -38,6 +38,7 @@ enum RexiPose {
   daftar(1.036),
   potensi(0.944),
   bintang(1.366),
+  terhapus(1.027),
   tipeR(0.981),
   tipeI(1.060),
   tipeA(0.981),

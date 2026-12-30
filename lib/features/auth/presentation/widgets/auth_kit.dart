@@ -56,7 +56,10 @@ InputDecoration authInputDecoration(String hint, {Widget? suffixIcon}) {
   return InputDecoration(
     hintText: hint,
     hintStyle: const TextStyle(
-        fontFamily: 'Poppins', fontSize: 14, color: AuthColors.hint),
+        fontFamily: 'Poppins',
+        fontSize: 14,
+        letterSpacing: 0,
+        color: AuthColors.hint),
     filled: true,
     fillColor: Colors.white,
     isDense: true,
@@ -67,6 +70,7 @@ InputDecoration authInputDecoration(String hint, {Widget? suffixIcon}) {
     focusedBorder: border(AuthColors.blue, 1.5),
     errorBorder: border(AuthColors.error),
     focusedErrorBorder: border(AuthColors.error, 1.5),
+    errorMaxLines: 3,
     errorStyle: const TextStyle(
         fontFamily: 'Poppins', fontSize: 12, color: AuthColors.error),
   );
@@ -113,6 +117,7 @@ class AuthPrimaryButton extends StatelessWidget {
           disabledBackgroundColor: const Color(0xFF9DBBFF),
           disabledForegroundColor: Colors.white,
           elevation: 0,
+          minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Brand.buttonRadius)),
           textStyle: const TextStyle(

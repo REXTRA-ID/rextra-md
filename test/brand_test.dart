@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rextra_app/core/brand/brand.dart';
 import 'package:rextra_app/core/brand/brand_widgets.dart';
 import 'package:rextra_app/features/auth/presentation/widgets/auth_kit.dart';
-import 'package:rextra_app/features/jejakstudi/presentation/widgets/js_widgets.dart';
 import 'package:rextra_app/features/kenalidiri/presentation/kenali_widgets.dart';
 
 double _lum(Color c) => c.computeLuminance();
@@ -63,7 +62,6 @@ void main() {
     for (final bar in <PreferredSizeWidget Function(BuildContext)>[
       (_) => AuthAppBar(title: 'Judul', onBack: () {}),
       (c) => kdAppBar(c, 'Judul'),
-      (c) => jsAppBar(c, title: 'Judul'),
     ]) {
       await tester.pumpWidget(
           MaterialApp(home: Builder(builder: (c) => Scaffold(appBar: bar(c)))));

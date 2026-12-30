@@ -7,10 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:rextra_app/core/theme/app_colors.dart';
-import 'package:rextra_app/core/theme/app_typography.dart';
+import 'package:rextra_app/core/theme/app_theme.dart';
 
-import 'core/brand/brand.dart';
 import 'core/router.dart';
 import 'features/persona/presentation/persona_missions.dart';
 import 'core/storage/secure_storage.dart';
@@ -88,51 +86,7 @@ class RextraApp extends ConsumerWidget {
                 navigatorKey: rootNavigatorKey, child: child!),
           ),
           scrollBehavior: const _NoGlowScrollBehavior(),
-          theme: ThemeData(
-            useMaterial3: true,
-            fontFamily: 'Poppins',
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF2E6BFF),
-              primary: const Color(0xFF2E6BFF),
-              secondary: const Color(0xFF102542),
-              surface: Colors.white,
-            ),
-            scaffoldBackgroundColor: Brand.canvas,
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.white,
-              elevation: 0,
-              iconTheme: IconThemeData(color: Color(0xFF102542)),
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary600,
-                foregroundColor: Colors.white,
-                minimumSize: Size(double.infinity, 52.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(Brand.buttonRadius),
-                ),
-                textStyle: AppTypography.bodyLarge.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            filledButtonTheme: FilledButtonThemeData(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary100,
-                foregroundColor: AppColors.primary600,
-                minimumSize: Size(double.infinity, 52.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(Brand.buttonRadius),
-                ),
-                textStyle: AppTypography.bodyLarge.copyWith(
-                  color: AppColors.primary600,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
+          theme: rextraTheme(),
         );
       },
     );

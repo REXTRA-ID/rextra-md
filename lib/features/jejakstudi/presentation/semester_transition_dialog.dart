@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../kenalidiri/presentation/kenali_widgets.dart';
 import '../domain/education_models.dart';
 import 'widgets/js_widgets.dart';
 
@@ -62,7 +65,7 @@ class _SemesterTransitionDialogState extends State<SemesterTransitionDialog> {
       errors['nextStart'] = 'Harus setelah semester saat ini dimulai';
     }
     setState(() => _errors = errors);
-    if (errors.isNotEmpty) return;
+    if (errors.isNotEmpty) return revealFirstError(context);
 
     final OngoingEducation updated;
     if (_entered) {
@@ -85,86 +88,36 @@ class _SemesterTransitionDialogState extends State<SemesterTransitionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'Konfirmasi Perubahan Semester',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    color: JsColors.heading,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Apakah saat ini sudah memasuki semester berikutnya?',
-              style: TextStyle(fontSize: 14, height: 1.5),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _radio(
-                    'Sudah',
-                    _entered,
-                    () => setState(() {
-                          _entered = true;
-                          _errors = const {};
-                        })),
-                const SizedBox(width: 24),
-                _radio(
-                    'Belum',
-                    !_entered,
-                    () => setState(() {
-                          _entered = false;
-                          _errors = const {};
-                        })),
-              ],
-            ),
-            const SizedBox(height: 20),
-            if (_entered) ..._enteredFields() else ..._notYetFields(),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: JsButton(
-                    label: _entered ? 'Perbarui Status' : 'Simpan Perkiraan',
-                    height: 40,
-                    fontSize: 14,
-                    onPressed: _submit,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: JsButton.outline(
-                    label: 'Batal',
-                    height: 40,
-                    fontSize: 14,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return JsDialog(
+      title: 'Konfirmasi Perubahan Semester',
+      children: [
+        Text('Apakah saat ini sudah memasuki semester berikutnya?',
+            style: Brand.text(14)),
+        const SizedBox(height: 12),
+        _choice('Sudah', _entered, () => _setEntered(true)),
+        _choice('Belum', !_entered, () => _setEntered(false)),
+        const SizedBox(height: 14),
+        if (_entered) ..._enteredFields() else ..._notYetFields(),
+        const SizedBox(height: 4),
+        AuthPrimaryButton(
+            label: _entered ? 'Perbarui Status' : 'Simpan Perkiraan',
+            onPressed: _submit),
+        const SizedBox(height: 10),
+        AuthSecondaryButton(
+            label: 'Batal', onPressed: () => Navigator.of(context).pop()),
+      ],
     );
   }
+
+  void _setEntered(bool v) => setState(() {
+        _entered = v;
+        _errors = const {};
+      });
+
+  Widget _choice(String label, bool selected, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: KdOption(title: label, selected: selected, onTap: onTap),
+      );
 
   List<Widget> _enteredFields() => [
         JsField(
@@ -188,25 +141,14 @@ class _SemesterTransitionDialogState extends State<SemesterTransitionDialog> {
             hasError: _errors.containsKey('gpa'),
           ),
         ),
-        const Text(
-          'Apakah semester yang sekarang aktif merupakan semester terakhir?',
-          style: TextStyle(fontSize: 14, height: 1.5),
-        ),
-        const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.only(left: 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _radio('Ya,\nini semester terakhir', _isFinal,
-                  () => setState(() => _isFinal = true)),
-              const SizedBox(height: 10),
-              _radio('Tidak,\nmasih lanjut ke semester berikutnya', !_isFinal,
-                  () => setState(() => _isFinal = false)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
+        Text('Apakah semester yang sekarang aktif merupakan semester terakhir?',
+            style: Brand.text(14)),
+        const SizedBox(height: 12),
+        _choice('Ya, ini semester terakhir', _isFinal,
+            () => setState(() => _isFinal = true)),
+        _choice('Tidak, masih lanjut ke semester berikutnya', !_isFinal,
+            () => setState(() => _isFinal = false)),
+        const SizedBox(height: 12),
         if (_isFinal)
           JsField(
             label: 'Estimasi bulan kelulusan',
@@ -232,37 +174,6 @@ class _SemesterTransitionDialogState extends State<SemesterTransitionDialog> {
           ),
         ),
       ];
-
-  Widget _radio(String label, bool selected, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              selected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-              color: selected ? JsColors.primary : JsColors.hint,
-              size: 24,
-            ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(label,
-                    style: const TextStyle(fontSize: 14, height: 1.5)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Perbarui kelas untuk SMA/MA dan SMK. Pop dengan data yang diperbarui, atau
@@ -280,60 +191,28 @@ class _GradeUpdateDialogState extends State<GradeUpdateDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Perbarui Kelas',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                color: JsColors.heading,
-              ),
-            ),
-            const SizedBox(height: 16),
-            JsField(
-              label: 'Kelas saat ini',
-              child: JsSelectField<int>(
-                value: _grade,
-                options: widget.education.level.grades,
-                labelOf: (g) => 'Kelas $g',
-                hint: 'Pilih kelas',
-                onChanged: (v) => setState(() => _grade = v),
-              ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: JsButton(
-                    label: 'Simpan Kelas',
-                    height: 48,
-                    fontSize: 14,
-                    onPressed: () => Navigator.of(context)
-                        .pop(widget.education.copyWith(grade: _grade)),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: JsButton.outline(
-                    label: 'Batal',
-                    height: 48,
-                    fontSize: 14,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-              ],
-            ),
-          ],
+    return JsDialog(
+      title: 'Perbarui Kelas',
+      children: [
+        JsField(
+          label: 'Kelas saat ini',
+          child: JsSelectField<int>(
+            value: _grade,
+            options: widget.education.level.grades,
+            labelOf: (g) => 'Kelas $g',
+            hint: 'Pilih kelas',
+            onChanged: (v) => setState(() => _grade = v),
+          ),
         ),
-      ),
+        AuthPrimaryButton(
+          label: 'Simpan Kelas',
+          onPressed: () => Navigator.of(context)
+              .pop(widget.education.copyWith(grade: _grade)),
+        ),
+        const SizedBox(height: 10),
+        AuthSecondaryButton(
+            label: 'Batal', onPressed: () => Navigator.of(context).pop()),
+      ],
     );
   }
 }
