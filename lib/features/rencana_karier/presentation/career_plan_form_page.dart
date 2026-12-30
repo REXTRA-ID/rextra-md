@@ -6,8 +6,10 @@ import '../../../core/utils/nav_utils.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../home/data/home_repository.dart';
+import '../../jejakstudi/presentation/providers/jejak_studi_provider.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../data/career_plan_repository.dart';
+import '../domain/roadmap_models.dart';
 import 'career_plan_options.dart';
 
 /// Buat Rencana (tanpa [planId]) atau lihat/ubah/hapus Rencana Karier.
@@ -36,6 +38,9 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
   List<String> skills = [];
   List<String> industries = [];
 
+  /// Kosong bila Kamus Karier tidak bisa dimuat; daftar umum tetap ada.
+  List<ProfessionOption> professions = [];
+
   bool loading = true;
   bool saving = false;
   String? loadError;
@@ -58,6 +63,10 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
   }
 
   Future<void> _load() async {
+    final options = ref
+        .read(careerPlanRepositoryProvider)
+        .options()
+        .catchError((_) => <ProfessionOption>[]);
     try {
       if (isEdit) {
         final plan =
@@ -72,14 +81,36 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
         skills = [...plan.skills];
         industries = [...plan.industries];
       } else {
+        final study = _prefillStudy();
         final summary = await ref.read(homeRepositoryProvider).load();
         if (nameC.text.isEmpty) nameC.text = summary.name ?? '';
+        await study;
       }
     } catch (e) {
-      loadError = e.toString();
+      loadError = careerPlanError(e);
     }
+    professions = await options;
     if (mounted) setState(() => loading = false);
   }
+
+  /// Isian awal dari studi yang sedang ditempuh di Jejak Studi.
+  Future<void> _prefillStudy() async {
+    try {
+      final e = (await ref.read(educationRepositoryProvider).load()).ongoing;
+      if (e == null) return;
+      final short = e.level.name.toUpperCase();
+      if (careerPlanLevels.contains(short)) level = short;
+      year = e.estimatedGraduation.year;
+      programC.text = e.program;
+    } catch (_) {
+      // Tanpa Jejak Studi, isiannya diketik sendiri.
+    }
+  }
+
+  List<String> get _skillOptions => mergeOptions([
+        for (final p in professions)
+          if (positions.contains(p.name)) ...p.skills,
+      ], skillOptions);
 
   CareerPlanInput get _input => CareerPlanInput(
         name: nameC.text.trim(),
@@ -106,16 +137,18 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
       if (isEdit) {
         await repo.update(widget.planId!, _input);
         if (!mounted) return;
+        ref.invalidate(careerPlansProvider);
         _toast('Rencana karier disimpan');
-        context.go('/rencana-karier');
+        popOrGo(context, '/rencana-karier/${widget.planId}');
       } else {
         final plan = await repo.create(_input);
         missions.complete(missionCareerPlan);
         if (!mounted) return;
+        ref.invalidate(careerPlansProvider);
         context.go('/rencana-karier/berhasil?id=${plan.id}');
       }
     } catch (e) {
-      if (mounted) _toast('Gagal menyimpan: $e');
+      if (mounted) _toast(careerPlanError(e));
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -126,8 +159,8 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus rencana ini?'),
-        content:
-            const Text('Rencana karier yang dihapus tidak bisa dikembalikan.'),
+        content: const Text(
+            'Rencana beserta semua langkah roadmapnya terhapus dan tidak bisa dikembalikan.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -145,11 +178,12 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
     try {
       await ref.read(careerPlanRepositoryProvider).delete(widget.planId!);
       if (!mounted) return;
+      ref.invalidate(careerPlansProvider);
       _toast('Rencana karier dihapus');
       context.go('/rencana-karier');
     } catch (e) {
       if (mounted) {
-        _toast('Gagal menghapus: $e');
+        _toast(careerPlanError(e));
         setState(() => saving = false);
       }
     }
@@ -179,7 +213,7 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
 
   Widget _multi(String label, String key, List<String> options,
           List<String> value, String hint, ValueChanged<List<String>> onChanged,
-          {String? requiredMessage}) =>
+          {String? requiredMessage, int maxItems = 10}) =>
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -191,6 +225,7 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
             initialValue: value,
             enabled: !saving,
             requiredMessage: requiredMessage,
+            maxItems: maxItems,
             onChanged: onChanged,
           ),
         ],
@@ -198,12 +233,13 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final title = isEdit ? 'Rencana Karier' : 'Buat Rencana';
+    final title = isEdit ? 'Ubah Rencana' : 'Buat Rencana';
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AuthAppBar(
         title: title,
-        onBack: () => popOrGo(context, '/rencana-karier'),
+        onBack: () => popOrGo(context,
+            isEdit ? '/rencana-karier/${widget.planId}' : '/rencana-karier'),
       ),
       body: SafeArea(
         top: false,
@@ -226,11 +262,11 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
                             'Nama wajib diisi'),
                         _gap(),
                         _text(
-                            'Program Studi',
+                            'Program Studi atau Jurusan',
                             'study_program',
                             programC,
-                            'Masukkan program studi',
-                            'Program studi wajib diisi'),
+                            'Contoh: Sistem Informasi, IPA, RPL',
+                            'Program studi atau jurusan wajib diisi'),
                         _gap(),
                         const AuthLabel('Jenjang'),
                         InlineSelectField<String>(
@@ -283,20 +319,22 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
                         _multi(
                             'Target Posisi',
                             'target_positions',
-                            targetPositionOptions,
+                            mergeOptions(professions.map((p) => p.name),
+                                targetPositionOptions),
                             positions,
                             'Pilih posisi yang dituju',
-                            (v) => positions = v,
+                            (v) => setState(() => positions = v),
                             requiredMessage:
                                 'Pilih minimal satu target posisi'),
                         _gap(),
                         _multi(
-                            'Skill',
+                            'Skill yang Sudah Kamu Kuasai',
                             'skills',
-                            skillOptions,
+                            _skillOptions,
                             skills,
-                            'Pilih skill yang dimiliki/ingin dikuasai',
-                            (v) => skills = v),
+                            'Pilih skill yang sudah kamu kuasai',
+                            (v) => skills = v,
+                            maxItems: maxPlanSkills),
                         _gap(),
                         _multi(
                             'Industri yang Dituju',

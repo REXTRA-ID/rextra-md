@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../domain/roadmap_models.dart';
 
 enum GoalTerm {
   short('Jangka Pendek (0–1 tahun)'),
@@ -50,6 +51,18 @@ class CareerPlanInput {
         'skills': skills,
         'industries': industries,
       };
+
+  CareerPlanInput withSkills(List<String> skills) => CareerPlanInput(
+        name: name,
+        studyProgram: studyProgram,
+        level: level,
+        graduationYear: graduationYear,
+        goalTerm: goalTerm,
+        careerFields: careerFields,
+        targetPositions: targetPositions,
+        skills: skills,
+        industries: industries,
+      );
 }
 
 /// Rencana Karier yang tersimpan di server.
@@ -138,7 +151,47 @@ class CareerPlanRepository {
 
   Future<void> delete(String id) async =>
       _data(await _dio.delete('$_base/$id'), 'Gagal menghapus rencana');
+
+  /// Profesi di Kamus Karier beserta skill yang dibutuhkan.
+  Future<List<ProfessionOption>> options() async {
+    final data =
+        _data(await _dio.get('$_base/options'), 'Gagal memuat pilihan posisi');
+    return data is List
+        ? data.whereType<Map>().map(ProfessionOption.fromJson).toList()
+        : const [];
+  }
+
+  Future<Roadmap> roadmap(String id) async => Roadmap.fromJson(
+      _data(await _dio.get('$_base/$id/roadmap'), 'Gagal memuat roadmap')
+          as Map);
+
+  /// Membuat langkah dari skill yang belum ada; jawabannya jumlah langkah baru.
+  Future<int> suggestSteps(String id) async {
+    final data = _data(
+        await _dio.post('$_base/$id/steps/suggest'), 'Gagal menyusun langkah');
+    return data is Map ? (data['created'] as num?)?.toInt() ?? 0 : 0;
+  }
+
+  /// Tanpa [PlanStep.id] langkahnya dibuat baru.
+  Future<void> saveStep(String id, PlanStep step) async => _data(
+      step.id.isEmpty
+          ? await _dio.post('$_base/$id/steps', data: step.toJson())
+          : await _dio.put('$_base/$id/steps/${step.id}', data: step.toJson()),
+      'Gagal menyimpan langkah');
+
+  Future<void> deleteStep(String id, String stepId) async => _data(
+      await _dio.delete('$_base/$id/steps/$stepId'), 'Gagal menghapus langkah');
 }
 
 final careerPlanRepositoryProvider =
     Provider<CareerPlanRepository>((_) => CareerPlanRepository());
+
+/// Daftar rencana pengguna. Dimuat ulang (invalidate) setelah rencana dibuat,
+/// diubah, atau dihapus.
+final careerPlansProvider = FutureProvider.autoDispose<List<CareerPlan>>(
+    (ref) => ref.watch(careerPlanRepositoryProvider).list());
+
+/// Pesan yang aman ditampilkan ke pengguna.
+String careerPlanError(Object e) => e is CareerPlanException
+    ? e.message
+    : 'Tidak terhubung ke server. Periksa koneksi internetmu, lalu coba lagi.';

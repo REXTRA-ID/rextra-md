@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import 'career_plan_form_page.dart';
+import 'career_plan_roadmap_page.dart';
 import 'career_plan_success_page.dart';
 import 'rencana_karier_page.dart';
 
@@ -21,6 +22,10 @@ final rencanaKarierRoutes = <RouteBase>[
   ),
   GoRoute(
     path: '/rencana-karier/:id',
+    builder: (_, s) => CareerPlanRoadmapPage(planId: s.pathParameters['id']!),
+  ),
+  GoRoute(
+    path: '/rencana-karier/:id/ubah',
     builder: (_, s) => CareerPlanFormPage(planId: s.pathParameters['id']),
   ),
 ];

@@ -11,66 +11,46 @@ const _art = 'assets/images/design2025';
 
 /// Pintu masuk Rencana Karier: intro bila belum ada rencana, daftar bila
 /// sudah ada.
-class RencanaKarierPage extends ConsumerStatefulWidget {
+class RencanaKarierPage extends ConsumerWidget {
   const RencanaKarierPage({super.key});
 
   @override
-  ConsumerState<RencanaKarierPage> createState() => _RencanaKarierPageState();
-}
-
-class _RencanaKarierPageState extends ConsumerState<RencanaKarierPage> {
-  late Future<List<CareerPlan>> _plans;
-
-  @override
-  void initState() {
-    super.initState();
-    _plans = _list();
-  }
-
-  /// Rencana milik pengguna. Kalau sudah ada, misi Rencana Karier dicatat
-  /// selesai (juga untuk rencana yang dibuat sebelum misi ini tercatat).
-  Future<List<CareerPlan>> _list() {
-    final missions = ref.read(personaMissionsProvider);
-    return ref.read(careerPlanRepositoryProvider).list()
-      ..then((plans) {
-        if (plans.isNotEmpty) missions.complete(missionCareerPlan);
-      }, onError: (_) {});
-  }
-
-  void _reload() {
-    final f = _list();
-    setState(() {
-      _plans = f;
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Kalau sudah ada rencana, misi Rencana Karier dicatat selesai (juga untuk
+    // rencana yang dibuat sebelum misi ini tercatat).
+    ref.listen(careerPlansProvider, (_, next) {
+      if (next.hasValue && !next.isLoading && next.value!.isNotEmpty) {
+        ref.read(personaMissionsProvider).complete(missionCareerPlan);
+      }
     });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+    final plans = ref.watch(careerPlansProvider);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AuthAppBar(onBack: () => popOrGo(context, '/home')),
       body: SafeArea(
         top: false,
-        child: FutureBuilder<List<CareerPlan>>(
-          future: _plans,
-          builder: (context, snap) {
-            if (snap.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snap.hasError) {
-              return _LoadError(message: '${snap.error}', onRetry: _reload);
-            }
-            final plans = snap.data!;
-            return plans.isEmpty ? const _Intro() : _PlanList(plans: plans);
-          },
-        ),
+        child: plans.isLoading && !(plans.hasValue && !plans.hasError)
+            ? const Center(child: CircularProgressIndicator())
+            : plans.hasError
+                ? CareerPlanLoadError(
+                    title: 'Rencana karier belum bisa dimuat',
+                    message: careerPlanError(plans.error!),
+                    onRetry: () => ref.invalidate(careerPlansProvider))
+                : plans.value!.isEmpty
+                    ? const _Intro()
+                    : _PlanList(plans: plans.value!),
       ),
     );
   }
 }
 
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.onRetry});
+class CareerPlanLoadError extends StatelessWidget {
+  const CareerPlanLoadError(
+      {super.key,
+      required this.title,
+      required this.message,
+      required this.onRetry});
+  final String title;
   final String message;
   final VoidCallback onRetry;
 
@@ -85,8 +65,9 @@ class _LoadError extends StatelessWidget {
             const Icon(Icons.cloud_off_rounded,
                 size: 44, color: AuthColors.hint),
             const SizedBox(height: 12),
-            const Text('Rencana karier belum bisa dimuat',
-                style: TextStyle(
+            Text(title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 16,
                     fontWeight: FontWeight.w600)),
@@ -96,7 +77,12 @@ class _LoadError extends StatelessWidget {
                 style: const TextStyle(
                     fontFamily: 'Poppins', color: AuthColors.body)),
             const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Coba lagi')),
+            OutlinedButton(
+                onPressed: onRetry,
+                style: OutlinedButton.styleFrom(
+                    foregroundColor: AuthColors.blue,
+                    minimumSize: const Size(120, 48)),
+                child: const Text('Coba lagi')),
           ],
         ),
       ),
@@ -139,7 +125,8 @@ class _Intro extends StatelessWidget {
         const SizedBox(height: 6),
         for (final t in const [
           'Menyusun tujuan karier beserta posisi, skill, dan industri yang dituju.',
-          'Melihat dan memperbarui daftar rencana yang pernah kamu buat.',
+          'Melihat skill yang sudah terlihat di Portofoliomu dan yang belum.',
+          'Membagi langkah per semester atau kelas, lalu mencentangnya.',
           'Membuat rencana baru untuk profesi lain yang ingin kamu kejar.',
         ])
           Padding(
@@ -181,7 +168,7 @@ class _PlanList extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: AuthColors.ink)),
               const SizedBox(height: 4),
-              const Text('Ketuk rencana untuk melihat atau mengubahnya.',
+              const Text('Ketuk rencana untuk melihat skill dan roadmapnya.',
                   style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,

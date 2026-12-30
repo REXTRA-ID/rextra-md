@@ -1,6 +1,7 @@
-/// Pilihan isian Rencana Karier. Daftar ini contoh umum bidang digital;
-/// nilai lain (mis. profesi dari Kenali Diri) tetap bisa tersimpan.
-const careerPlanLevels = ['D3', 'D4', 'S1', 'S2', 'S3'];
+/// Pilihan isian Rencana Karier. Posisi dan skill dari Kamus Karier tampil
+/// lebih dulu, lalu daftar umum di bawah ini. Nilai lain (mis. profesi dari
+/// Kenali Diri) tetap bisa tersimpan.
+const careerPlanLevels = ['SMA', 'SMK', 'D3', 'D4', 'S1', 'S2', 'S3'];
 
 List<int> graduationYears([DateTime? now]) {
   final y = (now ?? DateTime.now()).year;
@@ -62,3 +63,12 @@ const industryOptions = [
   'Kesehatan',
   'Media & Kreatif',
 ];
+
+/// Menggabungkan daftar tanpa pilihan kembar (huruf besar/kecil diabaikan).
+List<String> mergeOptions(Iterable<String> first, Iterable<String> then) {
+  final seen = <String>{};
+  return [
+    for (final v in [...first, ...then])
+      if (seen.add(v.toLowerCase())) v,
+  ];
+}

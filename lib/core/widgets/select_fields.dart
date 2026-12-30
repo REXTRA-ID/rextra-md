@@ -292,7 +292,12 @@ class _ChipMultiSelect extends StatefulWidget {
 }
 
 class _ChipMultiSelectState extends State<_ChipMultiSelect> {
+  /// Daftar yang lebih panjang dari ini mendapat kolom pencarian dan tinggi
+  /// tetap, supaya isian di bawahnya tetap dekat.
+  static const _longList = 15;
+
   bool open = false;
+  String query = '';
 
   List<String> get _value => widget.state.value ?? const [];
 
@@ -320,6 +325,17 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
   Widget build(BuildContext context) {
     final extra = _value.where((v) => !widget.options.contains(v));
     final all = [...extra, ...widget.options];
+    final long = widget.options.length > _longList;
+    final q = query.trim().toLowerCase();
+    final rows = [
+      for (final o in all)
+        if (!long || o.toLowerCase().contains(q))
+          _OptionRow(
+            label: o,
+            selected: _value.contains(o),
+            onTap: () => _toggle(o),
+          ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -327,7 +343,12 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
           fieldKey: widget.fieldKey,
           open: open,
           hasError: widget.state.hasError,
-          onTap: widget.enabled ? () => setState(() => open = !open) : null,
+          onTap: widget.enabled
+              ? () => setState(() {
+                    open = !open;
+                    query = '';
+                  })
+              : null,
           child: _value.isEmpty
               ? Text(widget.hint, style: _hintStyle)
               : Wrap(
@@ -357,14 +378,32 @@ class _ChipMultiSelectState extends State<_ChipMultiSelect> {
                 ),
         ),
         if (open)
-          _OptionsPanel(children: [
-            for (final o in all)
-              _OptionRow(
-                label: o,
-                selected: _value.contains(o),
-                onTap: () => _toggle(o),
-              ),
-          ]),
+          _OptionsPanel(
+              children: long
+                  ? [
+                      TextField(
+                        onChanged: (v) => setState(() => query = v),
+                        textInputAction: TextInputAction.search,
+                        style: _valueStyle,
+                        decoration: authInputDecoration('Cari pilihan',
+                            suffixIcon: const Icon(Icons.search_rounded,
+                                color: AuthColors.ink)),
+                      ),
+                      const SizedBox(height: 4),
+                      if (rows.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text('Tidak ada pilihan yang cocok',
+                              style: _valueStyle),
+                        )
+                      else
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 280),
+                          child: SingleChildScrollView(
+                              child: Column(children: rows)),
+                        ),
+                    ]
+                  : rows),
         _errorText(widget.state.errorText),
       ],
     );
