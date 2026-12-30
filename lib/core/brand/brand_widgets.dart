@@ -35,12 +35,27 @@ enum RexiPose {
   galat(0.925),
   aman(1.161),
   kunci(1.330),
-  daftar(1.036);
+  daftar(1.036),
+  potensi(0.944),
+  bintang(1.366),
+  tipeR(0.981),
+  tipeI(1.060),
+  tipeA(0.981),
+  tipeS(0.979),
+  tipeE(0.983),
+  tipeC(1.090);
 
   const RexiPose(this.ratio);
 
   /// Lebar dibanding tinggi, supaya tempatnya sudah pas sebelum gambar dimuat.
   final double ratio;
+
+  /// Medali punya papan nama di bawah, jadi tidak boleh tertutup lembar isi.
+  bool get isMedal => name.startsWith('tipe');
+
+  /// Medali GSM untuk satu huruf RIASEC, null bila hurufnya tidak dikenal.
+  static RexiPose? riasec(String letter) =>
+      values.where((p) => p.name == 'tipe$letter').firstOrNull;
 }
 
 /// Maskot. Hiasan, jadi tidak dibacakan pembaca layar. Melompat kecil saat
@@ -386,6 +401,7 @@ class BrandTabPage extends StatelessWidget {
     required this.pose,
     required this.child,
     this.below,
+    this.onBack,
   });
   final String title;
   final String subtitle;
@@ -394,6 +410,9 @@ class BrandTabPage extends StatelessWidget {
 
   /// Isian yang ikut menempel di kepala, misalnya pencarian.
   final Widget? below;
+
+  /// Untuk halaman yang dibuka dari halaman lain, bukan tab.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -424,9 +443,12 @@ class BrandTabPage extends StatelessWidget {
                         bottom: below == null ? -14 : -4,
                         child: Reveal(order: 1, child: Rexi(pose, height: 118)),
                       ),
+                    if (onBack != null)
+                      Positioned(
+                          left: 4, top: 6, child: _WhiteBack(onTap: onBack!)),
                     Padding(
-                      padding:
-                          EdgeInsets.fromLTRB(20, 16, roomy ? 164 : 20, 16),
+                      padding: EdgeInsets.fromLTRB(
+                          20, onBack == null ? 16 : 56, roomy ? 164 : 20, 16),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,6 +502,7 @@ class BrandHeroPage extends StatelessWidget {
     this.message,
     this.onBack,
     this.bottom,
+    this.onRefresh,
   });
 
   /// Judul di baris atas; tanpa ini yang tampil logo REXTRA.
@@ -493,10 +516,13 @@ class BrandHeroPage extends StatelessWidget {
   /// Aksi yang menempel di bawah layar.
   final Widget? bottom;
 
+  /// Tarik ke bawah untuk memuat ulang.
+  final RefreshCallback? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final roomy = brandRoomy(context);
-    final rexi = math.min(128.0, 148 / pose.ratio);
+    final rexi = math.min(pose.isMedal ? 114.0 : 128.0, 148 / pose.ratio);
     // Teks besar membuat kepala lebih tinggi, jadi birunya ikut memanjang.
     // Di bawah lembar warnanya sama dengan halaman, sehingga lembar cukup
     // menutup sisa biru itu.
@@ -524,8 +550,11 @@ class BrandHeroPage extends StatelessWidget {
             child: Column(children: [
               _HeroBar(title: title, onBack: onBack),
               Expanded(
-                child: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
+                child: _refreshable(SingleChildScrollView(
+                  physics: onRefresh == null
+                      ? const ClampingScrollPhysics()
+                      : const AlwaysScrollableScrollPhysics(
+                          parent: ClampingScrollPhysics()),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -536,7 +565,7 @@ class BrandHeroPage extends StatelessWidget {
                           if (roomy)
                             Positioned(
                               right: 14,
-                              bottom: -12,
+                              bottom: pose.isMedal ? 14 : -12,
                               child: Reveal(
                                   order: 1, child: Rexi(pose, height: rexi)),
                             ),
@@ -589,7 +618,7 @@ class BrandHeroPage extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
+                )),
               ),
             ]),
           ),
@@ -597,6 +626,10 @@ class BrandHeroPage extends StatelessWidget {
       ),
     );
   }
+
+  Widget _refreshable(Widget list) => onRefresh == null
+      ? list
+      : RefreshIndicator(onRefresh: onRefresh!, child: list);
 }
 
 class _HeroBar extends StatelessWidget {
@@ -622,14 +655,22 @@ class _HeroBar extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Padding(
                 padding: const EdgeInsets.only(left: 4),
-                child: IconButton(
-                  tooltip: 'Kembali',
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                      size: 20, color: Colors.white),
-                  onPressed: onBack,
-                ),
+                child: _WhiteBack(onTap: onBack!),
               ),
             ),
         ]),
+      );
+}
+
+class _WhiteBack extends StatelessWidget {
+  const _WhiteBack({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: 'Kembali',
+        icon: const Icon(Icons.arrow_back_ios_new_rounded,
+            size: 20, color: Colors.white),
+        onPressed: onTap,
       );
 }

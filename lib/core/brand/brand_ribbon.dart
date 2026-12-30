@@ -7,17 +7,21 @@ import 'brand.dart';
 /// Pita GSM sebagai penunjuk kemajuan: bergelombang, bagian yang sudah
 /// dilalui bergradasi. Hanya untuk halaman perjalanan (lihat DESIGN.md).
 class RibbonProgress extends StatelessWidget {
-  const RibbonProgress({super.key, required this.step, required this.total});
+  const RibbonProgress(
+      {super.key, required this.step, required this.total, this.label});
 
   /// Langkah yang sedang dikerjakan, mulai dari 1.
   final int step;
   final int total;
 
+  /// Bacaan pembaca layar; bawaannya "Langkah x dari y".
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     return Semantics(
-      label: 'Langkah $step dari $total',
+      label: label ?? 'Langkah $step dari $total',
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: step / total),
         duration: Duration(milliseconds: still ? 0 : 420),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../../core/utils/nav_utils.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../data/career_profile_api.dart';
 import 'kenali_widgets.dart';
@@ -12,10 +15,11 @@ String fitLabel(String category) => switch (category) {
       _ => 'Kurang cocok',
     };
 
-const _fitColors = {
-  'HIGH': Color(0xFF166534),
-  'MEDIUM': Color(0xFF1E40AF),
-  'LOW': Color(0xFF9A3412),
+/// Teks gelap di atas latar muda.
+const _fitTones = {
+  'HIGH': (Color(0xFF0E7A4F), Color(0xFFE6F6EE), RexiPose.bintang),
+  'MEDIUM': (Color(0xFF8A5100), Color(0xFFFFF4DE), RexiPose.ide),
+  'LOW': (Color(0xFFB42318), Color(0xFFFEECEB), RexiPose.cari),
 };
 
 class FitCheckResultPage extends ConsumerStatefulWidget {
@@ -57,60 +61,62 @@ class _FitCheckResultPageState extends ConsumerState<FitCheckResultPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: kdAppBar(context, 'KECOCOKAN PROFESI'),
-      body: _error != null
+    final f = _fit;
+    return BrandHeroPage(
+      title: 'Kecocokan Profesi',
+      heading: f?.targetName ?? 'Profesi target',
+      message: f == null ? null : 'Profesi target',
+      pose: (_fitTones[f?.category] ?? _fitTones['LOW']!).$3,
+      onBack: () => popOrGo(context, '/kenali'),
+      child: _error != null
           ? KdErrorView(message: _error!, onRetry: _load)
-          : _fit == null
+          : f == null
               ? const KdLoading()
-              : _content(_fit!, _riasec!),
+              : _content(f, _riasec!),
     );
   }
 
   Widget _content(FitCheckResult f, RiasecSubmitResult r) {
-    final color = _fitColors[f.category] ?? _fitColors['LOW']!;
+    final (fg, bg, _) = _fitTones[f.category] ?? _fitTones['LOW']!;
     final code = r.code.isNotEmpty ? r.code : f.userCode;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KdCard(children: [
-          const Text('Profesi target',
-              style: TextStyle(fontSize: 13, color: kdMuted)),
-          const SizedBox(height: 2),
-          Text(f.targetName,
-              style: const TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w900, color: kdInk)),
-          const SizedBox(height: 12),
-          Semantics(
-            label: 'Kecocokan: ${fitLabel(f.category)}',
-            excludeSemantics: true,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(999),
+        BrandCard(
+          flat: true,
+          color: bg,
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                label: 'Kecocokan: ${fitLabel(f.category)}',
+                excludeSemantics: true,
+                child: Row(
+                  children: [
+                    Icon(
+                        f.category == 'HIGH'
+                            ? Icons.verified_rounded
+                            : f.category == 'MEDIUM'
+                                ? Icons.tune_rounded
+                                : Icons.explore_rounded,
+                        color: fg),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(fitLabel(f.category),
+                          style: Brand.title(20, color: fg)),
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.verified, color: Colors.white, size: 18),
-                  const SizedBox(width: 6),
-                  Text(fitLabel(f.category),
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15)),
-                ],
-              ),
-            ),
+              if (f.meaning.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(f.meaning, style: Brand.text(14, color: Brand.ink)),
+              ],
+            ],
           ),
-          if (f.meaning.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(f.meaning,
-                style:
-                    const TextStyle(fontSize: 14, height: 1.5, color: kdBody)),
-          ],
-        ]),
+        ),
         if (f.reasons.isNotEmpty) ...[
           const SizedBox(height: 14),
           KdCard(children: [
@@ -124,9 +130,7 @@ class _FitCheckResultPageState extends ConsumerState<FitCheckResultPage> {
           KdCard(children: [
             const KdSectionTitle('Artinya untukmu'),
             const SizedBox(height: 8),
-            Text(f.implication,
-                style:
-                    const TextStyle(fontSize: 14, height: 1.5, color: kdBody)),
+            Text(f.implication, style: Brand.text(14)),
           ]),
         ],
         if (f.nextSteps.isNotEmpty) ...[
@@ -144,9 +148,9 @@ class _FitCheckResultPageState extends ConsumerState<FitCheckResultPage> {
           KdCodeRow(
               code: code, title: r.title.isNotEmpty ? r.title : f.userTitle),
           const SizedBox(height: 14),
-          KdRiasecBars(r.scores),
+          KdRiasecBars(r.scores, code: code),
           Text('${r.totalCandidates} profesi relevan dengan kode $code.',
-              style: const TextStyle(fontSize: 14, color: kdBody)),
+              style: Brand.text(14)),
         ]),
       ],
     );

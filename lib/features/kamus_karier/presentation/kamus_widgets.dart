@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/brand/brand_widgets.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 
 const kamusNavy = Color(0xFF0B1F66);
@@ -40,6 +41,12 @@ String? kamusCategoryArt(String codeOrName) {
   return k == null ? null : 'assets/images/kamus/thumb_$k.jpg';
 }
 
+/// Ikon GSM kategori tanpa latar, null kalau kategori tidak dikenal.
+String? kamusCategoryMark(String codeOrName) {
+  final k = _categoryKey(codeOrName);
+  return k == null ? null : 'assets/images/kamus/ikon_$k.webp';
+}
+
 /// Banner "Jelajah Profesi / Kategori X", null kalau kategori tidak dikenal.
 String? kamusCategoryBanner(String codeOrName) {
   final k = _categoryKey(codeOrName);
@@ -48,7 +55,7 @@ String? kamusCategoryBanner(String codeOrName) {
 
 /// Foto profesi. Selama foto belum ada (atau gagal dimuat) tampil
 /// ilustrasi kategorinya, atau gradasi dengan ikon bila kategori tidak
-/// dikenal. [hero] memusatkan ilustrasi di atas gradasi untuk header detail.
+/// dikenal. [hero] menampilkan ikon GSM di atas latar merek (kepala detail).
 class ProfessionImage extends StatelessWidget {
   const ProfessionImage(
       {super.key,
@@ -72,28 +79,34 @@ class ProfessionImage extends StatelessWidget {
         colors: [Color(0xFF015DFC), Color(0xFF20D4E2)],
       ),
     );
+    final mark = kamusCategoryMark(category);
     final Widget fallback;
-    if (art == null) {
+    if (hero) {
+      fallback = Stack(fit: StackFit.expand, children: [
+        const BrandBackdrop(glow: true),
+        Align(
+          alignment: const Alignment(0, 0.3),
+          child: mark == null
+              ? Icon(kamusCategoryIcon(category),
+                  size: iconSize, color: Colors.white)
+              : Reveal(
+                  child: Container(
+                    width: 132,
+                    height: 132,
+                    padding: const EdgeInsets.all(22),
+                    decoration: const BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle),
+                    child: Image.asset(mark, fit: BoxFit.contain),
+                  ),
+                ),
+        ),
+      ]);
+    } else if (art == null) {
       fallback = DecoratedBox(
         decoration: gradient,
         child: Center(
           child: Icon(kamusCategoryIcon(category),
               size: iconSize, color: Colors.white),
-        ),
-      );
-    } else if (hero) {
-      // Tepi ilustrasi dipudarkan supaya menyatu dengan gradasi.
-      fallback = DecoratedBox(
-        decoration: gradient,
-        child: Center(
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => const RadialGradient(
-              colors: [Colors.white, Colors.white, Colors.transparent],
-              stops: [0, .55, .72],
-            ).createShader(r),
-            child: Image.asset(art, width: 200, height: 200),
-          ),
         ),
       );
     } else {

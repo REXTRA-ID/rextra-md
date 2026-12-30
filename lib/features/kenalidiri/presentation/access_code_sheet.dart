@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/api_errors.dart';
 import '../data/models/career_profile_models.dart';
 import '../kenalidiri_controller.dart';
+import 'kenali_widgets.dart';
 
 /// Bottom sheet that redeems a REXTRA access code for tokens. Returns the
 /// result when a code was used, null when the sheet was closed. On success a
@@ -88,42 +92,17 @@ class _AccessCodeSheetState extends ConsumerState<_AccessCodeSheet> {
             children: [
               if (need != null) ...[
                 // Figma 6742:93447 "Token Tidak Mencukupi".
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Image.asset(
-                    'assets/images/kenali_diri/berbagaibannerrextra-032.png',
-                    height: 150,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                  ),
-                ),
+                const Center(child: Rexi(RexiPose.bingung, height: 130)),
                 const SizedBox(height: 12),
               ],
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Tambah token',
-                      style:
-                          TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Tutup',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
+              const KdSheetTitle('Tambah token'),
               const SizedBox(height: 4),
               Text(
                 need == null
                     ? 'Masukkan kode akses dari REXTRA.'
                     : 'Dibutuhkan $need token untuk melanjutkan. '
                         'Masukkan kode akses dari REXTRA.',
-                style: const TextStyle(
-                    fontSize: 15, height: 1.5, color: Color(0xFF374151)),
+                style: Brand.text(14.5),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -135,44 +114,18 @@ class _AccessCodeSheetState extends ConsumerState<_AccessCodeSheet> {
                 enableSuggestions: false,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: 'Kode akses',
-                  hintText: 'REXTRA-XXXX-XXXX-XXXX',
-                  errorText: _error,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                style: Brand.text(15, color: Brand.ink),
+                decoration: authInputDecoration('REXTRA-XXXX-XXXX-XXXX')
+                    .copyWith(
+                        labelText: 'Kode akses',
+                        errorText: _error,
+                        errorMaxLines: 3),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: canSend ? _submit : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1450E3),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFFE5E7EB),
-                    disabledForegroundColor: const Color(0xFF4B5563),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: _sending
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2.5, color: Color(0xFF1450E3)),
-                        )
-                      : const Text(
-                          'Pakai Kode',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                ),
+              KdButton(
+                label: 'Pakai Kode',
+                busy: _sending,
+                onPressed: canSend ? _submit : null,
               ),
               const SizedBox(height: 6),
               TextButton(
@@ -184,12 +137,12 @@ class _AccessCodeSheetState extends ConsumerState<_AccessCodeSheet> {
                         router.push('/token');
                       },
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF1450E3),
+                  foregroundColor: Brand.blue,
                   minimumSize: const Size.fromHeight(44),
                 ),
-                child: const Text('Tidak punya kode? Beli token',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                child: Text('Tidak punya kode? Beli token',
+                    style: Brand.text(14.5,
+                        color: Brand.blue, weight: FontWeight.w600)),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/features/kenalidiri/presentation/kenali_widgets.dart';
 import 'package:rextra_app/features/kenalidiri/presentation/kenalidiri_pages.dart';
 
 Future<void> _pump(WidgetTester tester, String location) async {
@@ -33,8 +34,8 @@ void main() {
     expect(find.bySemanticsLabel('Tahap: 6'), findsOneWidget);
     expect(find.bySemanticsLabel('Biaya: Gratis'), findsOneWidget);
     expect(find.textContaining('Pilih opsi'), findsOneWidget);
-    // Tidak ada ilustrasi banner lagi.
-    expect(find.byType(Image), findsNothing);
+    // Enam ubin huruf RIASEC.
+    expect(find.byType(RiasecTile), findsNWidgets(6));
 
     await tester.tap(find.text('Kembali ke Kenali Diri'));
     await tester.pumpAndSettle();
@@ -52,7 +53,7 @@ void main() {
     expect(find.bySemanticsLabel('Biaya: 3 token'), findsOneWidget);
     expect(find.textContaining('Pilih opsi'), findsNothing);
     expect(find.textContaining('jelaskan alasannya'), findsOneWidget);
-    expect(find.byType(Image), findsNothing);
+    expect(find.byType(RiasecTile), findsNothing);
     semantics.dispose();
   });
 }

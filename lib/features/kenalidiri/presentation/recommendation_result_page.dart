@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../../core/utils/nav_utils.dart';
 import '../data/career_profile_api.dart';
 import 'kenali_widgets.dart';
 
@@ -15,8 +18,9 @@ const _dimLabels = {
   'what_you_can_be_paid_for': 'Apa yang bisa menghasilkan',
 };
 
-String _num(double v) =>
-    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+String _num(double v) => v == v.roundToDouble()
+    ? v.toStringAsFixed(0)
+    : v.toStringAsFixed(1).replaceAll('.', ',');
 
 class RecommendationResultPage extends ConsumerStatefulWidget {
   final String token;
@@ -41,8 +45,9 @@ class _RecommendationResultPageState
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final r =
-          await ref.read(careerProfileApiProvider).getRecommendation(widget.token);
+      final r = await ref
+          .read(careerProfileApiProvider)
+          .getRecommendation(widget.token);
       if (mounted) setState(() => _data = r);
     } on KenaliError catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -51,9 +56,16 @@ class _RecommendationResultPageState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: kdAppBar(context, 'REKOMENDASI PROFESI'),
-      body: _error != null
+    final found = _error == null && (_data?.professions.isNotEmpty ?? false);
+    return BrandHeroPage(
+      title: 'Rekomendasi Profesi',
+      heading: found
+          ? 'Profesi yang paling cocok untukmu'
+          : 'Hasil Tes Profil Karier',
+      message: 'Dari hasil RIASEC dan jawaban Ikigai-mu.',
+      pose: found ? RexiPose.bintang : RexiPose.potensi,
+      onBack: () => popOrGo(context, '/kenali'),
+      child: _error != null
           ? KdErrorView(message: _error!, onRetry: _load)
           : _data == null
               ? const KdLoading()
@@ -63,24 +75,17 @@ class _RecommendationResultPageState
 
   Widget _content(RecommendationResult d) {
     final top = d.professions.take(2).toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Profesi yang paling cocok untukmu',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: kdInk),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Dari hasil RIASEC dan jawaban Ikigai-mu.',
-          style: TextStyle(fontSize: 14, color: kdBody),
-        ),
-        const SizedBox(height: 14),
-        if (top.isEmpty)
-          const KdCard(children: [
-            Text('Belum ada rekomendasi profesi untuk tes ini.',
-                style: TextStyle(fontSize: 14, color: kdBody)),
-          ]),
+        if (top.isEmpty) ...[
+          const RexiMessage(
+            pose: RexiPose.kosong,
+            title: 'Belum ada rekomendasi',
+            message: 'Belum ada rekomendasi profesi untuk tes ini.',
+          ),
+          const SizedBox(height: 24),
+        ],
         for (final p in top) ...[
           _ProfessionCard(p),
           const SizedBox(height: 14),
@@ -97,14 +102,10 @@ class _RecommendationResultPageState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(e.value,
-                          style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: kdBlue)),
+                          style: Brand.text(13.5,
+                              color: Brand.ink, weight: FontWeight.w600)),
                       const SizedBox(height: 2),
-                      Text(d.ikigaiSummary[e.key]!,
-                          style: const TextStyle(
-                              fontSize: 14, height: 1.5, color: kdBody)),
+                      Text(d.ikigaiSummary[e.key]!, style: Brand.text(14)),
                     ],
                   ),
                 ),
@@ -116,7 +117,7 @@ class _RecommendationResultPageState
           const SizedBox(height: 10),
           KdCodeRow(code: d.riasecCode, title: d.riasecTitle),
           const SizedBox(height: 14),
-          KdRiasecBars(d.scores),
+          KdRiasecBars(d.scores, code: d.riasecCode),
           const SizedBox(height: 4),
           KdButton(
             label: 'Lihat Profil RIASEC',
@@ -142,46 +143,37 @@ class _ProfessionCard extends StatelessWidget {
       ('what_the_world_needs', p.worldNeeds),
       ('what_you_can_be_paid_for', p.paidFor),
     ];
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: kdBlue, width: 1.5),
-      ),
+    return BrandCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                    color: kdBlue, shape: BoxShape.circle),
+              BrandIconTile(
                 child: Text('${p.rank}',
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w900)),
+                    textScaler: TextScaler.noScaling,
+                    style: Brand.title(18, color: Brand.blue)),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(p.name,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w900, color: kdInk)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(p.name, style: Brand.title(18)),
+                    const SizedBox(height: 2),
+                    Text('Skor total ${_num(p.total)} dari 100',
+                        style: Brand.text(13.5,
+                            color: Brand.blue, weight: FontWeight.w600)),
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text('Skor total ${_num(p.total)} dari 100',
-              style: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w700, color: kdBlue)),
           if (p.reasoning.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(p.reasoning,
-                style:
-                    const TextStyle(fontSize: 14, height: 1.5, color: kdBody)),
+            Text(p.reasoning, style: Brand.text(14)),
           ],
           const SizedBox(height: 12),
           for (final (key, v) in dims)
@@ -196,25 +188,15 @@ class _ProfessionCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(_dimLabels[key]!,
-                              style:
-                                  const TextStyle(fontSize: 13, color: kdBody)),
+                          child: Text(_dimLabels[key]!, style: Brand.text(13)),
                         ),
                         Text('${_num(v)}/25',
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w700)),
+                            style: Brand.text(13,
+                                color: Brand.ink, weight: FontWeight.w600)),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        value: (v / _dimMax).clamp(0, 1).toDouble(),
-                        minHeight: 8,
-                        backgroundColor: const Color(0xFFE5E7EB),
-                        color: kdBlue,
-                      ),
-                    ),
+                    KdBar(v / _dimMax),
                   ],
                 ),
               ),

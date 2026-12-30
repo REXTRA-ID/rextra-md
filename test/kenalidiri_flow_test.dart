@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -245,6 +246,23 @@ void main() {
           hasLength(1));
     });
 
+    testWidgets('sesi selesai: kartu mengarah ke rekomendasi, bukan Ikigai',
+        (tester) async {
+      final replies = personalityReplies(2);
+      replies['GET /career-profile/session/$_token'] = const FakeReply(200, {
+        'session_token': _token,
+        'test_goal': 'RECOMMENDATION',
+        'status': 'completed',
+        'question_ids': [],
+        'ikigai_unlocked': true,
+      });
+      await _pump(tester, '/kenali/result/personality/$_token', replies);
+      expect(find.text('Lanjutkan ke Ikigai'), findsNothing);
+      expect(find.text('Hasil Ikigai sudah siap'), findsOneWidget);
+      await _tapButton(tester, 'Lihat Rekomendasi Profesi');
+      expect(find.text('REC $_token'), findsOneWidget);
+    });
+
     testWidgets('saldo lama 2 tapi token sudah ditambah: Ikigai tetap terbuka',
         (tester) async {
       await _pump(
@@ -336,6 +354,40 @@ void main() {
       expect(submits(a).single.body['selected_profession_ids'], isEmpty);
       expect(submits(a).single.body['dimension_name'], 'what_you_love');
       expect(find.text('Soal ke 2 dari 4'), findsOneWidget);
+    });
+
+    testWidgets('pesan galat panjang utuh, dan muat saat keyboard terbuka',
+        (tester) async {
+      const pesan =
+          'Layanan sedang sibuk dan belum bisa menyimpan jawabanmu. Coba lagi beberapa saat lagi, jawabanmu tetap ada di layar ini.';
+      final a = await open(tester, []);
+      a.replies['POST /career-profile/ikigai/submit-dimension'] =
+          const FakeReply(500, {'success': false, 'message': pesan});
+      await tester.ensureVisible(find.text('Lainnya – Tulis Sendiri'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lainnya – Tulis Sendiri'));
+      await tester.pumpAndSettle();
+      await _type(
+          tester, 'Saya paling semangat saat merapikan data yang berantakan.');
+      await _tapButton(tester, 'Lanjut');
+
+      tester.view.physicalSize = const Size(320 * 2, 700 * 2);
+      tester.view.devicePixelRatio = 2;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      bool terpotong() => tester
+          .renderObject<RenderParagraph>(find.descendant(
+              of: find.text(pesan), matching: find.byType(RichText)))
+          .didExceedMaxLines;
+      expect(tester.takeException(), isNull);
+      expect(terpotong(), isFalse);
+      expect(tester.getSize(find.text(pesan)).height, greaterThan(60));
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Coba lagi').hitTestable(), findsOneWidget);
     });
 
     testWidgets(
@@ -490,6 +542,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls(a, '/career-profile/recommendation/start'), 1);
     });
+  });
+
+  testWidgets('pemilih profesi muat di layar 320 dengan keyboard terbuka',
+      (tester) async {
+    await _pump(tester, '/kenali/fit-check/pick', {
+      ..._base(),
+      'GET /jelajah-profesi/professions':
+          FakeReply(200, fixture('professions_search.json')),
+    });
+    tester.view.physicalSize = const Size(320 * 2, 700 * 2);
+    tester.view.devicePixelRatio = 2;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Backend Engineer'), findsOneWidget);
+  });
+
+  testWidgets('halaman info muat di layar 320 dengan teks besar',
+      (tester) async {
+    await _pump(tester, '/kenali/info', _base());
+    tester.view.physicalSize = const Size(320 * 2, 700 * 2);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel('Subtest: 2'), findsOneWidget);
   });
 }
 

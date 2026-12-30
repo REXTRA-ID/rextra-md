@@ -2,13 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../../core/utils/nav_utils.dart';
 import '../data/models/career_profile_models.dart';
 import '../kenalidiri_controller.dart';
 import 'kenali_widgets.dart';
 
 const _months = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
-  'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
 ];
 
 String _date(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
@@ -69,23 +82,25 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
       ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
 
     return Scaffold(
-      appBar: kdAppBar(context, 'KENALI DIRI'),
-      body: Column(
-        children: [
-          Image.asset(
-            'assets/images/kenali_diri/BannerKenaliDiri(1).png',
-            width: double.infinity,
-            height: 150,
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-          ),
+      body: BrandTabPage(
+        title: 'Riwayat Asesmen',
+        subtitle: 'Hasil tes dan rekomendasi profesimu',
+        pose: RexiPose.daftar,
+        onBack: () => popOrGo(context, '/kenali'),
+        child: Column(children: [
+          const SizedBox(height: 8),
           TabBar(
             controller: _tabs,
+            // Teks besar: tab digeser, bukan dipotong.
+            isScrollable: !brandRoomy(context),
+            tabAlignment: brandRoomy(context) ? null : TabAlignment.start,
             labelColor: kdBlue,
-            unselectedLabelColor: kdMuted,
+            unselectedLabelColor: kdBody,
             indicatorColor: kdBlue,
             indicatorWeight: 3,
-            labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+            dividerColor: Brand.line,
+            labelStyle: Brand.text(14, weight: FontWeight.w600),
+            unselectedLabelStyle: Brand.text(14),
             tabs: const [
               Tab(text: 'Selesai'),
               Tab(text: 'Berlangsung'),
@@ -98,12 +113,13 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
               child: _list(state, items, tab),
             ),
           ),
-        ],
+        ]),
       ),
     );
   }
 
-  Widget _list(KenaliDiriState state, List<HistoryEntry> items, HistoryTabType tab) {
+  Widget _list(
+      KenaliDiriState state, List<HistoryEntry> items, HistoryTabType tab) {
     if (state.loading && state.history.isEmpty) return const KdLoading();
     if (state.error != null && state.history.isEmpty) {
       return KdErrorView(
@@ -128,7 +144,7 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                border: Border.all(color: kdBlue, width: 1.5),
+                color: Brand.tint,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -136,8 +152,8 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
                 children: [
                   Text(
                     _category ?? 'Filter Kategori',
-                    style: const TextStyle(
-                        color: kdBlue, fontWeight: FontWeight.w800, fontSize: 14),
+                    style: Brand.text(13.5,
+                        color: Brand.blue, weight: FontWeight.w600),
                   ),
                   const SizedBox(width: 6),
                   const Icon(Icons.keyboard_arrow_down, color: kdBlue),
@@ -171,27 +187,18 @@ class _Empty extends StatelessWidget {
       HistoryTabType.berlangsung => 'Asesmen Berlangsung Tidak Ditemukan',
       HistoryTabType.dibatalkan => 'Asesmen Dibatalkan Tidak Ditemukan',
     };
-    return Column(
-      children: [
-        Image.asset('assets/images/kenali_diri/Group48098852.png',
-            height: 200, excludeFromSemantics: true),
-        const SizedBox(height: 16),
-        Text(title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontSize: 22, fontWeight: FontWeight.w900, color: kdInk)),
-        const SizedBox(height: 10),
-        const Text(
-          'Belum ada riwayat tes. Mulai Tes Profil Karier untuk melihat hasilmu di sini.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, height: 1.5, color: kdBody),
-        ),
-        const SizedBox(height: 16),
-        KdButton(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: RexiMessage(
+        pose: RexiPose.kosong,
+        title: title,
+        message:
+            'Belum ada riwayat tes. Mulai Tes Profil Karier untuk melihat hasilmu di sini.',
+        action: KdButton(
           label: 'Mulai Tes Profil Karier',
           onPressed: () => context.push('/kenali/info'),
         ),
-      ],
+      ),
     );
   }
 }
@@ -206,105 +213,67 @@ class _HistoryCard extends StatelessWidget {
     final chip = historyChip(item);
     final cancelled = historyTabOf(item) == HistoryTabType.dibatalkan;
     final done = historyTabOf(item) == HistoryTabType.selesai;
-    final chipColor = cancelled
-        ? kdMuted
+    final (chipFg, chipBg) = cancelled
+        ? (kdBody, Brand.canvas)
         : done
-            ? kdBlue
-            : const Color(0xFF0E6178);
+            ? (const Color(0xFF0E7A4F), const Color(0xFFE6F6EE))
+            : (const Color(0xFF8A5100), const Color(0xFFFFF4DE));
     final code = item.riasecCode ?? '';
-    final card = Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: kdLine),
-      ),
+    final card = BrandCard(
+      onTap: cancelled ? null : onTap,
+      flat: cancelled,
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Tes Profil Karier',
-                        style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: kdInk)),
-                    Text(
-                      item.testGoal == 'FIT_CHECK'
-                          ? 'Kecocokan Profesi'
-                          : 'Rekomendasi Profesi',
-                      style: const TextStyle(fontSize: 14, color: kdBody),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: chipColor,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(chip,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12)),
-              ),
+              KdPill(chip, fg: chipFg, bg: chipBg),
+              KdPill(item.testGoal == 'FIT_CHECK'
+                  ? 'Kecocokan Profesi'
+                  : 'Rekomendasi Profesi'),
             ],
           ),
+          const SizedBox(height: 10),
+          Text('Tes Profil Karier', style: Brand.title(17)),
           if (code.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const Text('Kode RIASEC ',
-                    style: TextStyle(fontSize: 14, color: kdBody)),
-                Text(code,
-                    style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: kdBlue,
-                        letterSpacing: 2)),
-              ],
+            const SizedBox(height: 10),
+            Semantics(
+              label: 'Kode RIASEC $code',
+              excludeSemantics: true,
+              child: Row(
+                children: [
+                  for (final l in code.split(''))
+                    Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: RiasecTile(l, size: 36)),
+                  const SizedBox(width: 6),
+                  Text(code, style: Brand.title(16, color: Brand.blue)),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.calendar_month, color: kdBlue, size: 20),
+              const Icon(Icons.calendar_month_rounded,
+                  color: Brand.blue, size: 18),
               const SizedBox(width: 6),
-              Text(_date(item.startedAt),
-                  style: const TextStyle(fontSize: 14, color: kdBody)),
-              const Spacer(),
+              Expanded(
+                  child: Text(_date(item.startedAt), style: Brand.text(13))),
               if (!cancelled)
-                const Icon(Icons.chevron_right, color: kdMuted),
+                const Icon(Icons.chevron_right_rounded, color: Brand.blue),
             ],
           ),
         ],
       ),
     );
-    if (cancelled) {
-      return Semantics(
-        label: 'Tes dibatalkan, tidak bisa dibuka',
-        child: card,
-      );
-    }
     return Semantics(
-      button: true,
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: card,
-        ),
-      ),
+      button: !cancelled,
+      label: cancelled ? 'Tes dibatalkan, tidak bisa dibuka' : null,
+      child: card,
     );
   }
 }

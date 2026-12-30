@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_ribbon.dart';
+import '../../../core/brand/brand_widgets.dart';
 import 'kenali_flow.dart';
-import 'kenali_hero.dart';
-
-/// ---------------------------------------------------------------------------
-/// ASSETS CONSTANTS
-/// ---------------------------------------------------------------------------
+import 'kenali_widgets.dart';
 
 void _safeBack(BuildContext context, {String fallback = '/home'}) async {
   if (Navigator.of(context).canPop()) {
@@ -44,123 +42,93 @@ class _KenaliDiriInfoPageState extends ConsumerState<KenaliDiriInfoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final body =
-        kenaliText.copyWith(fontSize: 14, height: 1.6, color: AuthColors.body);
-    return Scaffold(
-      backgroundColor: kenaliCanvas,
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          KenaliHero(
-            onBack: () => _safeBack(context, fallback: '/kenali'),
-            gradientHeight: 190,
-            children: const [
-              KenaliTagline(
-                title: 'Kenali potensi diri, temukan karier digital impian',
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: _StatsPanel(items: [
-                  ('2', 'Subtest'),
-                  ('76', 'Soal'),
-                  ('Gratis', 'RIASEC'),
-                  ('3', 'Token Ikigai'),
-                ]),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _title('Tentang Kenali Diri'),
-                const SizedBox(height: 6),
-                Text(
-                  'Kenali Diri adalah fitur yang memberikan rekomendasi profesi '
-                  'di bidang digital secara terpersonalisasi, berbasis '
-                  'self-assessment dengan implementasi teori RIASEC oleh '
-                  'Holland dan pendekatan Ikigai.',
-                  style: body,
-                ),
-                TextButton(
-                  onPressed: () => setState(() => expanded = !expanded),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 40),
-                    foregroundColor: AuthColors.blue,
-                    textStyle: kenaliText.copyWith(
-                        fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  child: Text(expanded ? 'Sembunyikan' : 'Lihat Selengkapnya'),
-                ),
-                if (expanded) ...[
-                  const SizedBox(height: 12),
-                  _title('Subtest Kenali Diri'),
-                  const SizedBox(height: 10),
-                  _SubtestTile(
-                    number: 1,
-                    title: 'Tes RIASEC',
-                    detail: '72 soal pilihan ganda · Gratis',
-                    onTap: () => context.push('/kenali/riasec-intro'),
-                  ),
-                  const SizedBox(height: 10),
-                  _SubtestTile(
-                    number: 2,
-                    title: 'Ikigai',
-                    detail: 'Profiling lanjutan · 3 token',
-                    onTap: () => context.push('/kenali/ikigai-intro'),
-                  ),
-                  const SizedBox(height: 24),
-                  _title('Tujuan Kenali Diri'),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Riset internal REXTRA menetapkan tiga persona utama '
-                    'sesuai kondisi dan kebutuhan persiapan karier mahasiswa.',
-                    style: body,
-                  ),
-                  const SizedBox(height: 24),
-                  _title('Langkah Penggunaan'),
-                  const SizedBox(height: 12),
-                  const _Step(1,
-                      'RIASEC gratis. Untuk membuka Ikigai, kamu butuh 3 token.'),
-                  const _Step(2, 'Ketuk tombol “Mulai Kenali Diri”.'),
-                  const _Step(
-                      3, 'Kerjakan semua subtes tanpa keluar aplikasi.'),
-                ],
-              ],
-            ),
-          ),
-        ],
+    final body = Brand.text(14);
+    return BrandHeroPage(
+      title: 'Tes Profil Karier',
+      heading: 'Kenali potensi diri, temukan karier digital impian',
+      pose: RexiPose.peta,
+      onBack: () => _safeBack(context, fallback: '/kenali'),
+      bottom: KdButton(
+        label: 'Mulai Kenali Diri',
+        busy: _busy,
+        onPressed: _start,
       ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: kenaliCardLine)),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            child: AuthPrimaryButton(
-              label: 'Mulai Kenali Diri',
-              loading: _busy,
-              onPressed: _start,
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _StatsPanel(items: [
+            ('2', 'Subtest'),
+            ('76', 'Soal'),
+            ('Gratis', 'RIASEC'),
+            ('3', 'Token Ikigai'),
+          ]),
+          const SizedBox(height: 26),
+          const KdSectionTitle('Tentang Kenali Diri'),
+          const SizedBox(height: 6),
+          Text(
+            'Kenali Diri adalah fitur yang memberikan rekomendasi profesi '
+            'di bidang digital secara terpersonalisasi, berbasis '
+            'self-assessment dengan implementasi teori RIASEC oleh '
+            'Holland dan pendekatan Ikigai.',
+            style: body,
           ),
-        ),
+          TextButton(
+            onPressed: () => setState(() => expanded = !expanded),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 44),
+              foregroundColor: Brand.blue,
+              textStyle: Brand.text(14, weight: FontWeight.w600),
+            ),
+            child: Text(expanded ? 'Sembunyikan' : 'Lihat Selengkapnya'),
+          ),
+          if (expanded) ...[
+            const SizedBox(height: 10),
+            const KdSectionTitle('Subtest Kenali Diri'),
+            const SizedBox(height: 4),
+            RibbonStop(
+              number: 1,
+              done: false,
+              first: true,
+              child: _SubtestTile(
+                title: 'Tes RIASEC',
+                detail: '72 soal pilihan ganda · Gratis',
+                onTap: () => context.push('/kenali/riasec-intro'),
+              ),
+            ),
+            RibbonStop(
+              number: 2,
+              done: false,
+              last: true,
+              child: _SubtestTile(
+                title: 'Ikigai',
+                detail: 'Profiling lanjutan · 3 token',
+                onTap: () => context.push('/kenali/ikigai-intro'),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const KdSectionTitle('Tujuan Kenali Diri'),
+            const SizedBox(height: 6),
+            Text(
+              'Riset internal REXTRA menetapkan tiga persona utama '
+              'sesuai kondisi dan kebutuhan persiapan karier mahasiswa.',
+              style: body,
+            ),
+            const SizedBox(height: 26),
+            const KdSectionTitle('Langkah Penggunaan'),
+            const SizedBox(height: 14),
+            const KdStep(
+                1, 'RIASEC gratis. Untuk membuka Ikigai, kamu butuh 3 token.'),
+            const KdStep(2, 'Ketuk tombol “Mulai Kenali Diri”.'),
+            const KdStep(3, 'Kerjakan semua subtes tanpa keluar aplikasi.'),
+          ],
+        ],
       ),
     );
   }
-
-  Widget _title(String t) => Semantics(
-        header: true,
-        child: Text(t,
-            style:
-                kenaliText.copyWith(fontWeight: FontWeight.w700, fontSize: 17)),
-      );
 }
 
-/// Ringkasan angka, menumpang di tepi bawah kepala gradasi.
+/// Ringkasan angka di atas isi halaman.
 class _StatsPanel extends StatelessWidget {
   const _StatsPanel({required this.items});
 
@@ -169,21 +137,32 @@ class _StatsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!brandRoomy(context)) {
+      // Layar sempit atau teks besar: dua kolom supaya label tidak patah.
+      return BrandCard(
+        padding: const EdgeInsets.fromLTRB(8, 18, 8, 6),
+        child: LayoutBuilder(
+          builder: (_, box) => Wrap(
+            runSpacing: 12,
+            children: [
+              for (final (value, label) in items)
+                SizedBox(
+                    width: box.maxWidth / 2,
+                    child: _MetricItem(value: value, label: label)),
+            ],
+          ),
+        ),
+      );
+    }
     final cells = <Widget>[];
     for (final (i, (value, label)) in items.indexed) {
       if (i > 0) {
-        cells.add(Container(width: 1, height: 32, color: kenaliCardLine));
+        cells.add(Container(width: 1, height: 32, color: Brand.line));
       }
       cells.add(Expanded(child: _MetricItem(value: value, label: label)));
     }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: kenaliCardLine),
-        boxShadow: kenaliShadow,
-      ),
+    return BrandCard(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
       child: Row(children: cells),
     );
   }
@@ -204,19 +183,14 @@ class _MetricItem extends StatelessWidget {
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(value,
-                style: kenaliText.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 20,
-                    color: AuthColors.blue)),
+            child: Text(value, style: Brand.title(20, color: Brand.blue)),
           ),
           const SizedBox(height: 2),
           Text(label,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style:
-                  kenaliText.copyWith(fontSize: 11.5, color: AuthColors.body)),
+              style: Brand.text(11.5)),
         ],
       ),
     );
@@ -225,100 +199,36 @@ class _MetricItem extends StatelessWidget {
 
 class _SubtestTile extends StatelessWidget {
   const _SubtestTile({
-    required this.number,
     required this.title,
     required this.detail,
     required this.onTap,
   });
-  final int number;
   final String title;
   final String detail;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: kenaliCardLine),
-      ),
-      child: InkWell(
+    return Semantics(
+      button: true,
+      child: BrandCard(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF1FF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text('$number',
-                    style: kenaliText.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AuthColors.blue)),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: Brand.text(15,
+                          color: Brand.ink, weight: FontWeight.w600)),
+                  Text(detail, style: Brand.text(12.5)),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: kenaliText.copyWith(
-                            fontSize: 15, fontWeight: FontWeight.w700)),
-                    Text(detail,
-                        style: kenaliText.copyWith(
-                            fontSize: 12.5, color: AuthColors.body)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: AuthColors.ink),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-/// Langkah bernomor (halaman info dan intro subtest).
-class _Step extends StatelessWidget {
-  const _Step(this.number, this.text);
-  final int number;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-                color: AuthColors.blue, shape: BoxShape.circle),
-            child: Text('$number',
-                style: kenaliText.copyWith(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(text,
-                style: kenaliText.copyWith(
-                    fontSize: 14, height: 1.5, color: AuthColors.ink)),
-          ),
-        ],
       ),
     );
   }
@@ -334,6 +244,8 @@ class RiasecIntroPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const _IntroScaffold(
       eyebrow: 'Subtest 1',
+      pose: RexiPose.cari,
+      riasec: true,
       title: 'Tes RIASEC',
       tagline: 'Kenali tipe kepribadian kariermu dari minat dan aktivitas '
           'yang kamu sukai.',
@@ -368,6 +280,7 @@ class IkigaiIntroPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return const _IntroScaffold(
       eyebrow: 'Subtest 2',
+      pose: RexiPose.ide,
       title: 'Ikigai',
       tagline: 'Satukan minat, keahlian, kebutuhan dunia, dan nilai '
           'profesionalmu.',
@@ -395,10 +308,14 @@ class IkigaiIntroPage extends StatelessWidget {
   }
 }
 
-/// Kerangka intro subtest (RIASEC/Ikigai): kepala gradasi, kartu ringkasan,
+/// Kerangka intro subtest (RIASEC/Ikigai): kepala biru, kartu ringkasan,
 /// tentang, langkah bernomor, dan hasil akhir.
 class _IntroScaffold extends StatelessWidget {
   final String eyebrow;
+  final RexiPose pose;
+
+  /// Tampilkan enam ubin huruf RIASEC.
+  final bool riasec;
   final String title;
   final String tagline;
   final List<(String, String)> metrics;
@@ -408,6 +325,8 @@ class _IntroScaffold extends StatelessWidget {
 
   const _IntroScaffold({
     required this.eyebrow,
+    required this.pose,
+    this.riasec = false,
     required this.title,
     required this.tagline,
     required this.metrics,
@@ -419,89 +338,32 @@ class _IntroScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void back() => _safeBack(context, fallback: '/kenali/info');
-    Widget heading(String t) => Semantics(
-          header: true,
-          child: Text(t,
-              style: kenaliText.copyWith(
-                  fontSize: 17, fontWeight: FontWeight.w700)),
-        );
-    return Scaffold(
-      backgroundColor: kenaliCanvas,
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+    return BrandHeroPage(
+      title: eyebrow,
+      heading: title,
+      message: tagline,
+      pose: pose,
+      onBack: back,
+      bottom: KdButton(label: 'Kembali ke Kenali Diri', onPressed: back),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          KenaliHero(
-            onBack: back,
-            gradientHeight: 200,
-            children: [
-              KenaliTagline(eyebrow: eyebrow, title: title, subtitle: tagline),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _StatsPanel(items: metrics),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                heading('Tentang'),
-                const SizedBox(height: 6),
-                Text(description,
-                    style: kenaliText.copyWith(
-                        fontSize: 14, height: 1.6, color: AuthColors.body)),
-                const SizedBox(height: 24),
-                heading('Langkah Pengerjaan'),
-                const SizedBox(height: 12),
-                for (final (i, s) in steps.indexed) _Step(i + 1, s),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEAF1FF),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.insights_rounded,
-                          color: AuthColors.blue),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            heading('Hasil Akhir'),
-                            const SizedBox(height: 4),
-                            Text(resultText,
-                                style: kenaliText.copyWith(
-                                    fontSize: 13.5,
-                                    height: 1.55,
-                                    color: AuthColors.ink)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _StatsPanel(items: metrics),
+          if (riasec) ...[const SizedBox(height: 22), const RiasecTileRow()],
+          const SizedBox(height: 26),
+          const KdSectionTitle('Tentang'),
+          const SizedBox(height: 6),
+          Text(description, style: Brand.text(14)),
+          const SizedBox(height: 26),
+          const KdSectionTitle('Langkah Pengerjaan'),
+          const SizedBox(height: 14),
+          for (final (i, s) in steps.indexed) KdStep(i + 1, s),
+          const SizedBox(height: 10),
+          KdNote(
+              icon: Icons.insights_rounded,
+              title: 'Hasil Akhir',
+              text: resultText),
         ],
-      ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: kenaliCardLine)),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            child: AuthPrimaryButton(
-                label: 'Kembali ke Kenali Diri', onPressed: back),
-          ),
-        ),
       ),
     );
   }

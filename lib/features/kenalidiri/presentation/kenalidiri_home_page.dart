@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../club/data/club_repository.dart';
 import '../../club/presentation/membership_widgets.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
 import '../kenalidiri_controller.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/brand_sky.dart';
 import 'access_code_sheet.dart';
 import 'kenali_hero.dart';
-
-const _blue = Color(0xFF0057FF);
+import 'kenali_widgets.dart';
 
 class KenaliDiriHomePage extends ConsumerStatefulWidget {
   const KenaliDiriHomePage({super.key});
@@ -44,17 +46,12 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
   Widget build(BuildContext context) {
     final state = ref.watch(kenaliDiriProvider);
 
-    if (_checking) {
-      return Scaffold(
-        backgroundColor: kenaliCanvas,
-        appBar: _appBar(context),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
+    if (_checking) return _page(const KdLoading());
 
     switch (state.gate) {
       case KenaliGate.needsPersona:
         return _GatePage(
+          pose: RexiPose.peta,
           title: 'Kenali persona kariermu dulu',
           body: 'Selesaikan tes persona dulu untuk membuka Kenali Diri.',
           action: 'Mulai Tes Persona',
@@ -65,6 +62,7 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
         );
       case KenaliGate.needsEducation:
         return _GatePage(
+          pose: RexiPose.wisuda,
           title: 'Lengkapi data pendidikan',
           body: 'Simpan data pendidikanmu di Jejak Studi dulu.',
           action: 'Buka Jejak Studi',
@@ -84,7 +82,6 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
             'Kenali minat kariermu lewat RIASEC (gratis), lalu buka Ikigai untuk rekomendasi profesi yang lebih tepat.',
         badge: state.careerProfileBadge,
         price: 'RIASEC gratis · Ikigai 3 token',
-        bannerAsset: 'assets/images/kenali_diri/Rectangle34624559.png',
         onTap: () => context.push('/kenali/info'),
       ),
       const _AssessmentCard(
@@ -95,120 +92,87 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
       ),
     ];
 
-    return Scaffold(
-      backgroundColor: kenaliCanvas,
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 28),
-          children: [
-            KenaliHero(
-              onBack: () => popOrGo(context, '/persona/result'),
-              gradientHeight: 190,
-              children: [
-                const KenaliTagline(
-                  title: 'Kenali potensi diri, temukan karier digital impian',
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: MembershipStatusCard(
-                    status: ref.watch(membershipStatusProvider).valueOrNull,
-                    tokenOwned: state.balance,
-                    onAddToken: () => showAccessCodeSheet(context),
-                  ),
-                ),
-              ],
-            ),
-            if (state.error != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline,
-                        color: Color(0xFFB91C1C), size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Saldo token dan riwayat belum bisa dimuat.',
-                        style: kenaliText.copyWith(
-                            color: const Color(0xFFB91C1C), fontSize: 13),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: state.loading ? null : _refresh,
-                      child: const Text('Coba lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 24),
+    return _page(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MembershipStatusCard(
+            status: ref.watch(membershipStatusProvider).valueOrNull,
+            tokenOwned: state.balance,
+            onAddToken: () => showAccessCodeSheet(context),
+          ),
+          if (state.error != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+              padding: const EdgeInsets.only(top: 10),
               child: Row(
                 children: [
+                  const Icon(Icons.error_outline, color: kdError, size: 20),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              'Asesmen Karier',
-                              overflow: TextOverflow.ellipsis,
-                              style: kenaliText.copyWith(
-                                  fontSize: 18, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 9, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEAF1FF),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '${cards.length}',
-                            semanticsLabel: '${cards.length} tes',
-                            style: kenaliText.copyWith(
-                                color: AuthColors.blue,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'Saldo token dan riwayat belum bisa dimuat.',
+                      style: Brand.text(13, color: kdError),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Informasi kategori tes',
-                    onPressed: () => _showInfoSheet(context),
-                    icon: const Icon(Icons.info_outline_rounded,
-                        color: AuthColors.body),
+                  TextButton(
+                    onPressed: state.loading ? null : _refresh,
+                    child: const Text('Coba lagi'),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 6),
-            ...cards.map((c) => Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: c,
-                )),
-            const SizedBox(height: 12),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: Row(children: [
+                  const Flexible(child: KdSectionTitle('Asesmen Karier')),
+                  const SizedBox(width: 8),
+                  Semantics(
+                    label: '${cards.length} tes',
+                    excludeSemantics: true,
+                    child: KdPill('${cards.length}'),
+                  ),
+                ]),
+              ),
+              IconButton(
+                tooltip: 'Informasi kategori tes',
+                onPressed: () => _showInfoSheet(context),
+                icon: const Icon(Icons.info_outline_rounded, color: Brand.blue),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final (i, c) in cards.indexed)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _HistoryTile(onTap: () => context.push('/kenali/history')),
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Reveal(order: i + 1, child: c),
             ),
-          ],
-        ),
+          const SizedBox(height: 6),
+          Reveal(
+            order: 3,
+            child: _HistoryTile(onTap: () => context.push('/kenali/history')),
+          ),
+        ],
       ),
+      onRefresh: _refresh,
     );
   }
+
+  Widget _page(Widget child, {RefreshCallback? onRefresh}) => BrandHeroPage(
+        title: 'Kenali Diri',
+        heading: 'Kenali potensi diri, temukan karier digital impian',
+        pose: RexiPose.potensi,
+        onBack: () => popOrGo(context, '/persona/result'),
+        onRefresh: onRefresh,
+        child: child,
+      );
 
   void _showInfoSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -216,13 +180,6 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
       builder: (_) => const _InfoBottomSheet(),
     );
   }
-}
-
-PreferredSizeWidget _appBar(BuildContext context) {
-  return AuthAppBar(
-    title: 'Kenali Diri',
-    onBack: () => popOrGo(context, '/persona/result'),
-  );
 }
 
 /// Status membership dan saldo token (komponen "Status Membership").
@@ -269,20 +226,27 @@ class MembershipStatusCard extends StatelessWidget {
           bar,
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 2, 0, 2),
-            child: Row(
-              children: [
-                Expanded(child: Text('Ikigai butuh 3 token.', style: caption)),
-                TextButton.icon(
-                  onPressed: onAddToken,
-                  icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                  label: const Text('Tambah token'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AuthColors.blue,
-                    textStyle: kenaliText.copyWith(
-                        fontSize: 13.5, fontWeight: FontWeight.w600),
+            // Teks besar: tombolnya turun ke baris sendiri.
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Ikigai butuh 3 token.', style: caption),
+                  TextButton.icon(
+                    onPressed: onAddToken,
+                    icon:
+                        const Icon(Icons.add_circle_outline_rounded, size: 18),
+                    label: const Text('Tambah token'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AuthColors.blue,
+                      textStyle: kenaliText.copyWith(
+                          fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -298,49 +262,22 @@ class MembershipStatusCard extends StatelessWidget {
           const Color(0xFFB42318),
           const Color(0xFFFEECEB)
         ),
-      AssessmentBadgeType.disarankan => (
-          const Color(0xFF1450E3),
-          const Color(0xFFEAF1FF)
-        ),
+      AssessmentBadgeType.disarankan => (Brand.blue, Brand.tint),
       AssessmentBadgeType.penguat => (
           const Color(0xFF0F6F6A),
           const Color(0xFFE3F6F5)
         ),
     };
 
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, {required this.fg, required this.bg});
-  final String text;
-  final Color fg;
-  final Color bg;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(text,
-          style: kenaliText.copyWith(
-              color: fg, fontSize: 11.5, fontWeight: FontWeight.w700)),
-    );
-  }
-}
-
-/// Kartu tes. Tes yang tersedia tampil dengan ilustrasinya; tes yang belum
-/// tersedia ([onTap] null) tampil ringkas tanpa ilustrasi.
+/// Kartu tes. Tes yang tersedia tampil dengan ubin RIASEC; tes yang belum
+/// tersedia ([onTap] null) tampil ringkas.
 class _AssessmentCard extends StatelessWidget {
   final String title;
   final String? description;
   final AssessmentBadgeType badge;
   final String price;
 
-  /// Ilustrasi hanya untuk tes yang sudah bisa dikerjakan.
-  final String? bannerAsset;
-
-  /// Null = not available yet; the card is shown dimmed and does nothing.
+  /// Null = belum tersedia.
   final VoidCallback? onTap;
 
   const _AssessmentCard({
@@ -348,7 +285,6 @@ class _AssessmentCard extends StatelessWidget {
     this.description,
     required this.badge,
     required this.price,
-    this.bannerAsset,
     required this.onTap,
   });
 
@@ -360,103 +296,78 @@ class _AssessmentCard extends StatelessWidget {
       spacing: 6,
       runSpacing: 6,
       children: [
-        _Pill(badge.label, fg: badgeFg, bg: badgeBg),
-        _Pill(price,
-            fg: enabled ? AuthColors.body : const Color(0xFF5B616B),
-            bg: const Color(0xFFF1F3F6)),
+        KdPill(badge.label, fg: badgeFg, bg: badgeBg),
+        KdPill(price, fg: Brand.body, bg: Brand.canvas),
       ],
     );
-    final Widget content;
-    if (enabled) {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (bannerAsset != null)
-            Image.asset(
-              bannerAsset!,
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
-              excludeFromSemantics: true,
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                pills,
-                const SizedBox(height: 10),
-                Text(title,
-                    style: kenaliText.copyWith(
-                        fontSize: 17, fontWeight: FontWeight.w700)),
-                if (description != null) ...[
-                  const SizedBox(height: 4),
-                  Text(description!,
-                      style: kenaliText.copyWith(
-                          fontSize: 13.5, height: 1.5, color: AuthColors.body)),
-                ],
-                const SizedBox(height: 12),
-                Row(
+    final content = enabled
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [Brand.tint, Brand.ice]),
+                  borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(Brand.cardRadius)),
+                ),
+                child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
+                    child: RiasecTileRow()),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Lihat detail tes',
-                        style: kenaliText.copyWith(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AuthColors.blue)),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward_rounded,
-                        size: 18, color: AuthColors.blue),
+                    pills,
+                    const SizedBox(height: 10),
+                    Text(title, style: Brand.title(18)),
+                    if (description != null) ...[
+                      const SizedBox(height: 4),
+                      Text(description!, style: Brand.text(13.5)),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text('Lihat detail tes',
+                              style: Brand.text(14,
+                                  color: Brand.blue, weight: FontWeight.w600)),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.arrow_forward_rounded,
+                            size: 18, color: Brand.blue),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
-          ),
-        ],
-      );
-    } else {
-      content = Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F3F6),
-                borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.work_outline_rounded,
-                  color: Color(0xFF5B616B)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style: kenaliText.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AuthColors.body)),
-                  const SizedBox(height: 6),
-                  pills,
-                ],
+            ],
+          )
+        : Row(
+            children: [
+              const BrandIconTile(icon: Icons.work_outline_rounded),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Brand.text(15, weight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    pills,
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-      );
-    }
+            ],
+          );
     return Semantics(
       button: enabled,
       enabled: enabled,
-      child: Material(
-        color: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: kenaliCardLine),
-        ),
-        child: InkWell(onTap: onTap, child: content),
+      child: BrandCard(
+        onTap: onTap,
+        padding: enabled ? EdgeInsets.zero : const EdgeInsets.all(16),
+        flat: !enabled,
+        child: content,
       ),
     );
   }
@@ -468,46 +379,28 @@ class _HistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: kenaliCardLine),
-      ),
-      child: InkWell(
+    return Semantics(
+      button: true,
+      child: BrandCard(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF1FF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child:
-                    const Icon(Icons.history_rounded, color: AuthColors.blue),
+        child: Row(
+          children: [
+            const BrandIconTile(icon: Icons.history_rounded),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Lihat Riwayat',
+                      style: Brand.text(15,
+                          color: Brand.ink, weight: FontWeight.w600)),
+                  Text('Hasil tes dan rekomendasi profesimu',
+                      style: Brand.text(12.5)),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Lihat Riwayat',
-                        style: kenaliText.copyWith(
-                            fontSize: 15, fontWeight: FontWeight.w700)),
-                    Text('Hasil tes dan rekomendasi profesimu',
-                        style: kenaliText.copyWith(
-                            fontSize: 12.5, color: AuthColors.body)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: AuthColors.ink),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+          ],
         ),
       ),
     );
@@ -515,14 +408,16 @@ class _HistoryTile extends StatelessWidget {
 }
 
 /// Gerbang sebelum Kenali Diri terbuka (persona atau data pendidikan
-/// belum ada). Satu ilustrasi gembok, satu tombol.
+/// belum ada). Satu Rexi, satu tombol.
 class _GatePage extends StatelessWidget {
+  final RexiPose pose;
   final String title;
   final String body;
   final String action;
   final VoidCallback onAction;
 
   const _GatePage({
+    required this.pose,
     required this.title,
     required this.body,
     required this.action,
@@ -531,38 +426,20 @@ class _GatePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: _appBar(context),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-          children: [
-            Image.asset(
-              'assets/images/kenali_diri/PembatasanaksesfiturUntukPersona.png',
-              height: 200,
-              excludeFromSemantics: true,
-            ),
-            const SizedBox(height: 20),
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: kenaliText.copyWith(
-                    fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style: kenaliText.copyWith(
-                  fontSize: 14, height: 1.5, color: AuthColors.body),
-            ),
-            const SizedBox(height: 24),
-            AuthPrimaryButton(label: action, onPressed: onAction),
-          ],
-        ),
+    return RexiStagePage(
+      pose: pose,
+      onBack: () => popOrGo(context, '/persona/result'),
+      bottom: KdButton(label: action, onPressed: onAction),
+      child: Column(
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title,
+                textAlign: TextAlign.center, style: Brand.title(22)),
+          ),
+          const SizedBox(height: 8),
+          Text(body, textAlign: TextAlign.center, style: Brand.text(14.5)),
+        ],
       ),
     );
   }
@@ -573,95 +450,50 @@ class _InfoBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget para(String t) => Align(
-          alignment: Alignment.centerLeft,
-          child: Text(t, style: const TextStyle(fontSize: 14, height: 1.5)),
-        );
-    Widget heading(String t) => Align(
-          alignment: Alignment.centerLeft,
-          child: Text(t,
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        );
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+    Widget category(AssessmentBadgeType b, String text) {
+      final (fg, bg) = _badgeTone(b);
+      return Padding(
+        padding: const EdgeInsets.only(top: 14),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.description, color: _blue),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Informasi Umum',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Tutup',
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const Divider(),
-            const SizedBox(height: 8),
-            heading('Tentang fitur'),
-            const SizedBox(height: 10),
-            para('Kenali Diri membantumu memahami minat dan arah kariermu '
-                'lewat tes, lalu memberi rekomendasi profesi yang cocok.'),
-            const SizedBox(height: 16),
-            heading('Kategori Tes'),
-            const SizedBox(height: 8),
-            para('Kategori membantu menentukan prioritas asesmen sesuai '
-                'kebutuhanmu'),
-            const SizedBox(height: 14),
-            const _InfoChip(text: 'WAJIB', color: Color(0xFFE85050)),
-            const SizedBox(height: 8),
-            para('Perlu kamu selesaikan sesuai persona kariermu.'),
-            const SizedBox(height: 14),
-            const _InfoChip(text: 'DISARANKAN', color: _blue),
-            const SizedBox(height: 8),
-            para('Sangat membantu untuk persona kariermu, tapi tidak wajib.'),
-            const SizedBox(height: 14),
-            const _InfoChip(text: 'PENGUAT', color: Color(0xFF1FB9B2)),
-            const SizedBox(height: 8),
-            para('Tes tambahan untuk melengkapi hasilmu.'),
+            KdPill(b.label, fg: fg, bg: bg),
+            const SizedBox(height: 6),
+            Text(text, style: Brand.text(14)),
           ],
         ),
-      ),
-    );
-  }
-}
+      );
+    }
 
-class _InfoChip extends StatelessWidget {
-  final String text;
-  final Color color;
-
-  const _InfoChip({
-    required this.text,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
-            fontSize: 14,
-          ),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const KdSheetTitle('Informasi Umum'),
+            const SizedBox(height: 12),
+            const KdSectionTitle('Tentang fitur'),
+            const SizedBox(height: 6),
+            Text(
+                'Kenali Diri membantumu memahami minat dan arah kariermu '
+                'lewat tes, lalu memberi rekomendasi profesi yang cocok.',
+                style: Brand.text(14)),
+            const SizedBox(height: 20),
+            const KdSectionTitle('Kategori Tes'),
+            const SizedBox(height: 6),
+            Text(
+                'Kategori membantu menentukan prioritas asesmen sesuai '
+                'kebutuhanmu',
+                style: Brand.text(14)),
+            category(AssessmentBadgeType.wajib,
+                'Perlu kamu selesaikan sesuai persona kariermu.'),
+            category(AssessmentBadgeType.disarankan,
+                'Sangat membantu untuk persona kariermu, tapi tidak wajib.'),
+            category(AssessmentBadgeType.penguat,
+                'Tes tambahan untuk melengkapi hasilmu.'),
+          ],
         ),
       ),
     );

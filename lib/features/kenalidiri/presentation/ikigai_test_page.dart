@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_ribbon.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../../core/utils/nav_utils.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/brand_sky.dart';
 import '../data/career_profile_api.dart';
 import '../kenalidiri_controller.dart';
 import 'kenali_widgets.dart';
@@ -202,28 +208,26 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: _done ? null : kdAppBar(context, 'IKIGAI TEST'),
-      body: _body(),
-    );
-  }
-
-  Widget _body() {
     if (_done) return _DoneView(token: widget.token);
     if (_intro) {
       return KdTransition(
-        subtitle: 'Subtest 2 – Tes Profil Karier',
-        pill: 'IKIGAI TEST',
-        bannerAsset: 'assets/images/ikigai.png',
+        title: 'Subtest 2',
+        heading: 'Ikigai',
+        pose: RexiPose.ide,
         steps: const [
           'Ada 4 pertanyaan, satu untuk tiap dimensi Ikigai.',
           'Pilih profesi yang paling sesuai, atau pilih "Lainnya – Tulis Sendiri".',
           'Tulis alasanmu dengan jujur, sesuai pengalamanmu sendiri.',
           'Jawaban yang sudah dikirim tidak bisa diubah.',
         ],
+        onBack: () => popOrGo(context, '/kenali'),
         onNext: () => setState(() => _intro = false),
       );
     }
+    return Scaffold(appBar: kdAppBar(context, 'Ikigai'), body: _body());
+  }
+
+  Widget _body() {
     if (_loading) {
       return const KdLoading(message: 'Menyiapkan pertanyaan Ikigai untukmu…');
     }
@@ -249,62 +253,46 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
             children: [
               _ProgressHeader(number: number, total: _dims.length),
               const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: kdLine),
-                ),
+              BrandCard(
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDBEAFE),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(dim.label,
-                          style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: kdBlue)),
-                    ),
+                    KdPill(dim.label),
                     const SizedBox(height: 10),
                     Text(dim.questionPrompt,
-                        style: const TextStyle(
-                            fontSize: 15,
-                            height: 1.5,
-                            fontWeight: FontWeight.w600,
-                            color: kdInk)),
-                    const SizedBox(height: 14),
-                    for (final c in _candidates)
-                      _OptionTile(
-                        title: c.professionName,
-                        detail: _optionText(c, dim.key),
-                        selected: _choice == c.professionId,
-                        onTap: _sending ? null : () => _choose(c.professionId),
-                      ),
-                    _OptionTile(
-                      title: 'Lainnya – Tulis Sendiri',
-                      selected: _choice == _other,
-                      onTap: _sending ? null : () => _choose(_other),
-                    ),
+                        style: Brand.text(15.5,
+                            color: Brand.ink, weight: FontWeight.w600)),
                   ],
                 ),
+              ),
+              const SizedBox(height: 14),
+              for (final c in _candidates) ...[
+                KdOption(
+                  title: c.professionName,
+                  detail: _optionText(c, dim.key),
+                  selected: _choice == c.professionId,
+                  onTap: _sending ? null : () => _choose(c.professionId),
+                ),
+                const SizedBox(height: 10),
+              ],
+              KdOption(
+                title: 'Lainnya – Tulis Sendiri',
+                selected: _choice == _other,
+                onTap: _sending ? null : () => _choose(_other),
               ),
               if (_choice != null) ...[
                 const SizedBox(height: 18),
                 Text(
-                  selected ? 'Mengapa Sesuai untukmu?' : 'Ceritakan preferensimu',
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w800, color: kdInk),
+                  selected
+                      ? 'Mengapa Sesuai untukmu?'
+                      : 'Ceritakan preferensimu',
+                  style: Brand.title(16),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   selected ? dim.helperSelected : dim.helperNotSelected,
-                  style: const TextStyle(fontSize: 13, height: 1.5, color: kdBody),
+                  style: Brand.text(13),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -316,21 +304,17 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
                   onChanged: (_) {
                     if (_fieldError != null) setState(() => _fieldError = null);
                   },
-                  decoration: InputDecoration(
-                    hintText: selected
-                        ? dim.exampleSelected
-                        : dim.exampleNotSelected,
-                    hintMaxLines: 4,
-                    errorText: _fieldError,
-                    errorMaxLines: 2,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                  ),
+                  style: Brand.text(14.5, color: Brand.ink),
+                  decoration: authInputDecoration(
+                    selected ? dim.exampleSelected : dim.exampleNotSelected,
+                  ).copyWith(
+                      hintMaxLines: 4,
+                      errorText: _fieldError,
+                      errorMaxLines: 2),
                 ),
               ] else if (_fieldError != null) ...[
                 const SizedBox(height: 10),
-                Text(_fieldError!,
-                    style: const TextStyle(fontSize: 13, color: kdError)),
+                Text(_fieldError!, style: Brand.text(13, color: kdError)),
               ],
             ],
           ),
@@ -346,7 +330,15 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(_submitError!,
-                        style: const TextStyle(fontSize: 13, color: kdError)),
+                        // Dengan keyboard terbuka, sisakan ruang untuk isian;
+                        // pesan utuh tampil lagi setelah ditutup.
+                        maxLines: MediaQuery.viewInsetsOf(context).bottom > 0
+                            ? 2
+                            : null,
+                        overflow: MediaQuery.viewInsetsOf(context).bottom > 0
+                            ? TextOverflow.ellipsis
+                            : null,
+                        style: Brand.text(13, color: kdError)),
                   ),
                 ],
               ),
@@ -371,25 +363,27 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
 
   Widget _scoringRetryView() {
     if (_sending) return const KdLoading(message: 'Menghitung rekomendasimu…');
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Text(
-            'Semua jawabanmu sudah tersimpan, tapi rekomendasinya belum berhasil dihitung.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, height: 1.5, color: kdBody),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: RexiMessage(
+          pose: RexiPose.bingung,
+          title: 'Rekomendasi belum terhitung',
+          message:
+              'Semua jawabanmu sudah tersimpan, tapi rekomendasinya belum berhasil dihitung.',
+          action: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_submitError != null) ...[
+                Text(_submitError!,
+                    textAlign: TextAlign.center,
+                    style: Brand.text(13, color: kdError)),
+                const SizedBox(height: 12),
+              ],
+              KdButton(label: 'Hitung Rekomendasi', onPressed: _retryScoring),
+            ],
           ),
-          if (_submitError != null) ...[
-            const SizedBox(height: 8),
-            Text(_submitError!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: kdError)),
-          ],
-          const SizedBox(height: 16),
-          KdButton(label: 'Hitung Rekomendasi', onPressed: _retryScoring),
-        ],
+        ),
       ),
     );
   }
@@ -405,95 +399,14 @@ class _ProgressHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Soal ke $number dari $total',
-            style: const TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: kdInk)),
+        Text('Soal ke $number dari $total', style: Brand.title(16)),
         const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: (number - 1) / total,
-            minHeight: 8,
-            backgroundColor: const Color(0xFFE5E7EB),
-            color: kdBlue,
-          ),
+        RibbonProgress(
+          step: number - 1,
+          total: total,
+          label: '${number - 1} dari $total dimensi selesai',
         ),
       ],
-    );
-  }
-}
-
-class _OptionTile extends StatelessWidget {
-  final String title;
-  final String? detail;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const _OptionTile({
-    required this.title,
-    this.detail,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Semantics(
-        inMutuallyExclusiveGroup: true,
-        checked: selected,
-        button: true,
-        child: Material(
-          color: selected ? const Color(0xFFEFF6FF) : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onTap,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                    color: selected ? kdBlue : kdLine,
-                    width: selected ? 1.5 : 1),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                    color: selected ? kdBlue : kdMuted,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title,
-                            style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: kdInk)),
-                        if (detail != null) ...[
-                          const SizedBox(height: 4),
-                          Text(detail!,
-                              style: const TextStyle(
-                                  fontSize: 13, height: 1.5, color: kdBody)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -505,57 +418,23 @@ class _DoneView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void open() => context.go('/kenali/result/recommendation/$token');
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF3B82F6), Color(0xFFBFDBFE), Colors.white],
-        ),
+    return RexiStagePage(
+      pose: RexiPose.bintang,
+      bottom: KdButton(
+        label: 'Lihat Hasil',
+        onPressed: () => context.go('/kenali/result/recommendation/$token'),
       ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 20),
-          child: Column(
-            children: [
-              const Text(
-                'Tes Profil Karier',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900),
-              ),
-              const Text(
-                'Berhasil Dituntaskan!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const Spacer(),
-              Semantics(
-                button: true,
-                label: 'Lihat highlight profil karier',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: open,
-                  child: Image.asset(
-                    'assets/images/kenali_diri/BannerKenaliDiri.png',
-                    height: 200,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              const Text(
-                'Ketuk gambar di atas atau tombol di bawah untuk melihat rekomendasi profesimu.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, height: 1.5, color: kdInk),
-              ),
-              const SizedBox(height: 16),
-              KdButton(label: 'Lihat Hasil', onPressed: open),
-            ],
-          ),
-        ),
+      child: Column(
+        children: [
+          Text('Tes Profil Karier',
+              textAlign: TextAlign.center, style: Brand.title(24)),
+          Text('Berhasil Dituntaskan!',
+              textAlign: TextAlign.center,
+              style: Brand.title(18, color: Brand.blue)),
+          const SizedBox(height: 10),
+          Text('Ketuk tombol di bawah untuk melihat rekomendasi profesimu.',
+              textAlign: TextAlign.center, style: Brand.text(14.5)),
+        ],
       ),
     );
   }

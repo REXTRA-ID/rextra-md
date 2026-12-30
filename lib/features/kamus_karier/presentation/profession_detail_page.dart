@@ -3,7 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_ribbon.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../kenalidiri/presentation/kenali_widgets.dart'
+    show KdCodeRow, KdPill, KdSectionTitle;
 import '../../persona/presentation/persona_missions.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart'
     show PortfolioLoadError;
@@ -95,15 +100,18 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
   Widget build(BuildContext context) {
     final d = _detail;
     return Scaffold(
+      appBar: d == null || _loading
+          ? BrandAppBar(title: 'Detail Profesi', onBack: _back)
+          : null,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : d == null
-              ? SafeArea(child: _errorView())
+              ? _errorView()
               : _content(d),
       bottomNavigationBar: d == null
           ? null
           : SafeArea(
-              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              minimum: const EdgeInsets.fromLTRB(24, 10, 24, 16),
               child: AuthPrimaryButton(
                 label: 'Tambah ke Rencana Karier',
                 onPressed: () => context.push(Uri(
@@ -116,44 +124,26 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
 
   Widget _errorView() {
     final notFound = _error == 'Profesi tidak ditemukan.';
-    return Stack(
-      children: [
-        if (notFound)
-          Center(
-            child: Padding(
+    return notFound
+        ? Center(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.search_off_rounded,
-                      size: 44, color: AuthColors.body),
-                  const SizedBox(height: 12),
-                  Text('Profesi tidak ditemukan.',
-                      textAlign: TextAlign.center,
-                      style: kamusPoppins.copyWith(
-                          fontSize: 16, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 6),
-                  Text('Profesi ini mungkin sudah dihapus dari Kamus Karier.',
-                      textAlign: TextAlign.center,
-                      style: kamusPoppins.copyWith(color: AuthColors.body)),
-                  const SizedBox(height: 16),
-                  OutlinedButton(
-                    onPressed: () => context.go('/home?tab=kamus'),
-                    child: const Text('Kembali ke Kamus Karier'),
-                  ),
-                ],
+              child: RexiMessage(
+                pose: RexiPose.kosong,
+                title: 'Profesi tidak ditemukan.',
+                message: 'Profesi ini mungkin sudah dihapus dari Kamus Karier.',
+                action: AuthSecondaryButton(
+                  label: 'Kembali ke Kamus Karier',
+                  onPressed: () => context.go('/home?tab=kamus'),
+                ),
               ),
             ),
           )
-        else
-          PortfolioLoadError(
+        : PortfolioLoadError(
             title: 'Detail belum bisa ditampilkan',
             message: _error ?? '',
             onRetry: _load,
-          ),
-        Positioned(left: 16, top: 12, child: _BackButton(onTap: _back)),
-      ],
-    );
+          );
   }
 
   Widget _content(ProfessionDetail d) {
@@ -162,90 +152,95 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
     final top = MediaQuery.paddingOf(context).top;
     // Satu Stack (bukan dua sliver): viewport menggambar sliver pertama
     // paling atas, jadi lembar putih harus satu lapis dengan fotonya.
-    return SingleChildScrollView(
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 260 + top,
-            child: ProfessionImage(
-                imageUrl: d.imageUrl,
-                category: category,
-                iconSize: 72,
-                hero: true),
-          ),
-          Padding(
-            padding: EdgeInsets.only(top: 232 + top),
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: SingleChildScrollView(
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: 260 + top,
+                child: ProfessionImage(
+                    imageUrl: d.imageUrl,
+                    category: category,
+                    iconSize: 72,
+                    hero: true),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              // Jam dan baterai tetap terbaca di atas foto yang terang.
+              if (d.imageUrl != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: top + 72,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xCC0046E6), Color(0x000046E6)],
+                      ),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.only(top: 232 + top),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Brand.canvas,
+                    borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(Brand.sheetRadius)),
+                  ),
+                  constraints: BoxConstraints(
+                      minHeight: MediaQuery.sizeOf(context).height - 300 - top),
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: category.isEmpty
-                              ? const SizedBox.shrink()
-                              : Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: AuthColors.blue,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(category,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: kamusPoppins.copyWith(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600)),
-                                ),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: category.isEmpty
+                                  ? const SizedBox.shrink()
+                                  : KdPill(category),
+                            ),
+                          ),
+                          PlanCount(count: d.planCount, size: 15),
+                          const SizedBox(width: 6),
+                          _LikeButton(
+                            detail: d,
+                            busy: _savingLike,
+                            onTap: _toggleLike,
+                          ),
+                        ],
                       ),
-                      PlanCount(count: d.planCount, size: 15),
-                      const SizedBox(width: 6),
-                      _LikeButton(
-                        detail: d,
-                        busy: _savingLike,
-                        onTap: _toggleLike,
+                      const SizedBox(height: 16),
+                      Semantics(
+                        header: true,
+                        child: Text(d.name, style: Brand.title(24)),
                       ),
+                      const SizedBox(height: 16),
+                      _FitEntry(
+                          onTap: () => context
+                              .push('/kamus-karier/${d.slug}/kecocokan')),
+                      const SizedBox(height: 16),
+                      _Tabs(
+                          selected: _tab,
+                          onSelect: (i) => setState(() => _tab = i)),
+                      ..._tabContent(d),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Semantics(
-                    header: true,
-                    child: Text(d.name,
-                        style: kamusPoppins.copyWith(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            height: 1.25)),
-                  ),
-                  const SizedBox(height: 16),
-                  _FitEntry(
-                      onTap: () =>
-                          context.push('/kamus-karier/${d.slug}/kecocokan')),
-                  const SizedBox(height: 16),
-                  _Tabs(
-                      selected: _tab,
-                      onSelect: (i) => setState(() => _tab = i)),
-                  ..._tabContent(d),
-                ],
+                ),
               ),
-            ),
+              Positioned(
+                  left: 16, top: top + 8, child: _BackButton(onTap: _back)),
+            ],
           ),
-          Positioned(left: 16, top: top + 12, child: _BackButton(onTap: _back)),
-        ],
-      ),
-    );
+        ));
   }
 
   /// Isi tab: Profil (tentang, tugas, RIASEC), Kualifikasi (keahlian,
@@ -268,28 +263,8 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (d.riasecCode != null)
-                      Row(children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE8F0FF),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(d.riasecCode!,
-                              style: kamusPoppins.copyWith(
-                                  color: AuthColors.blue,
-                                  fontWeight: FontWeight.w700)),
-                        ),
-                        if (d.riasecTitle != null) ...[
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(d.riasecTitle!,
-                                style: kamusPoppins.copyWith(
-                                    fontSize: 14, fontWeight: FontWeight.w600)),
-                          ),
-                        ],
-                      ]),
+                      KdCodeRow(
+                          code: d.riasecCode!, title: d.riasecTitle ?? ''),
                     if (riasec != null) ...[
                       const SizedBox(height: 8),
                       _Body(riasec),
@@ -314,7 +289,16 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
                 child: Column(
                   children: [
                     for (final (i, c) in d.careerPaths.indexed)
-                      _CareerStep(step: c, last: i == d.careerPaths.length - 1),
+                      RibbonStop(
+                        number: i + 1,
+                        done: false,
+                        first: i == 0,
+                        last: i == d.careerPaths.length - 1,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 24),
+                          child: _CareerStep(step: c),
+                        ),
+                      ),
                   ],
                 )),
           if (d.marketInsights.isNotEmpty)
@@ -325,12 +309,11 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
       if (sections.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 24),
-          child: Text('Data bagian ini belum tersedia.',
-              style: kamusPoppins.copyWith(color: AuthColors.body)),
+          child: Text('Data bagian ini belum tersedia.', style: Brand.text(14)),
         )
       else
         ...sections,
-      const SizedBox(height: 8),
+      const SizedBox(height: 24),
     ];
   }
 }
@@ -349,58 +332,67 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AuthColors.line)),
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(Brand.buttonRadius),
+        boxShadow: Brand.shadow,
       ),
       child: Row(
         children: [
           for (final (i, (label, icon)) in _items.indexed)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                child: InkWell(
-                  onTap: () => onSelect(i),
-                  child: Container(
-                    height: 46,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                            color: i == selected
-                                ? AuthColors.blue
-                                : Colors.transparent,
-                            width: 2),
-                      ),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(icon,
-                              size: 18,
-                              color: i == selected
-                                  ? AuthColors.blue
-                                  : AuthColors.body),
-                          const SizedBox(width: 6),
-                          Text(label,
-                              style: kamusPoppins.copyWith(
-                                  fontSize: 13.5,
-                                  fontWeight: i == selected
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                  color: i == selected
-                                      ? AuthColors.blue
-                                      : AuthColors.body)),
-                        ],
-                      ),
-                    ),
+            Expanded(child: _segment(context, i, label, icon)),
+        ],
+      ),
+    );
+  }
+
+  Widget _segment(BuildContext context, int i, String label, IconData icon) {
+    final on = i == selected;
+    final radius = BorderRadius.circular(14);
+    return Semantics(
+      button: true,
+      selected: on,
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          color: on ? Brand.blue : Brand.blue.withValues(alpha: 0),
+          borderRadius: radius,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: () => onSelect(i),
+            child: SizedBox(
+              height: 44,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Teks besar: ikon mengalah supaya label tetap terbaca.
+                      if (brandRoomy(context)) ...[
+                        Icon(icon,
+                            size: 18, color: on ? Colors.white : Brand.body),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(label,
+                          style: Brand.text(13.5,
+                              color: on ? Colors.white : Brand.body,
+                              weight: on ? FontWeight.w600 : FontWeight.w500)),
+                    ],
                   ),
                 ),
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -421,15 +413,9 @@ class _AboutCardState extends State<_AboutCard> {
 
   @override
   Widget build(BuildContext context) {
-    final style = kamusPoppins.copyWith(
-        fontSize: 14, height: 1.6, color: AuthColors.body);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AuthColors.line),
-      ),
+    final style = Brand.text(14);
+    return BrandCard(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
       child: LayoutBuilder(builder: (context, box) {
         final painter = TextPainter(
           text: TextSpan(text: widget.text, style: style),
@@ -441,19 +427,7 @@ class _AboutCardState extends State<_AboutCard> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              const Icon(Icons.article_outlined,
-                  size: 20, color: AuthColors.ink),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text('Tentang Profesi',
-                      style: kamusPoppins.copyWith(
-                          fontSize: 15, fontWeight: FontWeight.w600)),
-                ),
-              ),
-            ]),
+            const KdSectionTitle('Tentang Profesi'),
             const SizedBox(height: 8),
             Text(widget.text,
                 style: style,
@@ -503,42 +477,27 @@ class _FitEntry extends StatelessWidget {
       button: true,
       label: 'Cek Kecocokan, berdasarkan profil karier',
       excludeSemantics: true,
-      child: Material(
-        color: const Color(0xFFEEF4FF),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                      color: AuthColors.blue, shape: BoxShape.circle),
-                  child: const Icon(Icons.fact_check_rounded,
-                      color: Colors.white, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Cek Kecocokan',
-                          style: kamusPoppins.copyWith(
-                              fontSize: 15, fontWeight: FontWeight.w700)),
-                      Text('berdasarkan profil karier',
-                          style: kamusPoppins.copyWith(
-                              fontSize: 13, color: AuthColors.body)),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: AuthColors.blue),
-              ],
+      child: BrandCard(
+        onTap: onTap,
+        gradient: Brand.pill,
+        child: Row(
+          children: [
+            const Icon(Icons.fact_check_rounded, color: Colors.white, size: 26),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Cek Kecocokan',
+                      style: Brand.text(15,
+                          color: Colors.white, weight: FontWeight.w600)),
+                  Text('berdasarkan profil karier',
+                      style: Brand.text(13, color: Colors.white)),
+                ],
+              ),
             ),
-          ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white),
+          ],
         ),
       ),
     );
@@ -552,12 +511,13 @@ class _BackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AuthColors.blue,
-      borderRadius: BorderRadius.circular(12),
+      color: Colors.white,
+      shape: const CircleBorder(),
       child: IconButton(
         tooltip: 'Kembali',
         onPressed: onTap,
-        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+        icon: const Icon(Icons.arrow_back_ios_new_rounded,
+            size: 20, color: Brand.blue),
       ),
     );
   }
@@ -610,19 +570,20 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title,
-                style: kamusPoppins.copyWith(
-                    fontSize: 16, fontWeight: FontWeight.w600)),
+      padding: const EdgeInsets.only(top: 14),
+      child: BrandCard(
+        padding: const EdgeInsets.all(18),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              KdSectionTitle(title),
+              const SizedBox(height: 12),
+              child,
+            ],
           ),
-          const SizedBox(height: 8),
-          child,
-        ],
+        ),
       ),
     );
   }
@@ -633,9 +594,7 @@ class _Body extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text,
-      style: kamusPoppins.copyWith(
-          fontSize: 14, color: AuthColors.body, height: 1.6));
+  Widget build(BuildContext context) => Text(text, style: Brand.text(14));
 }
 
 class _Bullets extends StatelessWidget {
@@ -681,13 +640,12 @@ class _Chips extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFF2F5FB),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE1E7F5)),
+              color: Brand.tint,
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Text(t,
-                style: kamusPoppins.copyWith(
-                    fontSize: 13, fontWeight: FontWeight.w500)),
+                style:
+                    Brand.text(13, color: Brand.ink, weight: FontWeight.w500)),
           ),
       ],
     );
@@ -710,9 +668,8 @@ String formatSalary(int v) {
 }
 
 class _CareerStep extends StatelessWidget {
-  const _CareerStep({required this.step, required this.last});
+  const _CareerStep({required this.step});
   final CareerPathStep step;
-  final bool last;
 
   @override
   Widget build(BuildContext context) {
@@ -727,44 +684,18 @@ class _CareerStep extends StatelessWidget {
       if (step.experienceRange.isNotEmpty) step.experienceRange,
       if (salary != null) '$salary/bulan',
     ].join(' · ');
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(children: [
-            Container(
-              width: 12,
-              height: 12,
-              margin: const EdgeInsets.only(top: 4),
-              decoration: const BoxDecoration(
-                  color: AuthColors.blue, shape: BoxShape.circle),
-            ),
-            if (!last)
-              const Expanded(
-                child: VerticalDivider(
-                    width: 12, thickness: 2, color: Color(0xFFC9D8FF)),
-              ),
-          ]),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: last ? 0 : 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(step.title,
-                      style: kamusPoppins.copyWith(
-                          fontSize: 14, fontWeight: FontWeight.w600)),
-                  if (meta.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(meta,
-                        style: kamusPoppins.copyWith(
-                            fontSize: 13, color: AuthColors.body)),
-                  ],
-                ],
-              ),
-            ),
-          ),
+          Text(step.title,
+              style:
+                  Brand.text(14.5, color: Brand.ink, weight: FontWeight.w600)),
+          if (meta.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(meta, style: Brand.text(13)),
+          ],
         ],
       ),
     );

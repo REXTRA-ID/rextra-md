@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
 import 'kenali_widgets.dart';
 
 enum TestGoal { recommendation, fitCheck }
@@ -20,21 +22,7 @@ Future<TestGoal?> showGoalSheet(BuildContext context) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Apa tujuan tesmu?',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Tutup',
-                  onPressed: () => Navigator.pop(c),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
+            const KdSheetTitle('Apa tujuan tesmu?'),
             const SizedBox(height: 8),
             _GoalOption(
               icon: Icons.auto_awesome,
@@ -73,41 +61,28 @@ class _GoalOption extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: kdBlue, width: 1.5),
+      child: BrandCard(
+        flat: true,
+        color: Brand.tint,
+        onTap: onTap,
+        child: Row(
+          children: [
+            Icon(icon, color: Brand.blue, size: 28),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: Brand.text(15,
+                          color: Brand.ink, weight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: Brand.text(13)),
+                ],
+              ),
             ),
-            child: Row(
-              children: [
-                Icon(icon, color: kdBlue, size: 28),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: kdInk)),
-                      const SizedBox(height: 2),
-                      Text(subtitle,
-                          style: const TextStyle(fontSize: 13, color: kdBody)),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, color: kdMuted),
-              ],
-            ),
-          ),
+            const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+          ],
         ),
       ),
     );

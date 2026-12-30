@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../../core/brand/brand_ribbon.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../data/career_profile_api.dart';
 import '../kenalidiri_controller.dart';
 import 'kenali_widgets.dart';
+import '../../../core/utils/nav_utils.dart';
 
 /// Persona mission completed by finishing a RIASEC test.
 const careerTestMissionKey = 'career_recommendation_tried';
@@ -185,29 +189,31 @@ class _RiasecTestPageState extends ConsumerState<RiasecTestPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave();
       },
-      child: Scaffold(
-        appBar:
-            kdAppBar(context, 'RIASEC TEST', onBack: _intro ? null : _leave),
-        body: _body(),
-      ),
+      child: _intro
+          ? _transition()
+          : Scaffold(
+              appBar: kdAppBar(context, 'Tes RIASEC', onBack: _leave),
+              body: _body(),
+            ),
     );
   }
 
-  Widget _body() {
-    if (_intro) {
-      return KdTransition(
-        subtitle: 'Subtest 1 – Tes Profil Karier',
-        pill: 'RIASEC TEST',
-        bannerAsset: 'assets/images/riasec.png',
+  Widget _transition() => KdTransition(
+        title: 'Subtest 1',
+        heading: 'Tes RIASEC',
+        pose: RexiPose.cari,
+        extra: const RiasecTileRow(),
         steps: const [
           'Baca setiap pernyataan dengan cermat.',
           'Pilih opsi yang paling menggambarkan dirimu (dilihat dari minat/bakat).',
           'Jawab secara jujur dan spontan agar hasil tes profil karier terdefinisikan dengan akurat.',
           'Tuntaskan tes tanpa keluar dari aplikasi.',
         ],
+        onBack: () => popOrGo(context, '/kenali'),
         onNext: () => setState(() => _intro = false),
       );
-    }
+
+  Widget _body() {
     if (_loading) return const KdLoading(message: 'Menyiapkan soal…');
     if (_error != null) return KdErrorView(message: _error!, onRetry: _load);
 
@@ -226,29 +232,21 @@ class _RiasecTestPageState extends ConsumerState<RiasecTestPage> {
                   Expanded(
                     child: Text(
                       'Bagian ${_page + 1} dari $_pages',
-                      style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: kdInk),
+                      style: Brand.title(15),
                     ),
                   ),
                   Text(
                     '${_answers.length}/${_questions.length} terjawab',
-                    style: const TextStyle(fontSize: 13, color: kdMuted),
+                    style: Brand.text(13),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: _questions.isEmpty
-                      ? 0
-                      : _answers.length / _questions.length,
-                  minHeight: 8,
-                  backgroundColor: const Color(0xFFE5E7EB),
-                  color: kdBlue,
-                ),
+              RibbonProgress(
+                step: _answers.length,
+                total: _questions.length,
+                label:
+                    '${_answers.length} dari ${_questions.length} soal terjawab',
               ),
             ],
           ),
@@ -272,11 +270,12 @@ class _RiasecTestPageState extends ConsumerState<RiasecTestPage> {
         ),
         KdBottomBar(children: [
           if (!(last ? _allDone : _pageDone))
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 'Jawab semua soal di bagian ini untuk lanjut.',
-                style: TextStyle(fontSize: 13, color: kdMuted),
+                textAlign: TextAlign.center,
+                style: Brand.text(13),
               ),
             ),
           Row(
@@ -328,28 +327,29 @@ class _QuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: value == null ? kdLine : kdBlue),
-      ),
+    return BrandCard(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Soal ke $index dari $total',
-            style: const TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w700, color: kdBlue),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Soal ke $index dari $total',
+                  style: Brand.text(12.5,
+                      color: Brand.blue, weight: FontWeight.w600),
+                ),
+              ),
+              if (value != null)
+                const Icon(Icons.check_circle_rounded,
+                    size: 18, color: Brand.blue),
+            ],
           ),
           const SizedBox(height: 6),
           Text(
             question.text,
-            style: const TextStyle(
-                fontSize: 15,
-                height: 1.5,
-                fontWeight: FontWeight.w600,
-                color: kdInk),
+            style: Brand.text(15.5, color: Brand.ink, weight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
           for (final (v, label) in likertScale)
@@ -385,30 +385,35 @@ class _LikertOption extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            children: [
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? kdBlue : kdMuted,
-                size: 22,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: kdInk,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
+            constraints: const BoxConstraints(minHeight: 46),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? Brand.tint : Brand.tint.withValues(alpha: 0),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                KdRadio(selected),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Brand.text(14,
+                        color: Brand.ink,
+                        weight: selected ? FontWeight.w600 : FontWeight.w400),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

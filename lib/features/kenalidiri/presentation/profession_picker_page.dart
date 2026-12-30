@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/career_profile_api.dart';
 import 'kenali_flow.dart';
 import 'kenali_widgets.dart';
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
 
 /// Fit-check mode: pick the target profession, then take RIASEC.
 class ProfessionPickerPage extends ConsumerStatefulWidget {
@@ -76,8 +79,10 @@ class _ProfessionPickerPageState extends ConsumerState<ProfessionPickerPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Layar pendek dengan keyboard terbuka: sisakan ruang untuk hasilnya.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
-      appBar: kdAppBar(context, 'PROFESI TARGET', fallback: '/kenali/info'),
+      appBar: kdAppBar(context, 'Profesi Target', fallback: '/kenali/info'),
       body: Column(
         children: [
           Padding(
@@ -85,32 +90,33 @@ class _ProfessionPickerPageState extends ConsumerState<ProfessionPickerPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Pilih profesi yang ingin kamu cek kecocokannya. Tesnya RIASEC saja dan gratis.',
-                  style: TextStyle(fontSize: 14, height: 1.5, color: kdBody),
-                ),
-                const SizedBox(height: 12),
+                if (!typing) ...[
+                  Text(
+                    'Pilih profesi yang ingin kamu cek kecocokannya. Tesnya RIASEC saja dan gratis.',
+                    style: Brand.text(14),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 TextField(
                   controller: _query,
                   onChanged: _onChanged,
                   textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Cari profesi digital…',
-                    prefixIcon: const Icon(Icons.search),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                  ),
+                  decoration: authInputDecoration('Cari profesi digital…')
+                      .copyWith(
+                          prefixIcon: const Icon(Icons.search_rounded,
+                              color: Brand.body)),
                 ),
               ],
             ),
           ),
           Expanded(child: _list()),
           KdBottomBar(children: [
-            if (_picked != null)
+            if (_picked != null && !typing)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text('Dipilih: ${_picked!.name}',
-                    style: const TextStyle(fontSize: 13, color: kdBody)),
+                    textAlign: TextAlign.center,
+                    style: Brand.text(13, color: Brand.ink)),
               ),
             KdButton(
               label: 'Mulai Tes',
@@ -130,12 +136,12 @@ class _ProfessionPickerPageState extends ConsumerState<ProfessionPickerPage> {
     }
     if (_results.isEmpty) {
       return const Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: EdgeInsets.all(24),
-          child: Text(
-            'Profesi tidak ditemukan. Coba kata kunci lain.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: kdBody),
+          child: RexiMessage(
+            pose: RexiPose.kosong,
+            title: 'Profesi tidak ditemukan',
+            message: 'Coba kata kunci lain.',
           ),
         ),
       );
@@ -146,57 +152,11 @@ class _ProfessionPickerPageState extends ConsumerState<ProfessionPickerPage> {
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (_, i) {
         final p = _results[i];
-        final selected = _picked?.id == p.id;
-        return Semantics(
-          inMutuallyExclusiveGroup: true,
-          checked: selected,
-          button: true,
-          child: Material(
-            color: selected ? const Color(0xFFEFF6FF) : Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: _starting ? null : () => setState(() => _picked = p),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 56),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                      color: selected ? kdBlue : kdLine,
-                      width: selected ? 1.5 : 1),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      selected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: selected ? kdBlue : kdMuted,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(p.name,
-                              style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: kdInk)),
-                          if ((p.category ?? '').isNotEmpty)
-                            Text(p.category!,
-                                style: const TextStyle(
-                                    fontSize: 13, color: kdMuted)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        return KdOption(
+          title: p.name,
+          detail: (p.category ?? '').isEmpty ? null : p.category,
+          selected: _picked?.id == p.id,
+          onTap: _starting ? null : () => setState(() => _picked = p),
         );
       },
     );

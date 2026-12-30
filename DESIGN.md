@@ -16,7 +16,7 @@ direction:
   philosophy: kepala biru merek sebagai panggung Rexi, isi tenang di lembar terang
   grammar:
     - semua halaman: gradasi biru di atas, lembar terang bersudut bulat di bawahnya
-    - halaman perjalanan (persona selesai; roadmap menyusul): jalur pita gradasi
+    - halaman perjalanan (persona dan tes Kenali Diri selesai; roadmap menyusul): jalur pita gradasi
   type:
     display: Montserrat Alternates 700 (600 tersedia), 16 sampai 28
     body: Poppins 400 sampai 600, 11 sampai 15
@@ -37,7 +37,8 @@ direction:
   motion:
     durations: [120, 240, 260, 420, 2600]
     rules: sekali jalan, tidak berulang; mati bila pengguna mengurangi animasi
-  imagery: Rexi, ikon, dan supergraphic dari GSM di assets/images/rexi dan assets/images/brand
+  imagery: Rexi, ikon, dan supergraphic dari GSM di assets/images/rexi dan assets/images/brand; ubin huruf RIASEC di assets/images/riasec, ikon kategori di assets/images/kamus/ikon_*
+  riasec: warna huruf mengikuti ubin GSM; kode selalu ikut ditulis sebagai teks karena ubin I mirip P
   splash: logogram terisi, lalu tulisan REXTRA terbuka dari kiri ke kanan di sebelahnya (logo mendatar GSM)
   signature: Rexi berdiri di belakang tepi lembar; melompat kecil saat diketuk
   ribbon:
@@ -61,15 +62,16 @@ direction:
 ## Components
 
 - `BrandAppBar`: app bar semua halaman (`AuthAppBar`, `kdAppBar`, `jsAppBar` meneruskannya). `sheet: false` untuk halaman bergambar latar sendiri.
-- `BrandTabPage`: kepala tetap + lembar untuk tab utama. `below` untuk isian di kepala.
+- `BrandTabPage`: kepala tetap + lembar untuk tab utama. `below` untuk isian di kepala, `onBack` untuk halaman yang bukan tab.
 - `BrandHeroPage`: kepala biru dengan judul dan Rexi yang ikut tergulir, isi di lembar terang (formulir akun, info dan hasil persona). Isi dibangun utuh; jangan taruh `Form` di `ListView`, karena kolom yang tergulir jauh tidak ikut divalidasi.
 - `BrandSky` dan `RexiStagePage` (`auth/presentation/widgets/brand_sky.dart`): gradasi onboarding, untuk momen singkat saja.
 - `RibbonProgress`, `RibbonStop` (`core/brand/brand_ribbon.dart`): pita kemajuan dan jalur misi, hanya di halaman perjalanan.
+- `kenali_widgets.dart`: `KdButton`, `KdOption` (pilihan tunggal), `KdPill`, `KdBar`, `KdStep`, `KdNote`, `RiasecTile`, `KdCodeRow`; dipakai juga oleh Kamus Karier.
 - `auth_kit.dart`: isian (sudut 16), tombol utama dan kedua (sudut 18, tinggi minimal 52), layar status dengan Rexi.
 - `BrandCard`: kartu; `onTap` memberi efek tekan, `flat` untuk kartu berwarna.
 - `BrandIconTile`, `RexiMessage` (kosong/gagal), `Rexi`, `Reveal`, `Pressable`.
 
 ## Status
 
-- Selesai: fondasi, splash, onboarding, masuk, daftar, lupa password, verifikasi, persona, Beranda, Portofolio, Cari, Kegiatan, Profil.
+- Selesai: fondasi, splash, onboarding, masuk, daftar, lupa password, verifikasi, persona, Beranda, Portofolio, Cari, Kegiatan, Profil, Kenali Diri (beranda, info, tes, hasil, riwayat), Kamus Karier (detail, cek kecocokan).
 - Baru mendapat latar, app bar, dan font judul: halaman lain.
