@@ -7,6 +7,7 @@ import '../../../core/utils/web_link.dart';
 import '../../../core/widgets/date_input_field.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/form_scroll.dart';
 import '../../eksplorasi/data/exploration_repository.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../data/portfolio_repository.dart';
@@ -164,7 +165,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
 
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndReveal(_formKey)) return;
     setState(() => saving = true);
     // Dibaca sebelum await: halaman ini diganti setelah simpan.
     final missions = ref.read(personaMissionsProvider);
@@ -376,7 +377,7 @@ class _ActivityFormPageState extends ConsumerState<ActivityFormPage> {
                   )
                 : Form(
                     key: _formKey,
-                    child: ListView(
+                    child: FormScroll(
                       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                       children: [
                         if (fromExploration) ...[

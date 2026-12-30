@@ -9,6 +9,7 @@ import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 
 import 'support/fake_adapter.dart';
 import 'support/open_plans.dart';
+import 'support/phone_form.dart';
 
 const _created = '117c8dc8-62e9-4778-8bea-56699ffb7235';
 const _magang = '00000000-0000-4000-8000-000000000001';
@@ -382,5 +383,20 @@ void main() {
     await tester.tap(find.text('Tes · 11 Jan 2027'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('kolom kosong di atas layar tetap ditolak dan diperlihatkan',
+      (tester) async {
+    final a = await _pump(
+        tester,
+        {
+          'GET /exploration/activities/$_created':
+              FakeReply(200, fixture('exploration_activity_created.json')),
+        },
+        location: '/eksplorasi/$_created/edit');
+    await tester.enterText(find.byKey(const Key('exploration-name')), '');
+    await submitFromBottom(tester, find.text('Simpan'));
+    expect(a.requests.where((r) => r.method == 'PUT'), isEmpty);
+    expectOnScreen(tester, 'Nama kegiatan wajib diisi');
   });
 }

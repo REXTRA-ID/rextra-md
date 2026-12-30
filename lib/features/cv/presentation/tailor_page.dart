@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/form_scroll.dart';
 import '../../club/data/checkout_repository.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
@@ -96,7 +97,7 @@ class _TailorPageState extends ConsumerState<TailorPage> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndReveal(_formKey)) return;
     FocusScope.of(context).unfocus();
     final yes = await showDialog<bool>(
       context: context,
@@ -191,7 +192,7 @@ class _TailorPageState extends ConsumerState<TailorPage> {
         poppins.copyWith(fontSize: 14, height: 1.5, color: AuthColors.body);
     return Form(
       key: _formKey,
-      child: ListView(
+      child: FormScroll(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
         children: [
           Text([f.title, if (f.company.isNotEmpty) f.company].join(' · '),

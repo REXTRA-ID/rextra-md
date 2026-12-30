@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/utils/external_link.dart';
 import '../../core/utils/nav_utils.dart';
 import '../auth/presentation/widgets/auth_kit.dart';
+import '../auth/presentation/widgets/form_scroll.dart';
 import '../club/data/transaction_models.dart';
 import '../cv/presentation/cv_format.dart';
 import 'age_info.dart';
@@ -128,7 +129,7 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
   String? _error;
 
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
+    if (!validateAndReveal(_form)) return;
     setState(() {
       _saving = true;
       _error = null;

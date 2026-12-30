@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/widgets/date_input_field.dart';
 import '../auth/data/auth_service.dart';
 import '../auth/presentation/widgets/auth_kit.dart';
+import '../auth/presentation/widgets/form_scroll.dart';
 import '../umur/age_info.dart';
 import '../umur/birth_date_field.dart';
 import 'study_choice.dart';
@@ -101,7 +102,7 @@ class _LengkapiProfilPageState extends State<LengkapiProfilPage> {
 
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
-    if (!_form.currentState!.validate()) return;
+    if (!validateAndReveal(_form)) return;
     setState(() => _saving = true);
     try {
       // Lebih dulu: kalau data studi gagal, tanggal yang sama aman dikirim lagi.

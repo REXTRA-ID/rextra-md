@@ -14,6 +14,7 @@ import 'package:rextra_app/features/persona/domain/persona_models.dart';
 
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
+import 'support/phone_form.dart';
 
 const _semId = '99ecd1eb-0abc-47f6-8dea-7880e87b30ea';
 const _actId = '1ab40a24-ed73-45ee-b9e2-4c466b22c141';
@@ -614,5 +615,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Skill E'), findsOneWidget);
     expect(find.text('Atur profil publik'), findsOneWidget);
+  });
+
+  testWidgets('kolom kosong di atas layar tetap ditolak dan diperlihatkan',
+      (tester) async {
+    final adapter = await _pump(
+        tester,
+        {
+          'GET /portfolio/activities/$_actId':
+              FakeReply(200, {'success': true, 'data': _activity()}),
+        },
+        location: '/portofolio/kegiatan/$_actId/edit');
+    await tester.enterText(find.byKey(const Key('activity-name')), '');
+    await submitFromBottom(tester, find.text('Simpan'));
+    expect(adapter.requests.where((r) => r.method == 'PUT'), isEmpty);
+    expectOnScreen(tester, 'Nama kegiatan wajib diisi');
   });
 }

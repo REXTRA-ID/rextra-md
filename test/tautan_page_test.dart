@@ -7,6 +7,7 @@ import 'package:rextra_app/features/tautan/data/profile_link_repository.dart';
 import 'package:rextra_app/features/tautan/presentation/tautan_routes.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/phone_form.dart';
 
 Map<String, dynamic> _plan(List<String> fields, List<String> positions) => {
       'id': 'p1',
@@ -202,5 +203,41 @@ void main() {
         },
         width: 320);
     expect(tester.takeException(), isNull);
+  });
+
+  group('daftar tautan panjang di layar HP', () {
+    Future<FakeAdapter> open(WidgetTester tester) async {
+      final adapter = await _pump(tester, {
+        'GET /profile/links': _noLinks,
+        'GET /career-plans': _plans([
+          _plan(['Teknologi', 'Desain & Kreatif'], ['UI/UX Designer'])
+        ]),
+        'PUT /profile/links': FakeReply(400, fixture('profile_links_bad.json')),
+      });
+      while (find.text('Tambah tautan lain').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Tambah tautan lain'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(ListTile).first);
+        await tester.pumpAndSettle();
+      }
+      return adapter;
+    }
+
+    testWidgets('isian salah di atas layar ditolak dan diperlihatkan',
+        (tester) async {
+      final adapter = await open(tester);
+      await tester.enterText(_field('github'), 'https://gitlab.com/abc');
+      await submitFromBottom(tester, find.text('Simpan Tautan'), height: 500);
+      expect(adapter.requests.where((r) => r.method == 'PUT'), isEmpty);
+      expectOnScreen(tester, 'Tautan harus ke github.com', height: 500);
+    });
+
+    testWidgets('penolakan server juga diperlihatkan', (tester) async {
+      await open(tester);
+      await tester.enterText(_field('github'), 'abc');
+      await submitFromBottom(tester, find.text('Simpan Tautan'), height: 500);
+      expectOnScreen(tester, 'Tautan GitHub belum valid. Periksa lagi.',
+          height: 500);
+    });
   });
 }

@@ -6,6 +6,7 @@ import '../../../core/utils/nav_utils.dart';
 import '../../../core/widgets/date_input_field.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/form_scroll.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/exploration_repository.dart';
 import 'eksplorasi_widgets.dart';
@@ -146,7 +147,7 @@ class _ExplorationFormPageState extends ConsumerState<ExplorationFormPage> {
 
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndReveal(_formKey)) return;
     setState(() => saving = true);
     try {
       final saved = isEdit
@@ -233,7 +234,7 @@ class _ExplorationFormPageState extends ConsumerState<ExplorationFormPage> {
                   )
                 : Form(
                     key: _formKey,
-                    child: ListView(
+                    child: FormScroll(
                       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                       children: [
                         const AuthLabel('Jenis Kegiatan'),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/form_scroll.dart';
 import '../../home/data/home_repository.dart';
 import '../../jejakstudi/presentation/providers/jejak_studi_provider.dart';
 import '../../persona/presentation/persona_missions.dart';
@@ -129,7 +130,7 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
 
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndReveal(_formKey)) return;
     setState(() => saving = true);
     final repo = ref.read(careerPlanRepositoryProvider);
     final missions = ref.read(personaMissionsProvider);
@@ -254,7 +255,7 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
                   )
                 : Form(
                     key: _formKey,
-                    child: ListView(
+                    child: FormScroll(
                       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                       children: [
                         _text('Nama', 'name', nameC, 'Masukkan nama anda',

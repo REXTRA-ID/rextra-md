@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/utils/web_link.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/form_scroll.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../../rencana_karier/data/career_plan_repository.dart';
 import '../data/profile_link_repository.dart';
@@ -125,7 +126,7 @@ class _TautanPageState extends ConsumerState<TautanPage> {
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
     setState(_serverErrors.clear);
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndReveal(_formKey)) return;
     final links = [
       for (final p in _platforms)
         if (_controller(p).text.trim().isNotEmpty)
@@ -159,7 +160,7 @@ class _TautanPageState extends ConsumerState<TautanPage> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.message)));
       } else {
-        _formKey.currentState!.validate();
+        validateAndReveal(_formKey);
       }
     } catch (e) {
       if (!mounted) return;
@@ -236,7 +237,7 @@ class _TautanPageState extends ConsumerState<TautanPage> {
                   )
                 : Form(
                     key: _formKey,
-                    child: ListView(
+                    child: FormScroll(
                       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                       children: [
                         Text(

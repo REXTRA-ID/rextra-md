@@ -17,6 +17,7 @@ import 'support/adult.dart';
 import 'support/fake_adapter.dart';
 import 'support/open_plans.dart';
 import 'support/fixed_persona.dart';
+import 'support/phone_form.dart';
 
 class _Education extends EducationRepository {
   _Education(this.data);
@@ -271,6 +272,17 @@ void main() {
           findsOneWidget);
       expect(find.text('Gunakan 5 token?'), findsNothing);
       expect(_posts(adapter), isEmpty);
+    });
+
+    testWidgets('posisi kosong di atas layar ditolak sebelum membayar',
+        (tester) async {
+      final adapter = await _pump(tester, _formReplies(), location: '/cv/buat');
+      await tester.enterText(find.byKey(const Key('cv-city')), 'Yogyakarta');
+      await tester.enterText(find.byKey(const Key('cv-target')), '');
+      await submitFromBottom(tester, find.text('Buat Draf CV'));
+      expect(find.text('Gunakan 5 token?'), findsNothing);
+      expect(_posts(adapter), isEmpty);
+      expectOnScreen(tester, 'Isi posisi yang kamu lamar');
     });
 
     testWidgets('AI gagal: coba lagi memakai request_id yang sama',

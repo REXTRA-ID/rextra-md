@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/form_scroll.dart';
 import '../../club/data/checkout_repository.dart';
 import '../../jejakstudi/domain/education_models.dart';
 import '../../jejakstudi/presentation/providers/jejak_studi_provider.dart';
@@ -110,7 +111,7 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
   bool get _enoughTokens => _balance == null || _balance! >= cvDraftCost;
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndReveal(_formKey)) return;
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -255,7 +256,7 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
   Widget _form() {
     return Form(
       key: _formKey,
-      child: ListView(
+      child: FormScroll(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
         children: [
           if (!_ready) ...[

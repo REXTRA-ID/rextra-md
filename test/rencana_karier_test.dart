@@ -12,6 +12,7 @@ import 'package:rextra_app/features/rencana_karier/presentation/rencana_karier_r
 import 'support/fake_adapter.dart';
 import 'support/open_plans.dart';
 import 'support/fixed_persona.dart';
+import 'support/phone_form.dart';
 
 /// Jawaban roadmap asli dari backend: Backend Engineer Intern (ada di Kamus
 /// Karier) dan Data Scientist (belum ada).
@@ -449,5 +450,20 @@ void main() {
     await tester.tap(find.byKey(const Key('plan-skills')));
     await tester.pumpAndSettle();
     expect(find.text('Golang'), findsOneWidget);
+  });
+
+  testWidgets('kolom kosong di atas layar tetap ditolak dan diperlihatkan',
+      (tester) async {
+    final adapter = await _pump(tester, {},
+        location: '/rencana-karier/buat?posisi=UI%2FUX%20Designer');
+    await tester.enterText(
+        find.byKey(const Key('plan-study_program')), 'Sistem Informasi');
+    await _pick(tester, 'level', 'S1');
+    await _pick(tester, 'year', '2026');
+    await _pick(tester, 'term', GoalTerm.medium.label);
+    await tester.enterText(find.byKey(const Key('plan-name')), '');
+    await submitFromBottom(tester, find.text('Simpan Rencana'));
+    expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
+    expectOnScreen(tester, 'Nama wajib diisi');
   });
 }

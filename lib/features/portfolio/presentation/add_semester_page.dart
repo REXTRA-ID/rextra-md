@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/form_scroll.dart';
 import '../data/portfolio_repository.dart';
 
 /// Semester yang bisa dipilih; sama dengan batas di backend (1–14).
@@ -30,7 +31,7 @@ class _AddSemesterPageState extends ConsumerState<AddSemesterPage> {
   String? error;
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndReveal(_formKey)) return;
     setState(() {
       saving = true;
       error = null;
@@ -73,7 +74,7 @@ class _AddSemesterPageState extends ConsumerState<AddSemesterPage> {
         top: false,
         child: Form(
           key: _formKey,
-          child: ListView(
+          child: FormScroll(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
             children: [
               const AuthLabel('Semester'),

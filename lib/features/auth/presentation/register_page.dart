@@ -10,6 +10,7 @@ import '../../profil_studi/study_choice.dart';
 import '../../umur/birth_date_field.dart';
 import 'legal_document_page.dart';
 import 'widgets/auth_kit.dart';
+import 'widgets/form_scroll.dart';
 
 /// Daftar Akun, desain "Verifikasi Email + Registrasi".
 class RegisterPage extends StatefulWidget {
@@ -72,16 +73,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    final wrong = _formKey.currentState!.validateGranularly();
-    if (wrong.isNotEmpty) {
-      // Formulirnya panjang: bawa ke kolom salah yang pertama supaya
-      // pesannya terlihat.
-      await Scrollable.ensureVisible(wrong.first.context,
-          alignment: 0.2,
-          duration: Duration(
-              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 260));
-      return;
-    }
+    if (!validateAndReveal(_formKey)) return;
 
     setState(() => loading = true);
     try {
