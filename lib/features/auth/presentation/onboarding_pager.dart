@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 
-/// Onboarding: Rexi di panggung biru, teks di panel biru yang melengkung,
+/// Onboarding: Rexi di panggung biru, teks di bawahnya,
 /// tombol Masuk/Daftar hanya di halaman terakhir. Arah desain di DESIGN.md.
 class OnboardingPager extends StatefulWidget {
   const OnboardingPager({super.key});
@@ -73,48 +73,16 @@ class _OnboardingPagerState extends State<OnboardingPager> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final topInset = MediaQuery.paddingOf(context).top;
-    // Panel lengkung mulai sedikit di atas tengah layar (desain: ~53%).
-    // Layar pendek: panel dinaikkan supaya teks dan tombol muat tanpa gulir.
+    // Layar pendek: area Rexi mengecil supaya teks dan tombol muat.
     final compact = size.height < 700;
-    final panelTop = size.height * (compact ? 0.40 : 0.53);
-    final arcDepth = size.width * (compact ? 0.12 : 0.17);
+    final heroArea = size.height * (compact ? 0.46 : 0.58);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         body: Stack(
           children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: panelTop + arcDepth,
-              child: const _Stage(),
-            ),
-            Positioned(
-              top: panelTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: ClipPath(
-                clipper: _ArcTopClipper(depth: arcDepth),
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    // Tetap biru tua di belakang teks, sian di bawahnya.
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Brand.blue,
-                        Color(0xFF0468F8),
-                        Color(0xFF20D4E2)
-                      ],
-                      stops: [0, 0.56, 1],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            const Positioned.fill(child: _Backdrop()),
             SafeArea(
               child: Column(
                 children: [
@@ -126,9 +94,7 @@ class _OnboardingPagerState extends State<OnboardingPager> {
                       itemBuilder: (_, i) => _SlideView(
                         slide: _slides[i],
                         index: i,
-                        // Ilustrasi di area atas, teks mulai tepat di bawah
-                        // titik terdalam lengkungan.
-                        heroAreaHeight: panelTop + arcDepth - topInset,
+                        heroAreaHeight: heroArea - topInset,
                         heroHeight: size.height * (compact ? 0.22 : 0.29),
                       ),
                     ),
@@ -167,37 +133,32 @@ class _OnboardingPagerState extends State<OnboardingPager> {
   }
 }
 
-/// Gradasi merek yang makin terang ke bawah, dengan cahaya lembut di
-/// belakang Rexi supaya badannya yang biru lepas dari latar.
-class _Stage extends StatelessWidget {
-  const _Stage();
+/// Satu gradasi mulus dari atas sampai bawah: biru merek di belakang teks,
+/// sian di ujung bawah, dan cahaya lembut di belakang Rexi.
+class _Backdrop extends StatelessWidget {
+  const _Backdrop();
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Brand.blue, Color(0xFF20B8F0)],
-            ),
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Brand.blue, Color(0xFF0463FA), Color(0xFF20D4E2)],
+            stops: [0, 0.76, 1],
           ),
         ),
-        Opacity(
-          opacity: 0.35,
-          child: Image.asset('assets/images/brand/latar.webp',
-              fit: BoxFit.cover, excludeFromSemantics: true),
-        ),
-        const DecoratedBox(
+        child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: RadialGradient(
-              center: Alignment(0, 0.25),
-              radius: 0.62,
-              colors: [Color(0xB3E0F6FF), Color(0x00E0F6FF)],
+              center: Alignment(0, -0.26),
+              radius: 0.72,
+              colors: [Color(0xB37CD4FF), Color(0x4D4DB4FF), Color(0x004DB4FF)],
+              stops: [0, 0.5, 1],
             ),
           ),
         ),
-      ]);
+      );
 }
 
 class _SlideView extends StatelessWidget {
@@ -244,23 +205,6 @@ class _SlideView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Tepi atas panel melengkung ke bawah di tengah (bentuk mangkuk).
-class _ArcTopClipper extends CustomClipper<Path> {
-  const _ArcTopClipper({required this.depth});
-  final double depth;
-
-  @override
-  Path getClip(Size size) => Path()
-    ..moveTo(0, 0)
-    ..quadraticBezierTo(size.width / 2, depth * 2, size.width, 0)
-    ..lineTo(size.width, size.height)
-    ..lineTo(0, size.height)
-    ..close();
-
-  @override
-  bool shouldReclip(_ArcTopClipper old) => old.depth != depth;
 }
 
 /// Di atas biru, tombol utama putih supaya tidak menyatu dengan latar.
