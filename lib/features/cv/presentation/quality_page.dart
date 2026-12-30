@@ -261,6 +261,7 @@ class _QualityPageState extends ConsumerState<QualityPage> {
           _CriterionCard(
             key: ValueKey(c.key),
             criterion: c,
+            translated: q.translated,
             applying: _applying,
             editLabel: _subject.editLabel,
             onEdit: _subject.fixedElsewhere.contains(c.key) ? null : _edit,
@@ -413,6 +414,7 @@ class _CriterionCard extends StatefulWidget {
   const _CriterionCard({
     super.key,
     required this.criterion,
+    required this.translated,
     required this.applying,
     required this.onApply,
     required this.editLabel,
@@ -421,6 +423,7 @@ class _CriterionCard extends StatefulWidget {
   final String editLabel;
   final VoidCallback? onEdit;
   final CvCriterion criterion;
+  final bool translated;
   final String? applying;
   final void Function(CvIssue)? onApply;
 
@@ -471,6 +474,7 @@ class _CriterionCardState extends State<_CriterionCard> {
                   fontSize: 13, height: 1.5, color: AuthColors.body)),
           for (final i in c.issues)
             _Issue(i,
+                translated: widget.translated,
                 applying: i.canApply && widget.applying == i.before,
                 onApply:
                     widget.onApply == null ? null : () => widget.onApply!(i)),
@@ -510,8 +514,12 @@ class _CriterionCardState extends State<_CriterionCard> {
 }
 
 class _Issue extends StatelessWidget {
-  const _Issue(this.issue, {required this.applying, required this.onApply});
+  const _Issue(this.issue,
+      {required this.translated,
+      required this.applying,
+      required this.onApply});
   final CvIssue issue;
+  final bool translated;
   final bool applying;
   final VoidCallback? onApply;
 
@@ -545,7 +553,11 @@ class _Issue extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8)),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Saran AI. Pastikan isinya benar.', style: label),
+              Text(
+                  translated
+                      ? 'Saran AI. Cek dulu, ini terjemahan dari teksmu.'
+                      : 'Saran AI. Pastikan isinya benar.',
+                  style: label),
               Text(issue.suggestion, style: text),
               const SizedBox(height: 8),
               OutlinedButton(

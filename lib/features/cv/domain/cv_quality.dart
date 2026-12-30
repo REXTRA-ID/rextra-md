@@ -61,11 +61,19 @@ class CvQuality {
   /// Jatah penilaian AI seluruhnya, ditentukan server.
   final int reviewLimit;
   final DateTime? reviewedAt;
+
+  /// Bahasa CV. Kosong untuk kegiatan Portofolio.
+  final String language;
   const CvQuality(
       {this.criteria = const [],
       this.reviewsLeft = 0,
       this.reviewLimit = 3,
-      this.reviewedAt});
+      this.reviewedAt,
+      this.language = ''});
+
+  /// Kegiatan ditulis dalam bahasa Indonesia, jadi saran untuk CV Inggris
+  /// adalah terjemahan yang hanya bisa dicek sebagian oleh server.
+  bool get translated => language == 'en';
 
   int count(CvStatus s) => criteria.where((c) => c.status == s).length;
 
@@ -80,6 +88,7 @@ class CvQuality {
         reviewsLeft: (j['reviews_left'] as num?)?.toInt() ?? 0,
         reviewLimit: (j['review_limit'] as num?)?.toInt() ?? 3,
         reviewedAt: DateTime.tryParse('${j['reviewed_at'] ?? ''}')?.toLocal(),
+        language: '${j['language'] ?? ''}',
       );
 }
 

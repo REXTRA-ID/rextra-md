@@ -169,6 +169,30 @@ void main() {
     expect(find.text('Terapkan'), findsOneWidget);
   });
 
+  testWidgets('CV Inggris: saran diberi catatan bahwa itu terjemahan',
+      (tester) async {
+    const plain = 'Saran AI. Pastikan isinya benar.';
+    const translated = 'Saran AI. Cek dulu, ini terjemahan dari teksmu.';
+    // An older server does not send the language.
+    for (final language in ['en', 'id', null]) {
+      final score = fixture('cv_score_reviewed.json') as Map;
+      (score['data'] as Map)['language'] = language;
+      await tester.pumpWidget(const SizedBox());
+      await _pump(
+          tester,
+          {
+            ..._replies('cv_score_reviewed.json'),
+            'GET $_score': FakeReply(200, score),
+          },
+          width: 320);
+      expect(find.text(translated),
+          language == 'en' ? findsOneWidget : findsNothing);
+      expect(
+          find.text(plain), language == 'en' ? findsNothing : findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('terapkan saran, lalu urungkan', (tester) async {
     final adapter = await _pump(tester, _replies('cv_score_reviewed.json'));
     expect(find.text(_before), findsOneWidget);
