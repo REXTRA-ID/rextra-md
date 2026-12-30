@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/brand/brand_widgets.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/portfolio_repository.dart';
 
@@ -52,21 +53,11 @@ class PortfolioEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Image.asset('$portfolioArt/portfolio_empty.png',
-            height: 170, excludeFromSemantics: true),
-        const SizedBox(height: 20),
-        Text('Portofolio Masih Kosong',
-            textAlign: TextAlign.center,
-            style: poppins.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        Text(body,
-            textAlign: TextAlign.center,
-            style: poppins.copyWith(
-                fontSize: 14, height: 1.55, color: AuthColors.body)),
-        if (action != null) ...[const SizedBox(height: 24), action!],
-      ],
+    return RexiMessage(
+      pose: RexiPose.menulis,
+      title: 'Portofolio Masih Kosong',
+      message: body,
+      action: action,
     );
   }
 }
@@ -85,25 +76,14 @@ class PortfolioLoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_rounded,
-                size: 44, color: AuthColors.hint),
-            const SizedBox(height: 12),
-            Text(title,
-                textAlign: TextAlign.center,
-                style: poppins.copyWith(
-                    fontSize: 16, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: poppins.copyWith(color: AuthColors.body)),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Coba lagi')),
-          ],
+        child: RexiMessage(
+          pose: RexiPose.bingung,
+          title: title,
+          message: message,
+          action: OutlinedButton(
+              onPressed: onRetry, child: const Text('Coba lagi')),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/core/brand/brand.dart';
 import 'package:rextra_app/features/auth/data/auth_service.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
@@ -193,7 +194,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, {'username': 'Budi'});
-    expect(header(), const [Color(0xFF015DFC), Color(0xFF20D4E2)]);
+    expect(header(), Brand.bar.colors);
   });
 
   testWidgets('siswa: status, kelas dan jurusan, dan bisa diubah',

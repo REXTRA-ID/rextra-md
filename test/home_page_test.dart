@@ -3,6 +3,8 @@ import 'dart:ui' show SemanticsAction, Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/core/brand/brand.dart';
+import 'package:rextra_app/core/brand/brand_widgets.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
 import 'package:rextra_app/features/eksplorasi/data/exploration_repository.dart';
@@ -19,8 +21,8 @@ import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
 
 Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
-    {PersonaType? persona}) async {
-  tester.view.physicalSize = const Size(393, 1400);
+    {PersonaType? persona, double width = 393}) async {
+  tester.view.physicalSize = Size(width, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final adapter = FakeAdapter(replies);
@@ -87,13 +89,84 @@ List<Color>? _frameColors(WidgetTester tester,
 }
 
 void main() {
-  testWidgets('Beranda memakai kepala putih bergaris bawah seperti tab lain',
+  testWidgets('Beranda memakai kepala biru merek dengan sapaan dan nama',
       (tester) async {
     await _pump(tester, {'GET /auth/me': _me});
-    final bar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(bar.backgroundColor, Colors.white);
-    expect(bar.flexibleSpace, isNull);
-    expect(bar.bottom, isNotNull);
+    expect(find.byType(AppBar), findsNothing);
+    final head = find.byKey(const Key('home-header'));
+    expect(find.descendant(of: head, matching: find.byType(BrandBackdrop)),
+        findsOneWidget);
+    expect(find.descendant(of: head, matching: find.textContaining('Selamat')),
+        findsOneWidget);
+    final name = tester.widget<Text>(
+        find.descendant(of: head, matching: find.text('Adhitya Pratama')));
+    expect(name.style?.color, Colors.white);
+    expect(name.style?.fontFamily, Brand.display);
+  });
+
+  testWidgets('nama panjang di layar 320 dengan teks besar tidak meluap',
+      (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(tester, persona: PersonaType.pathfinder, width: 320, {
+      'GET /auth/me': const FakeReply(200, {
+        'data': {
+          'personal_info': {
+            'username': 'Raden Adhitya Kusumaningrat Pratama',
+            'study_status': 'mahasiswa',
+            'study_complete': true
+          }
+        }
+      }),
+      'GET /my/membership': const FakeReply(200, {
+        'success': true,
+        'data': {'plan_name': 'Plus', 'current_poin_balance': 12000},
+      }),
+      'GET /exploration/catalog':
+          FakeReply(200, fixture('exploration_catalog.json')),
+    });
+    expect(tester.takeException(), isNull);
+    for (final t in ['Portofolio', 'Cari', 'Kegiatan', 'Profil']) {
+      await tester.tap(find.descendant(
+          of: find.byKey(const Key('home-navbar')), matching: find.text(t)));
+      // Profil memuat akun lewat AuthService asli, jadi tidak pernah diam.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull, reason: t);
+    }
+  });
+
+  testWidgets('poin di kepala membuka Hadiah', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(200, {
+        'success': true,
+        'data': {'plan_name': 'Plus', 'current_poin_balance': 3},
+      }),
+    });
+    await tester.tap(find.text('3 poin'));
+    await tester.pumpAndSettle();
+    expect(find.text('HADIAH'), findsOneWidget);
+  });
+
+  testWidgets('tiap tab lain memakai kepala merek', (tester) async {
+    await _pump(tester, {
+      'GET /auth/me': _me,
+      'GET /my/membership': const FakeReply(404, {}),
+    });
+    for (final (tab, title) in [
+      ('Portofolio', 'Portofolio'),
+      ('Cari', 'Kamus Karier Digital'),
+      ('Kegiatan', 'Pantau Kegiatan'),
+      ('Profil', 'Profil'),
+    ]) {
+      await tester.tap(find.descendant(
+          of: find.byKey(const Key('home-navbar')), matching: find.text(tab)));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+          tester.widget<BrandTabPage>(find.byType(BrandTabPage)).title, title);
+    }
   });
 
   testWidgets('kartu profil: paket dan warna bingkai mengikuti membership',
@@ -126,7 +199,7 @@ void main() {
             matching: find.byType(Material)))
         .color;
     expect(card, Colors.transparent);
-    for (final t in ['Adhitya Pratama', 'Builder', 'Plus', '3 poin']) {
+    for (final t in ['Builder', 'Plus', '3 poin']) {
       expect(tester.widget<Text>(find.text(t)).style?.color, Colors.white,
           reason: t);
     }
@@ -138,7 +211,7 @@ void main() {
       'GET /auth/me': _me,
       'GET /my/membership': const FakeReply(500, {}),
     });
-    expect(tester.widget<Text>(find.text('Adhitya Pratama')).style?.color,
+    expect(tester.widget<Text>(find.text('Profil kamu')).style?.color,
         isNot(Colors.white));
   });
 

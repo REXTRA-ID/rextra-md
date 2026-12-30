@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
@@ -104,31 +106,22 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
         await _list.catchError((_) => <ExplorationActivity>[]);
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
         children: [
           Text(
               'Catat kegiatan yang kamu rencanakan atau ikuti, pantau tahap '
               'seleksinya, lalu simpan ke Portofolio setelah selesai.',
-              style: poppins.copyWith(
-                  fontSize: 14, height: 1.5, color: AuthColors.body)),
+              style: Brand.text(14)),
           const SizedBox(height: 16),
           _JelajahEntry(onTap: () => context.push('/eksplorasi/jelajah')),
           if (all.isEmpty) ...[
-            const SizedBox(height: 40),
-            const Icon(Icons.event_note_rounded,
-                size: 56, color: AuthColors.hint),
-            const SizedBox(height: 12),
-            Text('Belum ada kegiatan',
-                textAlign: TextAlign.center,
-                style: poppins.copyWith(
-                    fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text(
-                'Tambahkan kursus, lomba, magang, atau kegiatan lain yang '
-                'sedang kamu incar.',
-                textAlign: TextAlign.center,
-                style: poppins.copyWith(
-                    fontSize: 14, height: 1.5, color: AuthColors.body)),
+            const SizedBox(height: 32),
+            const RexiMessage(
+              pose: RexiPose.peta,
+              title: 'Belum ada kegiatan',
+              message: 'Tambahkan kursus, lomba, magang, atau kegiatan lain '
+                  'yang sedang kamu incar.',
+            ),
           ] else ...[
             if (deadlines.isNotEmpty) ...[
               const SizedBox(height: 20),
@@ -182,41 +175,31 @@ class _JelajahEntry extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: const Color(0xFFE8F0FF),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-            child: Row(
-              children: [
-                const Icon(Icons.travel_explore_rounded,
-                    size: 28, color: AuthColors.blue),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Jelajah Kegiatan',
-                          style: poppins.copyWith(
-                              fontSize: 15, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
-                      Text(
-                          'Cari kursus, lomba, magang, dan program lain dari '
-                          'katalog REXTRA.',
-                          style: poppins.copyWith(
-                              fontSize: 13,
-                              height: 1.4,
-                              color: AuthColors.body)),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: AuthColors.blue),
-              ],
+  Widget build(BuildContext context) => BrandCard(
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        child: Row(
+          children: [
+            BrandIconTile(
+                size: 50,
+                child: Image.asset('assets/images/brand/ikon_kompas.webp',
+                    height: 34, excludeFromSemantics: true)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Jelajah Kegiatan', style: Brand.title(16)),
+                  const SizedBox(height: 2),
+                  Text(
+                      'Cari kursus, lomba, magang, dan program lain dari '
+                      'katalog REXTRA.',
+                      style: Brand.text(13)),
+                ],
+              ),
             ),
-          ),
+            const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+          ],
         ),
       );
 }
@@ -228,19 +211,14 @@ class _Deadlines extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F9FC),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE3E6EB)),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+    return BrandCard(
+      flat: true,
+      color: Brand.ice,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Tenggat terdekat',
-              style:
-                  poppins.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
+          Text('Tenggat terdekat', style: Brand.title(16)),
           const SizedBox(height: 4),
           for (final d in deadlines)
             InkWell(
@@ -309,48 +287,33 @@ class _ActivityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = activity;
     final progress = _progress;
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE3E6EB)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return BrandCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(a.type,
-                        style: poppins.copyWith(
-                            fontSize: 12, color: AuthColors.body)),
-                  ),
-                  ActivityStatusChip(a.status),
-                ],
+              Expanded(
+                child: Text(a.type,
+                    style:
+                        poppins.copyWith(fontSize: 12, color: AuthColors.body)),
               ),
-              const SizedBox(height: 6),
-              Text(a.name,
-                  style: poppins.copyWith(
-                      fontSize: 16, height: 1.35, fontWeight: FontWeight.w700)),
-              if (a.organizer.isNotEmpty)
-                Text(a.organizer,
-                    style:
-                        poppins.copyWith(fontSize: 13, color: AuthColors.body)),
-              if (progress != null) ...[
-                const SizedBox(height: 8),
-                Text(progress,
-                    style:
-                        poppins.copyWith(fontSize: 13, color: AuthColors.ink)),
-              ],
+              ActivityStatusChip(a.status),
             ],
           ),
-        ),
+          const SizedBox(height: 6),
+          Text(a.name,
+              style: Brand.text(16, color: Brand.ink, weight: FontWeight.w600)),
+          if (a.organizer.isNotEmpty)
+            Text(a.organizer,
+                style: poppins.copyWith(fontSize: 13, color: AuthColors.body)),
+          if (progress != null) ...[
+            const SizedBox(height: 8),
+            Text(progress,
+                style: poppins.copyWith(fontSize: 13, color: AuthColors.ink)),
+          ],
+        ],
       ),
     );
   }

@@ -5,6 +5,12 @@ import 'package:flutter/services.dart';
 
 import 'brand.dart';
 
+/// Ada ruang untuk Rexi di samping teks. Di layar sempit atau teks besar,
+/// ruang untuk teks lebih penting.
+bool brandRoomy(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= 340 &&
+    MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+
 /// Pose Rexi yang dipakai aplikasi (assets/images/rexi).
 enum RexiPose {
   sapa(0.988),
@@ -229,8 +235,12 @@ class RexiMessage extends StatelessWidget {
 /// Gradasi biru dengan supergraphic GSM. Gradasi dilukis lebih dulu supaya
 /// tidak pernah kosong selama gambar dimuat.
 class BrandBackdrop extends StatelessWidget {
-  const BrandBackdrop({super.key, this.alignment = Alignment.topCenter});
+  const BrandBackdrop(
+      {super.key, this.alignment = Alignment.topCenter, this.wideText = false});
   final Alignment alignment;
+
+  /// Teks memenuhi lebar kepala, jadi sisi kanan ikut digelapkan.
+  final bool wideText;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -239,17 +249,17 @@ class BrandBackdrop extends StatelessWidget {
           child: Stack(fit: StackFit.expand, children: [
             Image.asset('assets/images/brand/latar.webp',
                 fit: BoxFit.cover, alignment: alignment),
-            const DecoratedBox(
+            DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color(0xE6070874),
-                    Color(0x99003CE0),
-                    Color(0x0011A9EE)
+                    const Color(0xE6070874),
+                    Color(wideText ? 0xCC0038D6 : 0x99003CE0),
+                    Color(wideText ? 0xE60046CC : 0x0011A9EE),
                   ],
-                  stops: [0, 0.5, 1],
+                  stops: const [0, 0.5, 1],
                 ),
               ),
             ),
@@ -359,52 +369,55 @@ class BrandTabPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Layar sempit atau teks besar: ruang untuk judul lebih penting.
-    final roomy = MediaQuery.sizeOf(context).width >= 340 &&
-        MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    final roomy = brandRoomy(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Stack(children: [
-        const Positioned(
-            left: 0, right: 0, top: 0, height: 320, child: BrandBackdrop()),
+        Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 320,
+            child: BrandBackdrop(wideText: !roomy || below != null)),
         SafeArea(
           bottom: false,
           child: Column(children: [
-            SizedBox(
-              height: roomy ? 116 : null,
-              child: Stack(clipBehavior: Clip.none, children: [
-                if (roomy)
-                  Positioned(
-                    right: 12,
-                    bottom: below == null ? -14 : -4,
-                    child: Reveal(order: 1, child: Rexi(pose, height: 118)),
-                  ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20, 16, roomy ? 164 : 20, 16),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    heightFactor: roomy ? null : 1,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(title,
-                              style: Brand.title(22, color: Colors.white)),
-                        ),
-                        if (roomy) ...[
-                          const SizedBox(height: 4),
-                          Text(subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Brand.text(13, color: Brand.onBlue)),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                  minHeight: roomy ? 116 : 0, minWidth: double.infinity),
+              child: Stack(
+                  alignment: Alignment.centerLeft,
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (roomy)
+                      Positioned(
+                        right: 12,
+                        bottom: below == null ? -14 : -4,
+                        child: Reveal(order: 1, child: Rexi(pose, height: 118)),
+                      ),
+                    Padding(
+                      padding:
+                          EdgeInsets.fromLTRB(20, 16, roomy ? 164 : 20, 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(title,
+                                style: Brand.title(22, color: Colors.white)),
+                          ),
+                          if (roomy) ...[
+                            const SizedBox(height: 4),
+                            Text(subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Brand.text(13, color: Brand.onBlue)),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              ]),
+                  ]),
             ),
             if (below != null)
               Padding(

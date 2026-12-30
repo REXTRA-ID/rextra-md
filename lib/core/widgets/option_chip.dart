@@ -28,6 +28,7 @@ class OptionChip extends StatelessWidget {
       selectedColor: const Color(0xFFE8F0FF),
       backgroundColor: Colors.white,
       side: BorderSide(color: selected ? AuthColors.blue : AuthColors.line),
+      shape: const StadiumBorder(),
       showCheckmark: false,
     );
   }

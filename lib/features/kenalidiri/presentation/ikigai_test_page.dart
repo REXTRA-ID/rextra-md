@@ -242,7 +242,9 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
     return Column(
       children: [
         Expanded(
+          // Pertanyaan baru selalu mulai dari atas.
           child: ListView(
+            key: ValueKey(number),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             children: [
               _ProgressHeader(number: number, total: _dims.length),

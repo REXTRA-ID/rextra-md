@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../club/data/club_repository.dart';
 import '../../club/presentation/membership_widgets.dart';
 import '../../auth/data/auth_service.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../persona/data/persona_repository.dart';
 import '../../persona/domain/persona_models.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
@@ -103,7 +106,7 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
     final membership = ref.watch(membershipStatusProvider).valueOrNull;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       children: [
         _ProfileHeader(
           name: text('username') ?? 'Sobat REXTRA',
@@ -112,67 +115,66 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
           membership: membership,
         ),
         const SizedBox(height: 16),
-        _ShortcutCard(
-          icon: Icons.workspace_premium_rounded,
-          leading: membership == null
-              ? null
-              : Image.asset(planStyle(membership.planName).emblem,
-                  width: 34, height: 34, excludeFromSemantics: true),
-          title: 'Rextra Club',
-          subtitle: membership == null
-              ? 'Lihat status dan hak akses paketmu'
-              : membershipLabel(membership),
-          onTap: () => context.push('/club/status'),
-        ),
+        BrandCard(
+            padding: EdgeInsets.zero,
+            child: _Row(
+              icon: Icons.workspace_premium_rounded,
+              leading: membership == null
+                  ? null
+                  : Image.asset(planStyle(membership.planName).emblem,
+                      width: 34, height: 34, excludeFromSemantics: true),
+              title: 'Rextra Club',
+              subtitle: membership == null
+                  ? 'Lihat status dan hak akses paketmu'
+                  : membershipLabel(membership),
+              onTap: () => context.push('/club/status'),
+            )),
         const SizedBox(height: 16),
-        _InfoCard(rows: [
-          if (text('phone_number') != null)
-            (Icons.phone_rounded, 'Nomor HP', text('phone_number')!),
-          if (text('institution') != null)
-            (Icons.school_rounded, 'Institusi', text('institution')!),
-          if (study.kind != null)
-            (Icons.badge_rounded, 'Status', study.kind!.label),
-          if (study.semester != null)
-            (
-              Icons.calendar_month_rounded,
-              'Studi',
-              'Semester ${study.semester}'
-            )
-          else if (study.grade != null)
-            (
-              Icons.calendar_month_rounded,
-              'Studi',
-              'Kelas ${study.grade} · ${study.major}'
-            ),
-        ]),
-        if (study.complete != null) ...[
-          const SizedBox(height: 16),
-          _ShortcutCard(
-            icon: Icons.edit_rounded,
-            title: study.complete! ? 'Ubah Data Studi' : 'Lengkapi Profil',
-            subtitle: study.complete!
-                ? 'Status, institusi, dan semester atau kelas'
-                : 'Pilih tujuanmu supaya Beranda menyesuaikan',
-            onTap: _editStudy,
-          ),
-        ],
         if (_personaStatus != null && !_personaStatus!.isComplete) ...[
-          const SizedBox(height: 16),
           _MissionReminderCard(status: _personaStatus!),
+          const SizedBox(height: 16),
         ],
+        _InfoCard(
+            onEdit: study.complete == null ? null : _editStudy,
+            complete: study.complete ?? false,
+            rows: [
+              if (text('phone_number') != null)
+                (Icons.phone_rounded, 'Nomor HP', text('phone_number')!),
+              if (text('institution') != null)
+                (Icons.school_rounded, 'Institusi', text('institution')!),
+              if (study.kind != null)
+                (Icons.badge_rounded, 'Status', study.kind!.label),
+              if (study.semester != null)
+                (
+                  Icons.calendar_month_rounded,
+                  'Studi',
+                  'Semester ${study.semester}'
+                )
+              else if (study.grade != null)
+                (
+                  Icons.calendar_month_rounded,
+                  'Studi',
+                  'Kelas ${study.grade} · ${study.major}'
+                ),
+            ]),
         const SizedBox(height: 16),
-        _ShortcutCard(
-          icon: Icons.flag_rounded,
-          title: 'Rencana Karier',
-          subtitle: 'Susun tujuan dan langkah kariermu',
-          onTap: () => context.push('/rencana-karier'),
-        ),
-        const SizedBox(height: 16),
-        _ShortcutCard(
-          icon: Icons.link_rounded,
-          title: 'Tautan Profesional',
-          subtitle: 'GitHub, LinkedIn, portofolio, dan akun lain untuk CV',
-          onTap: () => context.push('/profil/tautan'),
+        BrandCard(
+          padding: EdgeInsets.zero,
+          child: Column(children: [
+            _Row(
+              icon: Icons.flag_rounded,
+              title: 'Rencana Karier',
+              subtitle: 'Susun tujuan dan langkah kariermu',
+              onTap: () => context.push('/rencana-karier'),
+            ),
+            const _RowDivider(),
+            _Row(
+              icon: Icons.link_rounded,
+              title: 'Tautan Profesional',
+              subtitle: 'GitHub, LinkedIn, portofolio, dan akun lain untuk CV',
+              onTap: () => context.push('/profil/tautan'),
+            ),
+          ]),
         ),
         const SizedBox(height: 24),
         SizedBox(
@@ -184,7 +186,7 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
               foregroundColor: const Color(0xFFD92D20),
               side: const BorderSide(color: Color(0xFFF4C7C3)),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(18)),
               textStyle: const TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 15,
@@ -224,13 +226,13 @@ class _ProfileHeader extends StatelessWidget {
     // Latar mengikuti warna paket (teks putih ≥4,5:1 di semua paket);
     // biru REXTRA selama status belum diketahui.
     final colors = membership == null
-        ? const [Color(0xFF015DFC), Color(0xFF20D4E2)]
+        ? Brand.bar.colors
         : planStyle(membership!.planName).bar;
     return Container(
       key: const Key('profile-header'),
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(26),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -261,11 +263,7 @@ class _ProfileHeader extends StatelessWidget {
                 Text(name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white)),
+                    style: Brand.title(19, color: Colors.white)),
                 if (email != null) ...[
                   const SizedBox(height: 2),
                   Text(email!,
@@ -327,9 +325,9 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-/// Pintasan ke fitur lain, bergaya sama dengan kartu info.
-class _ShortcutCard extends StatelessWidget {
-  const _ShortcutCard({
+/// Satu baris di kartu Profil: pintasan bila ada [onTap].
+class _Row extends StatelessWidget {
+  const _Row({
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -345,87 +343,88 @@ class _ShortcutCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE4E7EE)),
-      ),
-      child: ListTile(
+  Widget build(BuildContext context) => InkWell(
         onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        contentPadding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
-        leading: leading ??
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF1FF),
-                borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(Brand.cardRadius),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          child: Row(children: [
+            SizedBox(
+                width: 42,
+                child: Center(
+                    child: leading ?? BrandIconTile(icon: icon, size: 42))),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: Brand.text(15,
+                          color: Brand.ink, weight: FontWeight.w600)),
+                  Text(subtitle, style: Brand.text(12.5)),
+                ],
               ),
-              child: Icon(icon, size: 18, color: const Color(0xFF0057FF)),
             ),
-        title: Text(title,
-            style: const TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1B1B1F))),
-        subtitle: Text(subtitle,
-            style: const TextStyle(
-                fontFamily: 'Poppins', fontSize: 12, color: Color(0xFF6B6B74))),
-        trailing:
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF9AA0A9)),
-      ),
-    );
-  }
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+          ]),
+        ),
+      );
 }
 
+class _RowDivider extends StatelessWidget {
+  const _RowDivider();
+  @override
+  Widget build(BuildContext context) =>
+      const Divider(height: 1, indent: 72, endIndent: 16, color: Brand.line);
+}
+
+/// Data akun dan studi, dengan jalan mengubahnya di baris terakhir.
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.rows});
+  const _InfoCard({required this.rows, required this.complete, this.onEdit});
   final List<(IconData, String, String)> rows;
+  final bool complete;
+
+  /// Null bila server belum mengenal data studi.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) return const SizedBox.shrink();
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE4E7EE)),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x12102A5C), blurRadius: 16, offset: Offset(0, 6)),
-        ],
-      ),
+    if (rows.isEmpty && onEdit == null) return const SizedBox.shrink();
+    return BrandCard(
+      padding: EdgeInsets.zero,
       child: Column(
         children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0)
-              const Divider(height: 1, indent: 58, color: Color(0xFFEEF0F3)),
-            ListTile(
-              leading: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF1FF),
-                  borderRadius: BorderRadius.circular(10),
+          for (final (i, (icon, label, value)) in rows.indexed) ...[
+            if (i > 0) const _RowDivider(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(children: [
+                BrandIconTile(icon: icon, size: 42),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: Brand.text(12.5)),
+                      Text(value,
+                          style: Brand.text(15,
+                              color: Brand.ink, weight: FontWeight.w600)),
+                    ],
+                  ),
                 ),
-                child:
-                    Icon(rows[i].$1, size: 18, color: const Color(0xFF0057FF)),
-              ),
-              title: Text(rows[i].$2,
-                  style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      color: Color(0xFF6B6B74))),
-              subtitle: Text(rows[i].$3,
-                  style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1B1B1F))),
+              ]),
+            ),
+          ],
+          if (onEdit != null) ...[
+            if (rows.isNotEmpty) const _RowDivider(),
+            _Row(
+              icon: Icons.edit_rounded,
+              title: complete ? 'Ubah Data Studi' : 'Lengkapi Profil',
+              subtitle: complete
+                  ? 'Status, institusi, dan semester atau kelas'
+                  : 'Pilih tujuanmu supaya Beranda menyesuaikan',
+              onTap: onEdit!,
             ),
           ],
         ],
@@ -448,69 +447,48 @@ class _MissionReminderCard extends StatelessWidget {
         ? 0.0
         : status.completedMissions / status.totalMissions;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF1FF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBDD9FF)),
-      ),
+    return BrandCard(
+      flat: true,
+      color: Brand.ice,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.flag_rounded, color: Color(0xFF0057FF)),
-              const SizedBox(width: 8),
+              if (brandRoomy(context)) ...[
+                const Rexi(RexiPose.tangga, height: 76),
+                const SizedBox(width: 14),
+              ],
               Expanded(
-                child: Text(
-                  'Misi Wajib Persona $_personaLabel',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Misi Wajib Persona $_personaLabel',
+                        style: Brand.title(16)),
+                    const SizedBox(height: 4),
+                    Text(
+                        '${status.completedMissions} dari '
+                        '${status.totalMissions} misi wajib terselesaikan',
+                        style: Brand.text(13)),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            '${status.completedMissions} dari ${status.totalMissions} misi wajib terselesaikan',
-            style: const TextStyle(color: Color(0xFF4B5563), fontSize: 13),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: const Color(0xFFCFE0FF),
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(Color(0xFF0057FF)),
+              backgroundColor: Colors.white,
+              valueColor: const AlwaysStoppedAnimation<Color>(Brand.blue),
             ),
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => context.go('/persona/result'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0057FF),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                side: BorderSide.none,
-                minimumSize: const Size.fromHeight(44),
-                textStyle: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Lanjutkan Misi',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
+          const SizedBox(height: 14),
+          AuthPrimaryButton(
+              label: 'Lanjutkan Misi',
+              onPressed: () => context.go('/persona/result')),
         ],
       ),
     );

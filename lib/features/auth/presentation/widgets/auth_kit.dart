@@ -111,7 +111,7 @@ class AuthPrimaryButton extends StatelessWidget {
           disabledForegroundColor: Colors.white,
           elevation: 0,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           textStyle: const TextStyle(
               fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600),
         ),
@@ -208,7 +208,8 @@ class AuthSuccessArt extends StatelessWidget {
             end: Alignment.bottomLeft,
             colors: [Color(0xFF1E9BFF), Color(0xFF0050F0)],
           ).createShader(r),
-          child: const Icon(Icons.check_rounded, size: 132, color: Colors.white),
+          child:
+              const Icon(Icons.check_rounded, size: 132, color: Colors.white),
         ),
       ),
     );

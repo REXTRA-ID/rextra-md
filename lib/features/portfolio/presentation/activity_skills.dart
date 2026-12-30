@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/select_fields.dart';
+import '../../../core/brand/brand.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/portfolio_repository.dart';
 import 'portfolio_widgets.dart';
@@ -224,9 +225,7 @@ class _PortfolioSkillSectionState extends ConsumerState<PortfolioSkillSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Skill di Portofoliomu',
-              style:
-                  poppins.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+          Text('Skill di Portofoliomu', style: Brand.title(18)),
           const SizedBox(height: 4),
           Text(
               skills.isEmpty

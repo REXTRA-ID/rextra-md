@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../auth/presentation/widgets/auth_kit.dart';
+import '../../core/brand/brand.dart';
+import '../../core/brand/brand_widgets.dart';
 import 'study_profile.dart';
 
 /// Satu ajakan di Beranda sesuai tujuan pengguna, atau ajakan melengkapi
@@ -19,92 +20,81 @@ class GoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Server belum mengenal data studi: jangan menagih apa pun.
     if (study.complete == null) return const SizedBox.shrink();
-    final (icon, title, body, action, route) =
+    final (pose, title, body, action, route) =
         switch (study.complete! ? study.kind : null) {
       null => (
-          Icons.badge_rounded,
+          RexiPose.menulis,
           'Lengkapi profilmu',
           'Pilih tujuanmu supaya Beranda menyesuaikan.',
           'Lengkapi Profil',
           profileRoute
         ),
       StudyKind.sma => (
-          Icons.school_rounded,
+          RexiPose.wisuda,
           'Mencari jurusan kuliah?',
           'Kenali minatmu dulu sebelum menentukan pilihan jurusan.',
           'Buka Kenali Diri',
           '/kenali'
         ),
       StudyKind.mahasiswa => (
-          Icons.flag_rounded,
+          RexiPose.laptop,
           'Bersiap mencari kerja?',
           'Tentukan profesi tujuanmu dan susun langkahnya.',
           'Buka Rencana Karier',
           '/rencana-karier'
         ),
       StudyKind.smk => (
-          Icons.work_rounded,
+          RexiPose.tangga,
           'Lanjut kerja setelah lulus?',
           'Lihat pilihan profesi dan kemampuan yang dibutuhkan.',
           'Buka Kamus Karier',
           '/home?tab=kamus'
         ),
     };
-    return Material(
-      key: const Key('home-goal-card'),
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AuthColors.line)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    final roomy = brandRoomy(context);
+    return Semantics(
+      button: true,
+      child: BrandCard(
+        key: const Key('home-goal-card'),
         onTap: () => onOpen(route),
-        child: Semantics(
-          button: true,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                      color: const Color(0xFFEAF1FF),
-                      borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, size: 22, color: AuthColors.blue),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AuthColors.ink)),
-                      const SizedBox(height: 2),
-                      Text(body,
-                          style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 13,
-                              height: 1.45,
-                              color: AuthColors.body)),
-                      const SizedBox(height: 8),
-                      Text(action,
-                          style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AuthColors.blue)),
-                    ],
+        gradient: Brand.deep,
+        radius: 26,
+        padding: const EdgeInsets.fromLTRB(18, 20, 10, 20),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Brand.title(18, color: Colors.white)),
+                  const SizedBox(height: 6),
+                  Text(body, style: Brand.text(13, color: Brand.onBlue)),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 13, vertical: 11),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(99)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                        child: Text(action,
+                            style: Brand.text(13,
+                                color: Brand.blue, weight: FontWeight.w600)),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.arrow_forward_rounded,
+                          size: 17, color: Brand.blue),
+                    ]),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            if (roomy) ...[
+              const SizedBox(width: 6),
+              Rexi(pose, height: 96),
+            ],
+          ],
         ),
       ),
     );

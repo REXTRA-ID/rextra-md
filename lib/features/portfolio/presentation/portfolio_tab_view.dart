@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../cv/domain/cv_models.dart';
 import '../../persona/domain/persona_models.dart';
@@ -70,13 +72,11 @@ class _PortfolioTabViewState extends ConsumerState<PortfolioTabView> {
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
             children: [
               const _CvAtsCard(),
               const SizedBox(height: 28),
-              Text('Portofolio Saya',
-                  style: poppins.copyWith(
-                      fontSize: 18, fontWeight: FontWeight.w700)),
+              Text('Portofolio Saya', style: Brand.title(18)),
               const SizedBox(height: 4),
               Text('Catat kegiatan ekstrakurikulermu per semester.',
                   style: poppins.copyWith(
@@ -110,9 +110,7 @@ class _PortfolioTabViewState extends ConsumerState<PortfolioTabView> {
                 if (totalActivities(semesters) > 0) ...[
                   const PortfolioSkillSection(),
                   const SizedBox(height: 32),
-                  Text('Profil publik',
-                      style: poppins.copyWith(
-                          fontSize: 18, fontWeight: FontWeight.w700)),
+                  Text('Profil publik', style: Brand.title(18)),
                   const SizedBox(height: 4),
                   Text(
                       'Bagikan kegiatan pilihanmu ke recruiter lewat satu tautan. '
@@ -148,57 +146,54 @@ class _CvAtsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final achiever =
         ref.watch(personaProvider).finalPersona == PersonaType.achiever;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE3E6EB)),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x0F102A5C), blurRadius: 16, offset: Offset(0, 6)),
-        ],
-      ),
+    final roomy = brandRoomy(context);
+    return BrandCard(
+      gradient: Brand.deep,
+      radius: 26,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('CV ATS dari Portofolio',
-              style:
-                  poppins.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text(
-            'REXTRA AI menyusun draf CV ATS dari portofolio, Jejak Studi, dan '
-            'tautan profesionalmu. Kamu mengedit drafnya lalu mengunduh PDF.',
-            style: poppins.copyWith(
-                fontSize: 13, height: 1.55, color: AuthColors.body),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            achiever
-                ? '$cvDraftCost token per draf. Mengedit dan mengunduh ulang gratis.'
-                : 'Terbuka setelah kamu menjadi Achiever.',
-            style: poppins.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AuthColors.ink),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: OutlinedButton.icon(
-              key: const Key('open-cv'),
-              onPressed: () => context.push('/cv'),
-              icon: Icon(
-                  achiever ? Icons.description_outlined : Icons.lock_outline,
-                  size: 18),
-              label: Text(achiever ? 'Buka CV Generator' : 'Lihat syaratnya'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AuthColors.blue,
-                side: const BorderSide(color: AuthColors.blue),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
+          Row(
+            children: [
+              Expanded(
+                child: Text('CV ATS dari Portofolio',
+                    style: Brand.title(18, color: Colors.white)),
               ),
+              if (roomy)
+                Image.asset('assets/images/brand/ikon_cv.webp',
+                    height: 52, excludeFromSemantics: true),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+              'REXTRA AI menyusun draf CV ATS dari portofolio, Jejak Studi, '
+              'dan tautan profesionalmu. Kamu mengedit drafnya lalu mengunduh '
+              'PDF.',
+              style: Brand.text(13, color: Brand.onBlue)),
+          const SizedBox(height: 10),
+          Text(
+              achiever
+                  ? '$cvDraftCost token per draf. Mengedit dan mengunduh ulang gratis.'
+                  : 'Terbuka setelah kamu menjadi Achiever.',
+              style:
+                  Brand.text(13, color: Colors.white, weight: FontWeight.w600)),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            key: const Key('open-cv'),
+            onPressed: () => context.push('/cv'),
+            icon: Icon(
+                achiever ? Icons.description_outlined : Icons.lock_outline,
+                size: 18),
+            label: Text(achiever ? 'Buka CV Generator' : 'Lihat syaratnya'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Brand.blue,
+              minimumSize: const Size(0, 48),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              shape: const StadiumBorder(),
+              textStyle: Brand.text(14, weight: FontWeight.w600),
             ),
           ),
         ],
@@ -214,50 +209,29 @@ class _SemesterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE3E6EB)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F0FF),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.folder_rounded,
-                    color: AuthColors.blue, size: 24),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Semester ${semester.semester}',
-                        style: poppins.copyWith(
-                            fontSize: 15, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text('${semester.activityCount} kegiatan',
-                        style: poppins.copyWith(
-                            fontSize: 13, color: AuthColors.body)),
-                  ],
-                ),
-              ),
-              SemesterStatusChip(semester.status),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right_rounded, color: AuthColors.hint),
-            ],
+    return BrandCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          const BrandIconTile(icon: Icons.folder_rounded, size: 46),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Semester ${semester.semester}',
+                    style: Brand.text(15,
+                        color: Brand.ink, weight: FontWeight.w600)),
+                Text('${semester.activityCount} kegiatan',
+                    style: Brand.text(13)),
+              ],
+            ),
           ),
-        ),
+          SemesterStatusChip(semester.status),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right_rounded, color: Brand.blue),
+        ],
       ),
     );
   }
