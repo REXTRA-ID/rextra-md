@@ -2,9 +2,11 @@ import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../core/firebase/firebase_setup.dart';
 import '../../../core/live/live_updates.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
+import '../../notifikasi/push.dart';
 import '../../profil_studi/study_profile.dart';
 import '../../umur/age_info.dart';
 
@@ -92,7 +94,7 @@ class AuthService {
     // 1) Google Sign-In
     final google = GoogleSignIn(
       // optional: kalau kamu punya serverClientId OAUTH di Firebase
-      serverClientId: serverClientId,
+      serverClientId: serverClientId ?? googleServerClientId,
     );
     final googleUser = await google.signIn();
     if (googleUser == null) throw Exception('Login dibatalkan');
@@ -104,7 +106,7 @@ class AuthService {
       idToken: googleAuth.idToken,
       accessToken: googleAuth.accessToken,
     );
-    final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
+    final userCred = await (await googleLoginAuth()).signInWithCredential(credential);
 
     // 3) Ambil Firebase ID Token
     final firebaseIdToken = await userCred.user!.getIdToken(true);
@@ -146,6 +148,8 @@ class AuthService {
   }
 
   Future<void> logout() async {
+    // Selagi masih masuk: HP ini tidak lagi menerima kabar akun ini.
+    await unregisterPush(_dio);
     try {
       await _dio.delete('/auth/logout', options: Options(validateStatus: (s) => s != null && s < 600));
     } catch (_) {
@@ -155,7 +159,7 @@ class AuthService {
       ApiClient.detachBearer();
       // bersihin Firebase & Google
       try { await closeLiveSession(); } catch (_) {}
-      try { await FirebaseAuth.instance.signOut(); } catch (_) {}
+      try { await (await googleLoginAuth()).signOut(); } catch (_) {}
       try { await GoogleSignIn().signOut(); } catch (_) {}
     }
   }

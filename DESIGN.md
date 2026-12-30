@@ -72,6 +72,7 @@ direction:
 - `core/widgets/select_fields.dart`: `SelectFieldBox`, `SelectOptionsPanel`, `SelectOptionRow`; semua pilihan memakai kotak dan daftar yang sama.
 - `js_widgets.dart`: `JsPage` (formulir dan detail, tombol simpan tetap di bawah), `JsSection`, `JsDialog` (aksi bertumpuk), `jsDangerStyle` (hapus permanen), `revealFirstError` (gulir ke isian salah pertama).
 - `BrandCard`: kartu; `onTap` memberi efek tekan, `flat` untuk kartu berwarna.
+- `PushPrompt` (`lib/features/notifikasi/`): ajakan menyalakan notifikasi, kartu `ice` datar dengan dua tombol teks, hanya di tempat yang membutuhkannya. Sakelar tetapnya di Profil.
 - `BrandIconTile`, `RexiMessage` (kosong/gagal), `Rexi`, `Reveal`, `Pressable`.
 
 ## Status

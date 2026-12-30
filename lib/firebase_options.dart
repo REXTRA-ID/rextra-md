@@ -51,6 +51,16 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'AIzaSyBryCCfNQeaihovfCSkvGz5u4J-yl015Xs',
+    appId: '1:1012605951105:android:8b57a29b3572867d940180',
+    messagingSenderId: '1012605951105',
+    projectId: 'rextra-environment',
+    storageBucket: 'rextra-environment.firebasestorage.app',
+  );
+
+  /// Login Google di Android masih terdaftar di project lama; lihat
+  /// core/firebase/firebase_setup.dart.
+  static const FirebaseOptions androidGoogleLogin = FirebaseOptions(
     apiKey: 'AIzaSyA94EcGVsFIzsVlAfwbZuEsH-QC0cAs-d8',
     appId: '1:176034778877:android:bd5946f1509a80bd147894',
     messagingSenderId: '176034778877',

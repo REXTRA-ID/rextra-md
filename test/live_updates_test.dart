@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/core/firebase/firebase_setup.dart';
 import 'package:rextra_app/core/live/live_updates.dart';
 import 'package:rextra_app/features/club/data/checkout_repository.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
@@ -54,13 +55,16 @@ int _calls(FakeAdapter a, String key) =>
     a.requests.where((r) => '${r.method} ${r.path}'.startsWith(key)).length;
 
 void main() {
-  test('Android memakai opsi Firestore sendiri, bukan opsi login Google', () {
+  test('Android memakai project Firestore, login Google tetap di project lama',
+      () {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final live = liveOptions('rextra-environment');
     expect(live?.projectId, 'rextra-environment');
     expect(live?.appId, contains(':android:'));
-    expect(DefaultFirebaseOptions.currentPlatform.projectId, 'try-oauth-73caf');
+    expect(
+        DefaultFirebaseOptions.androidGoogleLogin.projectId, 'try-oauth-73caf');
+    expect(googleServerClientId, startsWith('176034778877-'));
     expect(liveOptions('project-lain'), isNull);
 
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;

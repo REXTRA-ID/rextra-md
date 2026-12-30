@@ -10,6 +10,7 @@ import '../../../core/utils/nav_utils.dart';
 import '../../../core/utils/rupiah.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../jejakstudi/domain/education_models.dart';
+import '../../notifikasi/push_widgets.dart';
 import '../data/checkout_repository.dart';
 import '../data/club_repository.dart';
 import 'cancel_payment_sheet.dart';
@@ -134,6 +135,9 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
                     const SizedBox(height: 16),
                   ],
                   ..._actions(p),
+                  if (p.state == PaymentState.pending)
+                    const PushPrompt(
+                        message: 'Mau dikabari saat pembayaranmu masuk?'),
                 ],
               ),
             ),

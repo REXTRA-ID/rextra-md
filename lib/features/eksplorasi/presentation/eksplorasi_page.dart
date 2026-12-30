@@ -6,6 +6,7 @@ import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../notifikasi/push_widgets.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/exploration_repository.dart';
 import 'eksplorasi_widgets.dart';
@@ -126,6 +127,8 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
             if (deadlines.isNotEmpty) ...[
               const SizedBox(height: 20),
               _Deadlines(deadlines: deadlines, onOpen: _open),
+              const PushPrompt(
+                  message: 'Mau diingatkan sehari sebelum dan pada harinya?'),
             ],
             const SizedBox(height: 20),
             Wrap(

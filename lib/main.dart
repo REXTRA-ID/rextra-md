@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:rextra_app/core/theme/app_theme.dart';
 
+import 'core/firebase/firebase_setup.dart';
 import 'core/router.dart';
+import 'features/notifikasi/push_host.dart';
 import 'features/persona/presentation/persona_missions.dart';
 import 'core/storage/secure_storage.dart';
 import 'core/network/api_client.dart';
-import 'firebase_options.dart';
 
 final authBootstrapProvider = FutureProvider<bool>((ref) async {
   final token = await AppSecureStorage.readToken();
@@ -49,9 +49,7 @@ void main() {
       DeviceOrientation.portraitDown,
     ]);
 
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    await startFirebase();
     runApp(
       const ProviderScope(
         child: RextraApp(),
@@ -83,7 +81,8 @@ class RextraApp extends ConsumerWidget {
           builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             value: SystemUiOverlayStyle.dark,
             child: PersonaUpgradeListener(
-                navigatorKey: rootNavigatorKey, child: child!),
+                navigatorKey: rootNavigatorKey,
+                child: PushHost(router: router, child: child!)),
           ),
           scrollBehavior: const _NoGlowScrollBehavior(),
           theme: rextraTheme(),

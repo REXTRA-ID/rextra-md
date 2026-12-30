@@ -18,8 +18,8 @@ class LiveSession {
   final String userId;
 }
 
-/// Terpisah dari Firebase bawaan yang dipakai masuk dengan Google, supaya
-/// kedua sesi tidak saling menimpa.
+/// Terpisah dari Firebase bawaan, supaya tidak menimpa sesi masuk dengan
+/// Google.
 const _appName = 'langsung';
 
 final liveDioProvider = Provider<Dio>((_) => ApiClient.dio);
@@ -49,28 +49,12 @@ final liveSessionProvider =
   }
 });
 
-/// REXTRA Android di project Firestore. Terpisah dari firebase_options.dart,
-/// yang di HP memakai project login Google.
-const _androidOptions = FirebaseOptions(
-  apiKey: 'AIzaSyBryCCfNQeaihovfCSkvGz5u4J-yl015Xs',
-  appId: '1:1012605951105:android:8b57a29b3572867d940180',
-  messagingSenderId: '1012605951105',
-  projectId: 'rextra-environment',
-  storageBucket: 'rextra-environment.firebasestorage.app',
-);
-
 /// Opsi Firebase untuk project Firestore [projectId]; null kalau aplikasi ini
 /// belum terdaftar di sana.
 @visibleForTesting
 FirebaseOptions? liveOptions(String projectId) {
   final options = DefaultFirebaseOptions.currentPlatform;
-  if (options.projectId == projectId) return options;
-  if (!kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.android &&
-      _androidOptions.projectId == projectId) {
-    return _androidOptions;
-  }
-  return null;
+  return options.projectId == projectId ? options : null;
 }
 
 Future<FirebaseApp?> _app(String projectId) async {

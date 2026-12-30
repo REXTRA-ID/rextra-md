@@ -7,6 +7,7 @@ import '../../club/data/club_repository.dart';
 import '../../club/presentation/membership_widgets.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../notifikasi/push_widgets.dart';
 import '../../persona/data/persona_repository.dart';
 import '../../persona/domain/persona_models.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
@@ -176,6 +177,7 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
             ),
           ]),
         ),
+        const PushSwitchCard(),
         const SizedBox(height: 24),
         SizedBox(
           width: double.infinity,
