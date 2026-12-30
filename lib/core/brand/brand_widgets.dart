@@ -28,7 +28,14 @@ enum RexiPose {
   bingung(0.926),
   menulis(1.036),
   dokumen(1.167),
-  wajah(0.861);
+  wajah(0.861),
+  surat(1.073),
+  terverifikasi(0.967),
+  gagal(0.692),
+  galat(0.925),
+  aman(1.161),
+  kunci(1.330),
+  daftar(1.036);
 
   const RexiPose(this.ratio);
 
@@ -458,4 +465,171 @@ class BrandTabPage extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Halaman dengan kepala biru yang ikut tergulir: judul dan Rexi di atas,
+/// isi di lembar terang yang menutup sisa layar. Isinya dibangun
+/// utuh (bukan daftar malas) supaya semua kolom formulir ikut divalidasi.
+class BrandHeroPage extends StatelessWidget {
+  const BrandHeroPage({
+    super.key,
+    required this.heading,
+    required this.pose,
+    required this.child,
+    this.title,
+    this.message,
+    this.onBack,
+    this.bottom,
+  });
+
+  /// Judul di baris atas; tanpa ini yang tampil logo REXTRA.
+  final String? title;
+  final String heading;
+  final String? message;
+  final RexiPose pose;
+  final VoidCallback? onBack;
+  final Widget child;
+
+  /// Aksi yang menempel di bawah layar.
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final roomy = brandRoomy(context);
+    final rexi = math.min(128.0, 148 / pose.ratio);
+    // Teks besar membuat kepala lebih tinggi, jadi birunya ikut memanjang.
+    // Di bawah lembar warnanya sama dengan halaman, sehingga lembar cukup
+    // menutup sisa biru itu.
+    final blue = roomy ? 360.0 : 640.0;
+    return Scaffold(
+      bottomNavigationBar: bottom == null
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+                  child: bottom),
+            ),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Stack(children: [
+          Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: blue,
+              child: BrandBackdrop(wideText: !roomy, glow: roomy)),
+          SafeArea(
+            bottom: false,
+            child: Column(children: [
+              _HeroBar(title: title, onBack: onBack),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.centerLeft,
+                        children: [
+                          if (roomy)
+                            Positioned(
+                              right: 14,
+                              bottom: -12,
+                              child: Reveal(
+                                  order: 1, child: Rexi(pose, height: rexi)),
+                            ),
+                          ConstrainedBox(
+                            constraints:
+                                BoxConstraints(minHeight: roomy ? 134 : 0),
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(24, 8,
+                                  roomy ? rexi * pose.ratio + 26 : 24, 22),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Semantics(
+                                    header: true,
+                                    child: Text(heading,
+                                        style: Brand.title(22,
+                                            color: Colors.white)),
+                                  ),
+                                  if (message != null) ...[
+                                    const SizedBox(height: 6),
+                                    Text(message!,
+                                        style: Brand.text(13,
+                                            color: Colors.white)),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        constraints: BoxConstraints(minHeight: blue - 100),
+                        decoration: const BoxDecoration(
+                          color: Brand.canvas,
+                          borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(Brand.sheetRadius)),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                              24,
+                              28,
+                              24,
+                              28 +
+                                  (bottom == null
+                                      ? MediaQuery.paddingOf(context).bottom
+                                      : 0)),
+                          child: Reveal(child: child),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _HeroBar extends StatelessWidget {
+  const _HeroBar({this.title, this.onBack});
+  final String? title;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: kToolbarHeight,
+        child: Stack(alignment: Alignment.center, children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 56),
+            child: title == null
+                ? const BrandLogo()
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(title!,
+                        style: Brand.title(18, color: Colors.white))),
+          ),
+          if (onBack != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: IconButton(
+                  tooltip: 'Kembali',
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                      size: 20, color: Colors.white),
+                  onPressed: onBack,
+                ),
+              ),
+            ),
+        ]),
+      );
 }

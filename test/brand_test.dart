@@ -23,6 +23,9 @@ void main() {
       (Brand.blue, Brand.tint),
       (Colors.white, Brand.blue),
       (Brand.onBlue, Brand.blue),
+      (AuthColors.hint, Colors.white),
+      (AuthColors.error, Colors.white),
+      (AuthColors.error, Brand.canvas),
     ]) {
       expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5),
           reason: '$fg di $bg');

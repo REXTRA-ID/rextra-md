@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_ribbon.dart';
+import '../../../core/brand/brand_widgets.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
 import '../domain/persona_models.dart';
 import 'providers/persona_provider.dart';
 
@@ -16,11 +20,6 @@ class PersonaQuestionnairePage extends ConsumerStatefulWidget {
       _PersonaQuestionnairePageState();
 }
 
-const _blue = Color(0xFF0057FF);
-const _ink = Color(0xFF1B1B1F);
-const _selectedFill = Color(0xFFA5E9FE);
-const _progressFill = Color(0xFF0076C0);
-const _progressTrack = Color(0xFFBBDAEE);
 const _stepCount = 4;
 
 class _PersonaQuestionnairePageState
@@ -98,68 +97,39 @@ class _PersonaQuestionnairePageState
         if (!didPop && _step > 0) setState(() => _step--);
       },
       child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 30),
-            child: Column(
-              children: [
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    // Tambahan di luar desain: tanpa ini jawaban yang salah
-                    // tidak bisa diperbaiki di iOS.
-                    IconButton(
-                      tooltip: 'Kembali',
-                      onPressed: _back,
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.arrow_back_ios_new,
-                          size: 18, color: _ink),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                        child: _ProgressBar(value: (_step + 1) / _stepCount)),
-                  ],
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(top: 40, bottom: 24),
-                    child: _question(),
-                  ),
-                ),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: _canContinue && !_submitting ? _next : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _blue,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFB9C8E8),
-                      disabledForegroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(44),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6)),
-                      textStyle: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500),
-                    ),
-                    child: _submitting
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Text('Selanjutnya'),
-                  ),
-                ),
-                const SizedBox(height: 24),
-              ],
+        appBar: BrandAppBar(title: 'Tes Persona', onBack: _back),
+        body: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Column(children: [
+              RibbonProgress(step: _step + 1, total: _stepCount),
+              const SizedBox(height: 4),
+              ExcludeSemantics(
+                child: Text('Langkah ${_step + 1} dari $_stepCount',
+                    style: Brand.text(12, weight: FontWeight.w500)),
+              ),
+            ]),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              key: ValueKey(_step),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+              child: Reveal(child: _question()),
             ),
           ),
-        ),
+          // Di dalam body, supaya ikut naik di atas keyboard.
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+              child: AuthPrimaryButton(
+                label: 'Selanjutnya',
+                loading: _submitting,
+                onPressed: _canContinue ? _next : null,
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -168,8 +138,9 @@ class _PersonaQuestionnairePageState
     switch (_step) {
       case 0:
         return _YesNoQuestion(
-          title: 'Bagaimana Rencana Karirmu?',
-          question: 'Apakah kamu sudah memiliki rencana karir yang jelas?',
+          title: 'Bagaimana Rencana Kariermu?',
+          pose: RexiPose.peta,
+          question: 'Apakah kamu sudah memiliki rencana karier yang jelas?',
           value: _hasCareerGoal,
           onChanged: (v) => setState(() => _hasCareerGoal = v),
         );
@@ -178,39 +149,23 @@ class _PersonaQuestionnairePageState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const _Heading(
-              title: 'Apa Impian Karir Digitalmu?',
+              title: 'Apa Impian Karier Digitalmu?',
+              pose: RexiPose.ide,
               question:
-                  'Sebutkan maksimal 3 profesi digital yang menjadi target karirmu',
+                  'Sebutkan maksimal 3 profesi digital yang menjadi target kariermu',
             ),
             const SizedBox(height: 28),
             for (var i = 0; i < 3; i++) ...[
-              Text('Pilihan ${i + 1}',
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w500, color: _ink)),
-              const SizedBox(height: 8),
+              AuthLabel('Pilihan ${i + 1}'),
               TextField(
                 controller: _aspirations[i],
                 maxLength: 100,
                 textInputAction:
                     i < 2 ? TextInputAction.next : TextInputAction.done,
-                style: const TextStyle(fontSize: 14, color: _ink),
-                decoration: InputDecoration(
-                  hintText: 'Masukkan pilihan ${i + 1}',
-                  hintStyle:
-                      const TextStyle(fontSize: 14, color: Color(0xFF6B6B73)),
-                  counterText: '',
-                  isDense: true,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: Color(0xFFDADADA)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
-                    borderSide: const BorderSide(color: _blue, width: 1.4),
-                  ),
-                ),
+                style: const TextStyle(
+                    fontFamily: 'Poppins', fontSize: 14, color: AuthColors.ink),
+                decoration: authInputDecoration('Masukkan pilihan ${i + 1}')
+                    .copyWith(counterText: ''),
               ),
               const SizedBox(height: 18),
             ],
@@ -219,7 +174,8 @@ class _PersonaQuestionnairePageState
       case 2:
         return _YesNoQuestion(
           question:
-              'Apakah kamu sedang membangun portofolio untuk mendukung karir digitalmu?',
+              'Apakah kamu sedang membangun portofolio untuk mendukung karier digitalmu?',
+          pose: RexiPose.tangga,
           value: _buildingPortfolio,
           onChanged: (v) => setState(() => _buildingPortfolio = v),
         );
@@ -227,6 +183,7 @@ class _PersonaQuestionnairePageState
         return _YesNoQuestion(
           question:
               'Apakah kamu sedang mempersiapkan aplikasi untuk magang/kerja profesional?',
+          pose: RexiPose.laptop,
           value: _inRecruitment,
           onChanged: (v) => setState(() => _inRecruitment = v),
         );
@@ -234,72 +191,74 @@ class _PersonaQuestionnairePageState
   }
 }
 
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.value});
-  final double value;
+/// Rexi yang bertanya, dengan pertanyaannya di balon ucapan.
+class _Heading extends StatelessWidget {
+  const _Heading({this.title, required this.question, required this.pose});
+  final String? title;
+  final String question;
+  final RexiPose pose;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Langkah ${(value * _stepCount).round()} dari $_stepCount',
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(end: value),
-          duration: const Duration(milliseconds: 250),
-          builder: (_, v, __) => LinearProgressIndicator(
-            value: v,
-            minHeight: 5,
-            color: _progressFill,
-            backgroundColor: _progressTrack,
+    final roomy = brandRoomy(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title != null) ...[
+          Semantics(
+            header: true,
+            child: Text(title!, style: Brand.title(22)),
           ),
-        ),
-      ),
+          const SizedBox(height: 18),
+        ],
+        Row(children: [
+          if (roomy) ...[
+            Rexi(pose, height: 96 / pose.ratio),
+            const SizedBox(width: 6),
+            CustomPaint(painter: _TailPainter(), size: const Size(10, 18)),
+          ],
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                  color: Brand.ice, borderRadius: BorderRadius.circular(20)),
+              child: Text(question,
+                  style: Brand.text(15,
+                      color: Brand.ink, weight: FontWeight.w600)),
+            ),
+          ),
+        ]),
+      ],
     );
   }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading({this.title, required this.question});
-  final String? title;
-  final String question;
+class _TailPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+      Path()
+        ..moveTo(0, size.height / 2)
+        ..lineTo(size.width + 1, 0)
+        ..lineTo(size.width + 1, size.height)
+        ..close(),
+      Paint()..color = Brand.ice);
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: Column(
-        children: [
-          if (title != null) ...[
-            Text(title!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w700, color: _ink)),
-            const SizedBox(height: 40),
-          ],
-          Text(question,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  height: 1.6,
-                  color: _ink)),
-        ],
-      ),
-    );
-  }
+  bool shouldRepaint(_TailPainter old) => false;
 }
 
 class _YesNoQuestion extends StatelessWidget {
   const _YesNoQuestion({
     this.title,
     required this.question,
+    required this.pose,
     required this.value,
     required this.onChanged,
   });
 
   final String? title;
   final String question;
+  final RexiPose pose;
   final bool? value;
   final ValueChanged<bool> onChanged;
 
@@ -307,11 +266,11 @@ class _YesNoQuestion extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _Heading(title: title, question: question),
-        const SizedBox(height: 44),
+        _Heading(title: title, question: question, pose: pose),
+        const SizedBox(height: 28),
         _Option(
             label: 'Ya', selected: value == true, onTap: () => onChanged(true)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         _Option(
             label: 'Tidak',
             selected: value == false,
@@ -330,43 +289,62 @@ class _Option extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final quick = Duration(
+        milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160);
+    final radius = BorderRadius.circular(Brand.buttonRadius);
     return Semantics(
       button: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: selected ? _selectedFill : Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(label,
-                      style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: _ink)),
-                ),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected ? _blue : const Color(0xFF8E8E93),
-                      width: selected ? 3 : 1,
-                    ),
+      child: Pressable(
+        child: AnimatedContainer(
+          duration: quick,
+          decoration: BoxDecoration(
+            color: selected ? Brand.tint : Colors.white,
+            borderRadius: radius,
+            border: Border.all(
+                color: selected ? Brand.blue : AuthColors.line, width: 1.5),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 60),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(label,
+                            style: Brand.text(15,
+                                color: Brand.ink, weight: FontWeight.w600)),
+                      ),
+                      AnimatedContainer(
+                        duration: quick,
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: selected ? Brand.blue : Colors.white,
+                          border: Border.all(
+                              color: selected ? Brand.blue : AuthColors.hint,
+                              width: 1.5),
+                        ),
+                        child: selected
+                            ? const Icon(Icons.check_rounded,
+                                size: 16, color: Colors.white)
+                            : null,
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),

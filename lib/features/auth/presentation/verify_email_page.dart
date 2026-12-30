@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand_widgets.dart';
 import '../data/auth_service.dart';
 import 'widgets/auth_kit.dart';
 
@@ -87,7 +88,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
     final Widget content;
     if (failed) {
       content = AuthStatusView(
-        art: const AuthMailArt(),
+        art: const Rexi(RexiPose.gagal, height: 180),
         title: 'Verifikasi Email Gagal Terkirim',
         titleColor: AuthColors.error,
         body: const Text(
@@ -104,7 +105,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
       );
     } else if (widget.mode == 'expired') {
       content = AuthStatusView(
-        art: const AuthMailArt(),
+        art: const Rexi(RexiPose.gagal, height: 180),
         title: 'Tautan Verifikasi Kedaluwarsa',
         titleColor: AuthColors.error,
         body: const Text('Tautan verifikasi ini sudah tidak berlaku. Minta '
@@ -120,7 +121,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
     } else {
       final resent = widget.mode == 'resent';
       content = AuthStatusView(
-        art: const AuthMailArt(),
+        art: const Rexi(RexiPose.surat, height: 180),
         title: resent
             ? 'Verifikasi Email Dikirim Ulang'
             : 'Verifikasi Email Berhasil Terkirim!',

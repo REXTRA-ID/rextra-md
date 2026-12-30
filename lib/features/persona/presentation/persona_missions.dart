@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
-import '../../portfolio/presentation/portfolio_widgets.dart' show poppins;
 import '../data/persona_repository.dart';
 import '../domain/persona_models.dart';
+import 'persona_outcome_page.dart' show outcomeFor;
 import 'providers/persona_provider.dart';
 
 /// Kunci misi yang dicatat dari fitur di luar Persona.
@@ -138,30 +140,18 @@ class _UpgradeDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                  color: Color(0xFFE8F0FF), shape: BoxShape.circle),
-              child: const Icon(Icons.emoji_events_rounded,
-                  size: 34, color: AuthColors.blue),
-            ),
+            Rexi(outcomeFor(transition.to).pose, height: 120),
             const SizedBox(height: 16),
             Text('Kamu naik ke $name',
-                textAlign: TextAlign.center,
-                style: poppins.copyWith(
-                    fontSize: 18, fontWeight: FontWeight.w700)),
+                textAlign: TextAlign.center, style: Brand.title(20)),
             const SizedBox(height: 8),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: poppins.copyWith(
-                    fontSize: 14, height: 1.45, color: AuthColors.body)),
+            Text(message, textAlign: TextAlign.center, style: Brand.text(14)),
             const SizedBox(height: 20),
             AuthPrimaryButton(
               label: 'Lihat Misi Baru',

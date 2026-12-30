@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/auth/presentation/widgets/auth_kit.dart';
+import '../brand/brand.dart';
 
 /// Kotak kolom yang bisa diketuk untuk membuka daftar pilihan tepat di
 /// bawahnya (gaya desain REXTRA NEW 2025).
@@ -29,17 +30,17 @@ class _SelectBox extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(Brand.fieldRadius),
         side: BorderSide(color: color, width: open || hasError ? 1.5 : 1),
       ),
       child: InkWell(
         key: fieldKey,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(Brand.fieldRadius),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 50),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
             child: Row(
               children: [
                 Expanded(child: child),
@@ -69,7 +70,7 @@ class _OptionsPanel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(Brand.fieldRadius),
         border: Border.all(color: AuthColors.line),
         boxShadow: const [
           BoxShadow(
@@ -203,10 +204,10 @@ class _OptionRow extends StatelessWidget {
       color: selected && trailingCheck
           ? const Color(0xFFF3F5F8)
           : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         child: Semantics(
           selected: selected,
           button: true,

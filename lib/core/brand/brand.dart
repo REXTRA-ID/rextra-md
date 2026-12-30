@@ -46,12 +46,18 @@ abstract final class Brand {
   /// Tab aktif di navigasi bawah.
   static const pill = LinearGradient(colors: [Color(0xFF0038D6), blue]);
 
+  /// Pita halaman perjalanan.
+  static const ribbonBase = Color(0xFFD3E4FF);
+  static const ribbon = LinearGradient(colors: [turquoise, blue, navy]);
+
   static const shadow = [
     BoxShadow(color: Color(0x1A0B2A8C), blurRadius: 28, offset: Offset(0, 10)),
   ];
 
   static const sheetRadius = 32.0;
   static const cardRadius = 22.0;
+  static const fieldRadius = 16.0;
+  static const buttonRadius = 18.0;
 
   /// Judul: Montserrat Alternates. Berat yang tersedia hanya 600 dan 700.
   static TextStyle title(double size, {Color color = ink}) => TextStyle(

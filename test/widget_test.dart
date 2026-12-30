@@ -38,7 +38,7 @@ void main() {
     }
 
     expect(await iconsAt('/home'), Brightness.light);
-    expect(await iconsAt('/persona/quistionnaire'), Brightness.dark);
+    expect(await iconsAt('/club/status'), Brightness.dark);
     expect(await iconsAt('/kenali'), Brightness.light);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));

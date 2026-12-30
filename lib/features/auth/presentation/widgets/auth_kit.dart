@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/brand/brand.dart';
 import '../../../../core/brand/brand_widgets.dart';
 
-/// Gaya bersama halaman akun (daftar, verifikasi, kata sandi) menurut
-/// desain REXTRA NEW 2025: putih bersih, aksen biru #0057FF, Poppins.
+/// Gaya bersama isian dan tombol di seluruh aplikasi, memakai token [Brand].
 abstract final class AuthColors {
-  static const blue = Color(0xFF0057FF);
-  static const ink = Color(0xFF1F2328);
-  static const body = Color(0xFF4A4F57);
-  static const hint = Color(0xFF8B919A);
-  static const line = Color(0xFFDCE0E6);
-  static const error = Color(0xFFE5484D);
+  static const blue = Brand.blue;
+  static const ink = Brand.ink;
+  static const body = Brand.body;
+
+  /// Teks contoh di isian; tetap terbaca di atas putih.
+  static const hint = Color(0xFF667096);
+  static const line = Color(0xFFC3D2EE);
+  static const error = Color(0xFFCB2F3A);
 }
 
 /// App bar merek dengan tombol kembali. Tanpa [title] yang tampil adalah
@@ -48,7 +50,7 @@ class AuthLabel extends StatelessWidget {
 
 InputDecoration authInputDecoration(String hint, {Widget? suffixIcon}) {
   OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(Brand.fieldRadius),
         borderSide: BorderSide(color: c, width: w),
       );
   return InputDecoration(
@@ -58,14 +60,15 @@ InputDecoration authInputDecoration(String hint, {Widget? suffixIcon}) {
     filled: true,
     fillColor: Colors.white,
     isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     suffixIcon: suffixIcon,
     enabledBorder: border(AuthColors.line),
-    disabledBorder: border(const Color(0xFFE8EAEE)),
+    disabledBorder: border(Brand.line),
     focusedBorder: border(AuthColors.blue, 1.5),
     errorBorder: border(AuthColors.error),
     focusedErrorBorder: border(AuthColors.error, 1.5),
-    errorStyle: const TextStyle(fontFamily: 'Poppins', fontSize: 12),
+    errorStyle: const TextStyle(
+        fontFamily: 'Poppins', fontSize: 12, color: AuthColors.error),
   );
 }
 
@@ -101,7 +104,7 @@ class AuthPrimaryButton extends StatelessWidget {
     // Grows with large text instead of cutting the label.
     return ConstrainedBox(
       constraints:
-          const BoxConstraints(minWidth: double.infinity, minHeight: 48),
+          const BoxConstraints(minWidth: double.infinity, minHeight: 52),
       child: ElevatedButton(
         onPressed: loading ? null : onPressed,
         style: ElevatedButton.styleFrom(
@@ -110,8 +113,8 @@ class AuthPrimaryButton extends StatelessWidget {
           disabledBackgroundColor: const Color(0xFF9DBBFF),
           disabledForegroundColor: Colors.white,
           elevation: 0,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Brand.buttonRadius)),
           textStyle: const TextStyle(
               fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600),
         ),
@@ -126,6 +129,28 @@ class AuthPrimaryButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Aksi kedua di bawah [AuthPrimaryButton].
+class AuthSecondaryButton extends StatelessWidget {
+  const AuthSecondaryButton(
+      {super.key, required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: Brand.tint,
+          foregroundColor: Brand.blue,
+          minimumSize: const Size(double.infinity, 52),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Brand.buttonRadius)),
+          textStyle: Brand.text(15, weight: FontWeight.w600),
+        ),
+        child: Text(label, textAlign: TextAlign.center),
+      );
 }
 
 /// Layar status di tengah: ilustrasi, judul, isi, lalu aksi.
@@ -157,14 +182,12 @@ class AuthStatusView extends StatelessWidget {
             children: [
               art,
               const SizedBox(height: 28),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 22,
-                      height: 1.35,
-                      fontWeight: FontWeight.w700,
-                      color: titleColor)),
+              Semantics(
+                header: true,
+                child: Text(title,
+                    textAlign: TextAlign.center,
+                    style: Brand.title(22, color: titleColor)),
+              ),
               const SizedBox(height: 12),
               DefaultTextStyle.merge(
                 textAlign: TextAlign.center,
@@ -185,45 +208,4 @@ class AuthStatusView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Lingkaran biru muda dengan tanda centang bergradasi: "berhasil".
-class AuthSuccessArt extends StatelessWidget {
-  const AuthSuccessArt({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: 168,
-        height: 168,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: Color(0xFFC7E3F6),
-        ),
-        alignment: Alignment.center,
-        child: ShaderMask(
-          shaderCallback: (r) => const LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xFF1E9BFF), Color(0xFF0050F0)],
-          ).createShader(r),
-          child:
-              const Icon(Icons.check_rounded, size: 132, color: Colors.white),
-        ),
-      ),
-    );
-  }
-}
-
-/// Amplop dengan pesawat kertas: email verifikasi.
-class AuthMailArt extends StatelessWidget {
-  const AuthMailArt({super.key});
-
-  @override
-  Widget build(BuildContext context) => Image.asset(
-        'assets/images/design2025/mail_sent.png',
-        width: 176,
-        excludeFromSemantics: true,
-      );
 }

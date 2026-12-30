@@ -2,6 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/data/auth_service.dart';
 import '../../profil_studi/study_choice.dart';
@@ -70,7 +72,16 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
+    final wrong = _formKey.currentState!.validateGranularly();
+    if (wrong.isNotEmpty) {
+      // Formulirnya panjang: bawa ke kolom salah yang pertama supaya
+      // pesannya terlihat.
+      await Scrollable.ensureVisible(wrong.first.context,
+          alignment: 0.2,
+          duration: Duration(
+              milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 260));
+      return;
+    }
 
     setState(() => loading = true);
     try {
@@ -136,203 +147,198 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AuthAppBar(
-        title: 'Daftar Akun',
-        onBack: () => popOrGo(context, '/onboarding'),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
-            children: [
-              Center(
-                child: Image.asset('assets/images/brand/logo_ikon.webp',
-                    height: 88, excludeFromSemantics: true),
+    return BrandHeroPage(
+      title: 'Daftar Akun',
+      heading: 'Yuk, kenalan dulu!',
+      message: 'Isi data berikut untuk membuat akun REXTRA kamu.',
+      pose: RexiPose.daftar,
+      onBack: () => popOrGo(context, '/onboarding'),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Tentang kamu', style: Brand.title(16)),
+            const SizedBox(height: 16),
+            _field(
+              label: 'Nama Lengkap',
+              keyName: 'name',
+              controller: nameC,
+              hint: 'Masukkan nama lengkap anda',
+              validator: (v) => _required(v, 'Nama wajib diisi'),
+            ),
+            StudyChoice<String>(
+              key: const Key('register-status'),
+              label: 'Kamu seorang',
+              value: studyStatus,
+              enabled: !loading,
+              error: 'Pilih siswa atau mahasiswa',
+              options: const [
+                ('siswa', 'Siswa', 'SMA, MA, atau SMK'),
+                ('mahasiswa', 'Mahasiswa', 'Sedang kuliah'),
+              ],
+              onChanged: (v) => setState(() => studyStatus = v),
+            ),
+            _field(
+              label: switch (studyStatus) {
+                'siswa' => 'Nama Sekolah',
+                'mahasiswa' => 'Nama Kampus',
+                _ => 'Institusi Pendidikan',
+              },
+              keyName: 'institution',
+              controller: institutionC,
+              hint: switch (studyStatus) {
+                'siswa' => 'Masukkan nama sekolah',
+                'mahasiswa' => 'Masukkan nama kampus',
+                _ => 'Masukkan nama kampus atau sekolah',
+              },
+              maxLength: 150,
+              validator: (v) => _required(
+                  v,
+                  switch (studyStatus) {
+                    'siswa' => 'Nama sekolah wajib diisi',
+                    'mahasiswa' => 'Nama kampus wajib diisi',
+                    _ => 'Institusi pendidikan wajib diisi',
+                  }),
+            ),
+            BirthDateField(
+              value: birthDate,
+              enabled: !loading,
+              onChanged: (v) => setState(() => birthDate = v),
+            ),
+            const SizedBox(height: 18),
+            const SizedBox(height: 6),
+            Text('Data akun', style: Brand.title(16)),
+            const SizedBox(height: 16),
+            _field(
+              label: 'Alamat Email',
+              keyName: 'email',
+              controller: emailC,
+              hint: 'Masukkan email anda',
+              keyboardType: TextInputType.emailAddress,
+              validator: _emailValidator,
+            ),
+            _field(
+              label: 'Nomor HP',
+              keyName: 'phone',
+              controller: phoneC,
+              hint: 'Masukkan nomor HP anda',
+              keyboardType: TextInputType.phone,
+              validator: _phoneValidator,
+            ),
+            _field(
+              label: 'Kata Sandi',
+              keyName: 'password',
+              controller: passC,
+              hint: 'Masukkan kata sandi anda',
+              obscure: !showPass,
+              suffix: passwordToggle(
+                visible: showPass,
+                onPressed:
+                    loading ? null : () => setState(() => showPass = !showPass),
               ),
-              const SizedBox(height: 28),
-              _field(
-                label: 'Nama Lengkap',
-                keyName: 'name',
-                controller: nameC,
-                hint: 'Masukkan nama lengkap anda',
-                validator: (v) => _required(v, 'Nama wajib diisi'),
+              validator: (v) =>
+                  (v ?? '').length < 8 ? 'Minimal 8 karakter' : null,
+            ),
+            _field(
+              label: 'Konfirmasi Kata Sandi',
+              keyName: 'confirm',
+              controller: confirmC,
+              hint: 'Masukkan ulang kata sandi anda',
+              obscure: !showConfirm,
+              action: TextInputAction.done,
+              suffix: passwordToggle(
+                visible: showConfirm,
+                onPressed: loading
+                    ? null
+                    : () => setState(() => showConfirm = !showConfirm),
               ),
-              StudyChoice<String>(
-                key: const Key('register-status'),
-                label: 'Kamu seorang',
-                value: studyStatus,
-                enabled: !loading,
-                error: 'Pilih siswa atau mahasiswa',
-                options: const [
-                  ('siswa', 'Siswa', 'SMA, MA, atau SMK'),
-                  ('mahasiswa', 'Mahasiswa', 'Sedang kuliah'),
-                ],
-                onChanged: (v) => setState(() => studyStatus = v),
-              ),
-              _field(
-                label: switch (studyStatus) {
-                  'siswa' => 'Nama Sekolah',
-                  'mahasiswa' => 'Nama Kampus',
-                  _ => 'Institusi Pendidikan',
-                },
-                keyName: 'institution',
-                controller: institutionC,
-                hint: switch (studyStatus) {
-                  'siswa' => 'Masukkan nama sekolah',
-                  'mahasiswa' => 'Masukkan nama kampus',
-                  _ => 'Masukkan nama kampus atau sekolah',
-                },
-                maxLength: 150,
-                validator: (v) => _required(
-                    v,
-                    switch (studyStatus) {
-                      'siswa' => 'Nama sekolah wajib diisi',
-                      'mahasiswa' => 'Nama kampus wajib diisi',
-                      _ => 'Institusi pendidikan wajib diisi',
-                    }),
-              ),
-              BirthDateField(
-                value: birthDate,
-                enabled: !loading,
-                onChanged: (v) => setState(() => birthDate = v),
-              ),
-              const SizedBox(height: 18),
-              _field(
-                label: 'Alamat Email',
-                keyName: 'email',
-                controller: emailC,
-                hint: 'Masukkan email anda',
-                keyboardType: TextInputType.emailAddress,
-                validator: _emailValidator,
-              ),
-              _field(
-                label: 'Nomor HP',
-                keyName: 'phone',
-                controller: phoneC,
-                hint: 'Masukkan nomor HP anda',
-                keyboardType: TextInputType.phone,
-                validator: _phoneValidator,
-              ),
-              _field(
-                label: 'Kata Sandi',
-                keyName: 'password',
-                controller: passC,
-                hint: 'Masukkan kata sandi anda',
-                obscure: !showPass,
-                suffix: passwordToggle(
-                  visible: showPass,
-                  onPressed: loading
-                      ? null
-                      : () => setState(() => showPass = !showPass),
-                ),
-                validator: (v) =>
-                    (v ?? '').length < 8 ? 'Minimal 8 karakter' : null,
-              ),
-              _field(
-                label: 'Konfirmasi Kata Sandi',
-                keyName: 'confirm',
-                controller: confirmC,
-                hint: 'Masukkan ulang kata sandi anda',
-                obscure: !showConfirm,
-                action: TextInputAction.done,
-                suffix: passwordToggle(
-                  visible: showConfirm,
-                  onPressed: loading
-                      ? null
-                      : () => setState(() => showConfirm = !showConfirm),
-                ),
-                validator: (v) => (v ?? '') != passC.text
-                    ? 'Konfirmasi kata sandi tidak sama'
-                    : null,
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: Checkbox(
-                      value: agree,
-                      activeColor: AuthColors.blue,
-                      side:
-                          const BorderSide(color: AuthColors.blue, width: 1.5),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4)),
-                      onChanged: loading
-                          ? null
-                          : (v) => setState(() => agree = v ?? false),
-                    ),
+              validator: (v) => (v ?? '') != passC.text
+                  ? 'Konfirmasi kata sandi tidak sama'
+                  : null,
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Checkbox(
+                    value: agree,
+                    activeColor: AuthColors.blue,
+                    side: const BorderSide(color: AuthColors.blue, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6)),
+                    onChanged: loading
+                        ? null
+                        : (v) => setState(() => agree = v ?? false),
                   ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text.rich(
-                        TextSpan(
-                          text: 'Dengan mendaftar, saya menyetujui ',
-                          style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 13,
-                              height: 1.5,
-                              color: AuthColors.body),
-                          children: [
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.baseline,
-                              baseline: TextBaseline.alphabetic,
-                              child: GestureDetector(
-                                key: const Key('register-terms'),
-                                onTap: () => LegalDocumentPage.open(
-                                    context, 'Syarat dan Ketentuan'),
-                                child: const Text('syarat dan ketentuan',
-                                    style: TextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontSize: 13,
-                                        height: 1.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AuthColors.blue)),
-                              ),
-                            ),
-                            const TextSpan(text: ' yang berlaku'),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              AuthPrimaryButton(
-                label: 'Daftar',
-                loading: loading,
-                onPressed: agree ? _submit : null,
-              ),
-              const SizedBox(height: 20),
-              Center(
-                child: Text.rich(
-                  TextSpan(
-                    text: 'Sudah punya akun? ',
-                    style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 14,
-                        color: AuthColors.ink),
-                    children: [
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text.rich(
                       TextSpan(
-                        text: 'Masuk Disini',
+                        text: 'Dengan mendaftar, saya menyetujui ',
                         style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AuthColors.blue),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () => context.go('/login'),
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            height: 1.5,
+                            color: AuthColors.body),
+                        children: [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.baseline,
+                            baseline: TextBaseline.alphabetic,
+                            child: GestureDetector(
+                              key: const Key('register-terms'),
+                              onTap: () => LegalDocumentPage.open(
+                                  context, 'Syarat dan Ketentuan'),
+                              child: const Text('syarat dan ketentuan',
+                                  style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 13,
+                                      height: 1.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AuthColors.blue)),
+                            ),
+                          ),
+                          const TextSpan(text: ' yang berlaku'),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            AuthPrimaryButton(
+              label: 'Daftar',
+              loading: loading,
+              onPressed: agree ? _submit : null,
+            ),
+            const SizedBox(height: 20),
+            Center(
+              child: Text.rich(
+                TextSpan(
+                  text: 'Sudah punya akun? ',
+                  style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      color: AuthColors.ink),
+                  children: [
+                    TextSpan(
+                      text: 'Masuk Disini',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, color: AuthColors.blue),
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () => context.go('/login'),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,187 +1,116 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
-import 'package:rextra_app/core/theme/app_colors.dart';
-import 'package:rextra_app/core/theme/app_typography.dart';
 
+import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
+import '../../../core/utils/nav_utils.dart';
 
-class PersonaInfoDetailPage extends StatefulWidget {
+/// Penjelasan persona sebelum tes.
+class PersonaInfoDetailPage extends StatelessWidget {
   const PersonaInfoDetailPage({super.key});
-  @override
-  State<PersonaInfoDetailPage> createState() => _PersonaInfoDetailPageState();
-}
-
-class _PersonaInfoDetailPageState extends State<PersonaInfoDetailPage> {
-  bool showHowItWorks = true;
-
-  void _popOrGo(BuildContext context, String fallbackPath) {
-    if (GoRouter.of(context).canPop()) {
-      context.pop();
-    } else {
-      context.go(fallbackPath);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: BrandAppBar(
-        title: 'PERSONA REXTRA',
-        sheet: false,
-        onBack: () => _popOrGo(context, '/persona/welcome'),
-      ),
-      body: ListView(
-        padding: EdgeInsets.zero,
+    return BrandHeroPage(
+      title: 'Persona REXTRA',
+      heading: 'Persiapkan karier impian mulai dari sekarang!',
+      pose: RexiPose.ide,
+      onBack: () => popOrGo(context, '/persona/welcome'),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 1.sw,
-            height: 150.h,
-            padding: EdgeInsets.only(top: 31.h, left: 27.w),
-            decoration: const BoxDecoration(
-                image: DecorationImage(
-              image: AssetImage('assets/images/persona-detail-bg.png'),
-              fit: BoxFit.cover,
-            )),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'PERSONA REXTRA',
-                  style: AppTypography.h4.copyWith(color: Colors.white),
-                ),
-                SizedBox(
-                  height: 4.h,
-                ),
-                Text(
-                  'Persiapkan Karier Impian\nMulai Dari Sekarang!',
-                  style: AppTypography.bodyMedium.copyWith(color: Colors.white),
-                )
-              ],
-            ),
+          _Section(
+            'Tentang Fitur',
+            'Persona REXTRA membantu kamu menggunakan aplikasi dengan cara '
+                'yang paling sesuai dengan kondisi dan kebutuhanmu dalam '
+                'mempersiapkan karier digital di perkuliahan.',
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _sectionTitle('Tentang Fitur'),
-                SizedBox(height: 8.h),
-                Text(
-                  'Persona REXTRA membantu kamu menggunakan aplikasi dengan cara yang paling sesuai dengan kondisi dan kebutuhanmu dalam mempersiapkan karier digital di perkuliahan.',
-                  style: AppTypography.bodySmall,
-                  textAlign: TextAlign.justify,
-                ),
-                SizedBox(height: 24.h),
-                _sectionTitle('Cara Kerja Fitur'),
-                SizedBox(height: 8.h),
-                Text(
-                  'Kamu akan menjawab beberapa pertanyaan singkat yang membantu kami menentukan persona yang paling sesuai.',
-                  style: AppTypography.bodySmall,
-                  textAlign: TextAlign.justify,
-                ),
-                SizedBox(height: 24.h),
-                _sectionTitle('Penjelasan Persona'),
-                SizedBox(height: 8.h),
-                Text(
-                  'REXTRA memiliki tiga persona utama yang mewakili kondisi persiapan karier mahasiswa.',
-                  style: AppTypography.bodySmall,
-                  textAlign: TextAlign.justify,
-                ),
-                SizedBox(height: 20.h),
-                _personaCard(
-                  asset: 'assets/images/rexpathfinder.png',
-                  title: 'The Pathfinder',
-                  desc:
-                      'Mahasiswa yang saat ini sedang merencanakan langkah awal karier impian setelah lulus.',
-                ),
-                SizedBox(height: 20.h),
-                _personaCard(
-                  asset: 'assets/images/rexbuilder.png',
-                  title: 'The Builder',
-                  desc:
-                      'Mahasiswa yang sudah memiliki rencana karir dan sedang berproses membangun portofolio.',
-                ),
-                SizedBox(height: 20.h),
-                _personaCard(
-                  asset: 'assets/images/rexachiever.png',
-                  title: 'The Achiever',
-                  desc:
-                      'Mahasiswa yang siap mengikuti seleksi rekrutmen kerja dan memulai perjalanan karier pertama.',
-                ),
-              ],
-            ),
+          _Section(
+            'Cara Kerja Fitur',
+            'Kamu akan menjawab beberapa pertanyaan singkat yang membantu '
+                'kami menentukan persona yang paling sesuai.',
+          ),
+          _Section(
+            'Penjelasan Persona',
+            'REXTRA memiliki tiga persona utama yang mewakili kondisi '
+                'persiapan karier mahasiswa.',
+          ),
+          _PersonaCard(
+            RexiPose.peta,
+            'The Pathfinder',
+            'Mahasiswa yang saat ini sedang merencanakan langkah awal karier '
+                'impian setelah lulus.',
+          ),
+          _PersonaCard(
+            RexiPose.tangga,
+            'The Builder',
+            'Mahasiswa yang sudah memiliki rencana karier dan sedang '
+                'berproses membangun portofolio.',
+          ),
+          _PersonaCard(
+            RexiPose.laptop,
+            'The Achiever',
+            'Mahasiswa yang siap mengikuti seleksi rekrutmen kerja dan '
+                'memulai perjalanan karier pertama.',
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _sectionTitle(String t) =>
-      Text(t, style: AppTypography.h6.copyWith(fontWeight: FontWeight.w900));
+class _Section extends StatelessWidget {
+  const _Section(this.title, this.body);
+  final String title;
+  final String body;
 
-  Widget _personaCard({
-    required String asset,
-    required String title,
-    required String desc,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: AppColors.CACACA,
-          width: 2.w,
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(header: true, child: Text(title, style: Brand.title(16))),
+            const SizedBox(height: 6),
+            Text(body, style: Brand.text(14).copyWith(height: 1.6)),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.25),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 72.w,
-            height: 90.h,
-            padding: EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: AppColors.primary100,
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.asset(
-                asset,
-                width: 60.w,
-                height: 78.h,
-                fit: BoxFit.cover,
+      );
+}
+
+class _PersonaCard extends StatelessWidget {
+  const _PersonaCard(this.pose, this.title, this.body);
+  final RexiPose pose;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: BrandCard(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            if (brandRoomy(context)) ...[
+              Container(
+                width: 92,
+                height: 92,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: Brand.tint, borderRadius: BorderRadius.circular(18)),
+                child: Rexi(pose, height: 76 / pose.ratio.clamp(1, 2)),
+              ),
+              const SizedBox(width: 14),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Brand.title(15)),
+                  const SizedBox(height: 4),
+                  Text(body, style: Brand.text(13)),
+                ],
               ),
             ),
-          ),
-          SizedBox(width: 20.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: AppTypography.bodyMedium
-                        .copyWith(fontWeight: FontWeight.w600)),
-                Text(
-                  desc,
-                  style: AppTypography.bodyXSmall,
-                  textAlign: TextAlign.justify,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          ]),
+        ),
+      );
 }

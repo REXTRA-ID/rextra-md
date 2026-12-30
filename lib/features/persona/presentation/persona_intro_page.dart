@@ -1,86 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../core/utils/nav_utils.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/brand_sky.dart';
 
 class PersonaIntroPage extends StatelessWidget {
   const PersonaIntroPage({super.key});
 
-  void _popOrGo(BuildContext context, String fallbackPath) {
-    if (GoRouter.of(context).canPop()) {
-      context.pop();
-    } else {
-      context.go(fallbackPath);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // Gambar latarnya berawal dari putih; latar lain akan terlihat terpotong.
-      backgroundColor: Colors.white,
-      appBar: BrandAppBar(
-          sheet: false, onBack: () => _popOrGo(context, '/persona/welcome')),
-      body: Stack(
+    return RexiStagePage(
+      pose: RexiPose.peta,
+      onBack: () => popOrGo(context, '/persona/welcome'),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // 1. LAYER BACKGROUND BAWAH
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Image.asset(
-              'assets/images/persona-info-bg.png', // Pastikan nama aset sudah benar
-              fit: BoxFit.fitWidth,
-              alignment: Alignment.bottomCenter,
-            ),
+          AuthPrimaryButton(
+            label: 'Mulai Tes Persona Karier',
+            onPressed: () => context.push('/persona/quistionnaire'),
           ),
-
-          // 2. LAYER KONTEN UTAMA (Teks & Tombol)
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 24.w),
-                      child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start, // Teks rata kiri
-                        children: [
-                          SizedBox(height: 32.h), // Jarak dari AppBar
-
-                          Text('Sebelum Itu, Rexi Ingin Mengenal Diri Kamu',
-                              style: AppTypography.h4),
-                          SizedBox(height: 12.h),
-                          Text(
-                            'Eitss, jangan baper! 😉 Rexi cuma perlu memahami kebutuhan kariermu saat ini kok. Yuk, isi Tes Persona REXTRA biar Rexi bisa kasih panduan fitur yang lebih tepat',
-                            style: AppTypography.bodySmall,
-                          ),
-                          SizedBox(height: 35.h),
-                          ElevatedButton(
-                            onPressed: () =>
-                                context.push('/persona/quistionnaire'),
-                            child: const Text('Mulai Tes Persona Karier'),
-                          ),
-                          SizedBox(height: 10.h),
-                          FilledButton(
-                            onPressed: () => context.push('/persona/info'),
-                            child: const Text('Tentang Persona Karier'),
-                          ),
-                          SizedBox(height: 350.h),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
+          const SizedBox(height: 10),
+          AuthSecondaryButton(
+            label: 'Tentang Persona Karier',
+            onPressed: () => context.push('/persona/info'),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text('Sebelum itu, Rexi ingin mengenal diri kamu',
+                style: Brand.title(24)),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Eitss, jangan baper! 😉 Rexi cuma perlu memahami kebutuhan '
+            'kariermu saat ini kok. Yuk, isi Tes Persona REXTRA biar Rexi '
+            'bisa kasih panduan fitur yang lebih tepat.',
+            style: Brand.text(14).copyWith(height: 1.65),
           ),
         ],
       ),

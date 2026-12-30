@@ -1,116 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../data/auth_service.dart';
+import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import 'widgets/auth_kit.dart';
 
-class _AuthUi {
-  static const primaryBlue = Color(0xFF1E4ED8);
-  static const softBlue = Color(0xFFDDE7FF);
-
-  static PreferredSizeWidget appBar(BuildContext context) {
-    return BrandAppBar(onBack: () => popOrGo(context, '/login'));
-  }
-
-  static Widget hero({
-    required String asset,
-    required String title,
-    required String subtitle,
-  }) {
-    return Column(
-      children: [
-        const SizedBox(height: 8),
-        Image.asset(asset, height: 260, fit: BoxFit.contain),
-        const SizedBox(height: 26),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          subtitle,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 16,
-            height: 1.5,
-            color: Color(0xFF111827),
-          ),
-        ),
-      ],
-    );
-  }
-
-  static Widget primaryButton({
-    required bool loading,
-    required String text,
-    required VoidCallback? onPressed,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton(
-        onPressed: loading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primaryBlue,
-          disabledBackgroundColor: primaryBlue.withOpacity(0.6),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          elevation: 0,
-        ),
-        child: loading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : Text(
-                text,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-      ),
-    );
-  }
-
-  static Widget secondaryButton({
-    required String text,
-    required VoidCallback onPressed,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: softBlue,
-          foregroundColor: primaryBlue,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 1) Lupa kata sandi – minta email (UI: ForgotPasswordd.png)
+/// 1) Lupa kata sandi: minta email.
 class ForgotPasswordRequestPage extends StatefulWidget {
   const ForgotPasswordRequestPage({super.key});
 
@@ -161,96 +57,41 @@ class _ForgotPasswordRequestPageState extends State<ForgotPasswordRequestPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // Desain REXTRA NEW 2025 "Lupa Password".
-      appBar: BrandAppBar(
-          onBack: () =>
-              context.canPop() ? context.pop() : context.go('/login')),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
-            children: [
-              const Text('Lupa Password',
-                  style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1B1B1F))),
-              const SizedBox(height: 12),
-              const Text(
-                'Masukkan alamat email akun anda yang terdaftar di aplikasi Rextra',
-                style: TextStyle(
-                    fontSize: 13, height: 1.6, color: Color(0xFF4A4A52)),
-              ),
-              const SizedBox(height: 26),
-              const Text('Alamat Email',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF1B1B1F))),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: emailC,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.email],
-                onFieldSubmitted: (_) => loading ? null : _submit(),
-                validator: _emailValidator,
-                enabled: !loading,
-                style: const TextStyle(fontSize: 15, color: Color(0xFF1B1B1F)),
-                decoration: InputDecoration(
-                  hintText: 'Masukkan alamat email anda',
-                  hintStyle:
-                      const TextStyle(fontSize: 15, color: Color(0xFF55555C)),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                  enabledBorder: _border(const Color(0xFFDADDE2)),
-                  disabledBorder: _border(const Color(0xFFDADDE2)),
-                  focusedBorder: _border(const Color(0xFF0057FF), 1.4),
-                  errorBorder: _border(const Color(0xFFD93025)),
-                  focusedErrorBorder: _border(const Color(0xFFD93025), 1.4),
-                ),
-              ),
-              const SizedBox(height: 30),
-              ElevatedButton(
-                onPressed: loading ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  elevation: 0,
-                  backgroundColor: const Color(0xFF0057FF),
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: const Color(0xFF7FA8FF),
-                  minimumSize: const Size.fromHeight(44),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
-                  textStyle: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500),
-                ),
-                child: loading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
-                    : const Text('Kirim'),
-              ),
-            ],
-          ),
+    return BrandHeroPage(
+      heading: 'Lupa Password',
+      message:
+          'Masukkan alamat email akun kamu yang terdaftar di aplikasi REXTRA.',
+      pose: RexiPose.aman,
+      onBack: () => context.canPop() ? context.pop() : context.go('/login'),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AuthLabel('Alamat Email'),
+            TextFormField(
+              controller: emailC,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.email],
+              onFieldSubmitted: (_) => loading ? null : _submit(),
+              validator: _emailValidator,
+              enabled: !loading,
+              style: const TextStyle(
+                  fontFamily: 'Poppins', fontSize: 14, color: AuthColors.ink),
+              decoration: authInputDecoration('Masukkan alamat email anda'),
+            ),
+            const SizedBox(height: 28),
+            AuthPrimaryButton(
+                label: 'Kirim', loading: loading, onPressed: _submit),
+          ],
         ),
       ),
     );
   }
-
-  static OutlineInputBorder _border(Color c, [double w = 1]) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: c, width: w),
-      );
 }
 
-/// 2) Reset password terkirim (UI: ResetPasswordDikirim.png)
+/// 2) Tautan reset terkirim.
 class ForgotPasswordSentPage extends StatefulWidget {
   final String email;
   const ForgotPasswordSentPage({super.key, required this.email});
@@ -285,35 +126,33 @@ class _ForgotPasswordSentPageState extends State<ForgotPasswordSentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _AuthUi.appBar(context),
+      appBar: AuthAppBar(onBack: () => popOrGo(context, '/login')),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          children: [
-            _AuthUi.hero(
-              asset: 'assets/images/ResetPasswordDikirim.png',
-              title: 'Reset Password Terkirim',
-              subtitle: 'Kami telah mengirim tautan reset sandi ke\n'
-                  '${widget.email}. Periksa kotak masuk/spam\n'
-                  'dan klik dalam 24 jam sebelum kadaluarsa',
-            ),
-            const SizedBox(height: 28),
-            const Text(
-              'Belum menerima tautan reset?',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 18),
-            _AuthUi.primaryButton(
-              loading: loading,
-              text: 'Kirim Ulang',
-              onPressed: _resend,
-            ),
+        top: false,
+        child: AuthStatusView(
+          art: const Rexi(RexiPose.surat, height: 180),
+          title: 'Reset Password Terkirim',
+          body: Text.rich(TextSpan(children: [
+            const TextSpan(text: 'Kami telah mengirim tautan reset sandi ke '),
+            TextSpan(
+                text: widget.email,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w600, color: AuthColors.ink)),
+            const TextSpan(
+                text: '. Periksa kotak masuk atau folder spam, lalu klik '
+                    'dalam 24 jam sebelum kedaluwarsa.'),
+          ])),
+          actions: [
+            Text('Belum menerima tautan reset?',
+                textAlign: TextAlign.center,
+                style: Brand.text(14,
+                    color: AuthColors.ink, weight: FontWeight.w600)),
             const SizedBox(height: 14),
-            _AuthUi.secondaryButton(
-              text: 'Ganti Email',
-              onPressed: () => context.go('/forgot'),
-            ),
+            AuthPrimaryButton(
+                label: 'Kirim Ulang', loading: loading, onPressed: _resend),
+            const SizedBox(height: 12),
+            AuthSecondaryButton(
+                label: 'Ganti Email', onPressed: () => context.go('/forgot')),
           ],
         ),
       ),
@@ -321,7 +160,7 @@ class _ForgotPasswordSentPageState extends State<ForgotPasswordSentPage> {
   }
 }
 
-/// 3) Reset kata sandi gagal/kadaluarsa (UI: ResetKataSandiGagal.png)
+/// 3) Tautan reset kedaluwarsa.
 class ForgotPasswordExpiredPage extends StatefulWidget {
   final String email;
   const ForgotPasswordExpiredPage({super.key, required this.email});
@@ -354,29 +193,21 @@ class _ForgotPasswordExpiredPageState extends State<ForgotPasswordExpiredPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _AuthUi.appBar(context),
+      appBar: AuthAppBar(onBack: () => popOrGo(context, '/login')),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          children: [
-            _AuthUi.hero(
-              asset: 'assets/images/ResetKataSandiGagal.png',
-              title: 'Reset Kata Sandi Gagal',
-              subtitle: 'Maaf, tautan telah kadaluarsa. Kamu masih\n'
-                  'dapat memperoleh tautan baru dengan\n'
-                  'mengklik tombol di bawah ini.',
-            ),
-            const SizedBox(height: 28),
-            _AuthUi.primaryButton(
-              loading: loading,
-              text: 'Kirim Ulang',
-              onPressed: _resend,
-            ),
-            const SizedBox(height: 14),
-            _AuthUi.secondaryButton(
-              text: 'Ganti Email',
-              onPressed: () => context.go('/forgot'),
-            ),
+        top: false,
+        child: AuthStatusView(
+          art: const Rexi(RexiPose.gagal, height: 190),
+          title: 'Reset Kata Sandi Gagal',
+          titleColor: AuthColors.error,
+          body: const Text('Maaf, tautan telah kedaluwarsa. Kamu masih dapat '
+              'memperoleh tautan baru dengan mengklik tombol di bawah ini.'),
+          actions: [
+            AuthPrimaryButton(
+                label: 'Kirim Ulang', loading: loading, onPressed: _resend),
+            const SizedBox(height: 12),
+            AuthSecondaryButton(
+                label: 'Ganti Email', onPressed: () => context.go('/forgot')),
           ],
         ),
       ),
@@ -384,7 +215,7 @@ class _ForgotPasswordExpiredPageState extends State<ForgotPasswordExpiredPage> {
   }
 }
 
-/// 4) Buat password baru (UI: PasswordBaru.png)
+/// 4) Buat kata sandi baru.
 class NewPasswordPage extends StatefulWidget {
   final String token;
 
@@ -442,77 +273,61 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AuthAppBar(
-        onBack: () =>
-            context.canPop() ? context.pop() : context.go('/login'),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-            children: [
-              const Text('Buat Kata Sandi Baru',
-                  style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: AuthColors.ink)),
-              const SizedBox(height: 6),
-              const Text('Perbarui kata sandi akun kamu di sini.',
-                  style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 14,
-                      color: AuthColors.body)),
-              const SizedBox(height: 28),
-              const AuthLabel('Kata Sandi Baru'),
-              TextFormField(
-                controller: passC,
-                validator: _passwordValidator,
-                obscureText: !show1,
-                enabled: !loading,
-                textInputAction: TextInputAction.next,
-                style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                decoration: authInputDecoration(
-                  'Masukkan kata sandi baru',
-                  suffixIcon: passwordToggle(
-                      visible: show1,
-                      onPressed: () => setState(() => show1 = !show1)),
-                ),
+    return BrandHeroPage(
+      heading: 'Buat Kata Sandi Baru',
+      message: 'Perbarui kata sandi akun kamu di sini.',
+      pose: RexiPose.aman,
+      onBack: () => context.canPop() ? context.pop() : context.go('/login'),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AuthLabel('Kata Sandi Baru'),
+            TextFormField(
+              controller: passC,
+              validator: _passwordValidator,
+              obscureText: !show1,
+              enabled: !loading,
+              textInputAction: TextInputAction.next,
+              style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+              decoration: authInputDecoration(
+                'Masukkan kata sandi baru',
+                suffixIcon: passwordToggle(
+                    visible: show1,
+                    onPressed: () => setState(() => show1 = !show1)),
               ),
-              const SizedBox(height: 20),
-              const AuthLabel('Konfirmasi Kata Sandi Baru'),
-              TextFormField(
-                controller: confirmC,
-                validator: (v) {
-                  if ((v ?? '').trim().isEmpty) return 'Wajib diisi';
-                  if (v != passC.text) {
-                    return 'Konfirmasi kata sandi tidak sama';
-                  }
-                  return null;
-                },
-                obscureText: !show2,
-                enabled: !loading,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => loading ? null : _submit(),
-                style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                decoration: authInputDecoration(
-                  'Masukkan ulang kata sandi',
-                  suffixIcon: passwordToggle(
-                      visible: show2,
-                      onPressed: () => setState(() => show2 = !show2)),
-                ),
+            ),
+            const SizedBox(height: 20),
+            const AuthLabel('Konfirmasi Kata Sandi Baru'),
+            TextFormField(
+              controller: confirmC,
+              validator: (v) {
+                if ((v ?? '').trim().isEmpty) return 'Wajib diisi';
+                if (v != passC.text) {
+                  return 'Konfirmasi kata sandi tidak sama';
+                }
+                return null;
+              },
+              obscureText: !show2,
+              enabled: !loading,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => loading ? null : _submit(),
+              style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+              decoration: authInputDecoration(
+                'Masukkan ulang kata sandi',
+                suffixIcon: passwordToggle(
+                    visible: show2,
+                    onPressed: () => setState(() => show2 = !show2)),
               ),
-              const SizedBox(height: 28),
-              AuthPrimaryButton(
-                label: 'Reset Password',
-                loading: loading,
-                onPressed: _submit,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 28),
+            AuthPrimaryButton(
+              label: 'Reset Password',
+              loading: loading,
+              onPressed: _submit,
+            ),
+          ],
         ),
       ),
     );
@@ -530,7 +345,7 @@ class PasswordResetSuccessPage extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: AuthStatusView(
-          art: const AuthSuccessArt(),
+          art: const Rexi(RexiPose.kunci, height: 170),
           title: 'Kata Sandi Berhasil Diperbarui',
           body: const Text('Kata sandi kamu berhasil diperbarui. Silakan '
               'kembali ke halaman login untuk masuk.'),

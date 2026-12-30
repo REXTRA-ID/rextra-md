@@ -1,29 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_ribbon.dart';
 import '../../../core/brand/brand_widgets.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
 import '../domain/persona_models.dart';
 import 'providers/persona_provider.dart';
-
-// Shared text style helper with Poppins
-TextStyle _pp(double size, FontWeight weight, Color color,
-        {double height = 1.55}) =>
-    TextStyle(
-        fontFamily: 'Poppins',
-        fontSize: size,
-        fontWeight: weight,
-        color: color,
-        height: height);
-
-const _cardBorder = Color(0xFFCACACA);
-const _cardShadow = [
-  BoxShadow(color: Color(0x050D0D12), blurRadius: 8, offset: Offset(0, 4)),
-  BoxShadow(color: Color(0x0A0D0D12), blurRadius: 10, offset: Offset(0, 5)),
-];
 
 class PersonaResultPage extends ConsumerStatefulWidget {
   const PersonaResultPage({super.key});
@@ -57,10 +41,10 @@ class _PersonaResultPageState extends ConsumerState<PersonaResultPage> {
   Widget build(BuildContext context) {
     final personaState = ref.watch(personaProvider);
     final type = personaState.finalPersona ?? PersonaType.pathfinder;
-    final header = switch (type) {
-      PersonaType.pathfinder => 'assets/images/hasil1.png',
-      PersonaType.builder => 'assets/images/hasil2.png',
-      PersonaType.achiever => 'assets/images/hasil3.png',
+    final (name, pose) = switch (type) {
+      PersonaType.pathfinder => ('Pathfinder', RexiPose.peta),
+      PersonaType.builder => ('Builder', RexiPose.tangga),
+      PersonaType.achiever => ('Achiever', RexiPose.laptop),
     };
     final nextPersona = switch (type) {
       PersonaType.pathfinder => 'The Builder',
@@ -74,95 +58,59 @@ class _PersonaResultPageState extends ConsumerState<PersonaResultPage> {
     final doneCount = completedMissionCount(type, status);
     final progress = total == 0 ? 0.0 : doneCount / total;
 
-    return Scaffold(
-      // Sengaja tanpa tombol profil: user baru harus lewat perkenalan misi
-      // dulu, tidak bisa kabur ke profil.
-      appBar: const BrandAppBar(sheet: false),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 110),
+    // Sengaja tanpa tombol profil: user baru harus lewat perkenalan misi
+    // dulu, tidak bisa kabur ke profil.
+    return BrandHeroPage(
+      heading: name,
+      message: 'Selamat 🎉 Ini persona kamu.',
+      pose: pose,
+      bottom: AuthPrimaryButton(
+          label: 'Kenali Diri', onPressed: () => context.go('/kenali')),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(
-              aspectRatio: 392 / 200,
-              child: Image.asset(header, fit: BoxFit.cover)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ProgressCard(
-                  doneCount: doneCount,
-                  total: total,
-                  progress: progress,
-                  nextPersona: nextPersona,
-                ),
-                const SizedBox(height: 24),
-                _AboutPersonaCard(type: type),
-                const SizedBox(height: 27),
-
-                // --- MISI WAJIB ---
-                Text('Misi Wajib Persona',
-                    style: _pp(18, FontWeight.w700, AppColors.black900,
-                        height: 1.4)),
-                const SizedBox(height: 3),
-                Text(
-                    'Mulai persiapan karir impian kamu dengan menyelesaikan misi wajib berikut',
-                    style: _pp(12, FontWeight.w400, AppColors.black500)),
-              ],
-            ),
+          _ProgressCard(
+            doneCount: doneCount,
+            total: total,
+            progress: progress,
+            nextPersona: nextPersona,
           ),
-          // Tile misi digeser ke kiri 13px supaya ribbon "Wajib!" bisa
-          // menonjol keluar dari kartu (sesuai Figma).
-          Padding(
-            padding: const EdgeInsets.fromLTRB(7, 5, 20, 0),
-            child: Column(
-              children: [
-                for (final m in missions)
-                  _MissionTile(
-                    mission: m,
-                    done: status[m.key] == true,
-                    onStart: () => _openMission(m),
-                  ),
-              ],
+          const SizedBox(height: 14),
+          _AboutPersonaCard(type: type),
+          const SizedBox(height: 28),
+          Semantics(
+              header: true,
+              child: Text('Misi Wajib Persona', style: Brand.title(18))),
+          const SizedBox(height: 4),
+          Text(
+              'Mulai persiapan karier impian kamu dengan menyelesaikan misi '
+              'wajib berikut',
+              style: Brand.text(13)),
+          const SizedBox(height: 14),
+          for (final (i, m) in missions.indexed)
+            RibbonStop(
+              number: i + 1,
+              done: status[m.key] == true,
+              previousDone: i > 0 && status[missions[i - 1].key] == true,
+              first: i == 0,
+              last: i == missions.length - 1,
+              child: _MissionTile(
+                mission: m,
+                done: status[m.key] == true,
+                onStart: () => _openMission(m),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
           Center(
             child: TextButton(
               onPressed: () => context.go('/home'),
-              child: Text(
-                'Lewati Misi',
-                style: _pp(14, FontWeight.w700, const Color(0xFF6B7280)),
-              ),
+              style: TextButton.styleFrom(
+                  foregroundColor: Brand.body,
+                  minimumSize: const Size(48, 48),
+                  textStyle: Brand.text(14, weight: FontWeight.w600)),
+              child: const Text('Lewati Misi'),
             ),
           ),
         ],
-      ),
-      bottomSheet: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        color: Colors.white,
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                  colors: [Color(0xFF1A56FF), Color(0xFF38BDF8)]),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: ElevatedButton(
-              onPressed: () => context.go('/kenali'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-              child: Text('Kenali Diri',
-                  style: _pp(16, FontWeight.w700, Colors.white)),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -184,111 +132,63 @@ class _ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
-        boxShadow: _cardShadow,
-      ),
+    return BrandCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.secondary100,
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Image.asset('assets/images/mission_progress_icon.png',
-                    fit: BoxFit.cover),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        style: _pp(14, FontWeight.w500, AppColors.primary600),
-                        children: [
-                          TextSpan(
-                              text: '$doneCount ',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700)),
-                          TextSpan(
-                              text: 'dari $total misi wajib Terselesaikan'),
-                        ],
-                      ),
+          Text.rich(
+            TextSpan(
+              style: Brand.text(14, color: Brand.ink),
+              children: [
+                TextSpan(text: '$doneCount ', style: Brand.title(22)),
+                TextSpan(text: 'dari $total misi wajib terselesaikan'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          ExcludeSemantics(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: progress),
+              duration: Duration(
+                  milliseconds:
+                      MediaQuery.disableAnimationsOf(context) ? 0 : 420),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, __) => ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  height: 12,
+                  color: Brand.ribbonBase,
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: v.clamp(0.0, 1.0),
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                              colors: [Brand.turquoise, Brand.blue]),
+                          borderRadius: BorderRadius.all(Radius.circular(8))),
+                      child: SizedBox.expand(),
                     ),
-                    const SizedBox(height: 6),
-                    _ProgressBar(progress: progress),
-                  ],
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
           const SizedBox(height: 10),
           Text.rich(
             TextSpan(
-              style: _pp(12, FontWeight.w500, AppColors.black900),
+              style: Brand.text(13),
               children: [
-                const TextSpan(text: '⭐ Persona berikutnya '),
+                const TextSpan(text: 'Persona berikutnya '),
                 TextSpan(
                     text: nextPersona,
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, color: Brand.ink)),
               ],
             ),
           ),
         ],
       ),
     );
-  }
-}
-
-class _ProgressBar extends StatelessWidget {
-  final double progress;
-  const _ProgressBar({required this.progress});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, cx) {
-      final w = cx.maxWidth;
-      // Selalu tampilkan minimal sebesar knob supaya bar 0% tetap terbaca.
-      final fw = math.max(20.0, (w * progress).clamp(0.0, w));
-      return Container(
-        height: 20,
-        decoration: BoxDecoration(
-          color: AppColors.secondary100,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        alignment: Alignment.centerLeft,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 600),
-          width: fw,
-          height: 20,
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: const LinearGradient(
-                colors: [AppColors.blueTop, AppColors.blueBottom]),
-          ),
-          child: Container(
-            width: 14,
-            height: 14,
-            decoration: const BoxDecoration(
-                shape: BoxShape.circle, color: Colors.white),
-          ),
-        ),
-      );
-    });
   }
 }
 
@@ -343,28 +243,18 @@ class _AboutPersonaCardState extends State<_AboutPersonaCard> {
           'diri untuk proses seleksi kerja'
         ),
     };
-    const bold = TextStyle(fontWeight: FontWeight.w700);
+    const bold = TextStyle(fontWeight: FontWeight.w600, color: Brand.ink);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
-        boxShadow: _cardShadow,
-      ),
+    return BrandCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Tentang Persona',
-              style: _pp(18, FontWeight.w700, AppColors.black900, height: 1.4)
-                  .copyWith(letterSpacing: -0.54)),
+          Text('Tentang Persona', style: Brand.title(16)),
           const SizedBox(height: 6),
           Text.rich(
-            textAlign: TextAlign.justify,
             TextSpan(
-              style: _pp(14, FontWeight.w400, AppColors.black500),
+              style: Brand.text(14).copyWith(height: 1.6),
               children: [
                 const TextSpan(text: 'Sebagai '),
                 TextSpan(text: name, style: bold),
@@ -375,15 +265,16 @@ class _AboutPersonaCardState extends State<_AboutPersonaCard> {
           ),
           if (_expanded) ...[
             const SizedBox(height: 6),
-            Text(more,
-                textAlign: TextAlign.justify,
-                style: _pp(14, FontWeight.w400, AppColors.black500)),
+            Text(more, style: Brand.text(14).copyWith(height: 1.6)),
           ],
-          const SizedBox(height: 6),
-          GestureDetector(
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Text(_expanded ? 'Sembunyikan' : 'Lihat Selengkapnya',
-                style: _pp(14, FontWeight.w600, AppColors.primary600)),
+          TextButton(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            style: TextButton.styleFrom(
+                foregroundColor: Brand.blue,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(48, 48),
+                textStyle: Brand.text(14, weight: FontWeight.w600)),
+            child: Text(_expanded ? 'Sembunyikan' : 'Lihat Selengkapnya'),
           ),
         ],
       ),
@@ -391,9 +282,7 @@ class _AboutPersonaCardState extends State<_AboutPersonaCard> {
   }
 }
 
-/// Kartu misi + panel detail yang bisa dibuka (Figma node 8497:89103 &
-/// 8497:89114). Kartu diberi inset 13px dari kiri/atas supaya ribbon
-/// "Wajib!/Dianjurkan" menonjol keluar dari pojok kiri atas.
+/// Kartu misi yang bisa dibuka untuk melihat alasan dan tombolnya.
 class _MissionTile extends StatefulWidget {
   final MissionSpec mission;
   final bool done;
@@ -415,149 +304,97 @@ class _MissionTileState extends State<_MissionTile> {
   @override
   Widget build(BuildContext context) {
     final m = widget.mission;
-    const radius = 15.0;
-
-    final card = Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(radius),
-        onTap: () => setState(() => _isExpanded = !_isExpanded),
-        child: Ink(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: const Color(0xCCCACACA)),
-            gradient: const LinearGradient(
-              begin: Alignment(-1, -0.14),
-              end: Alignment(1, 0.14),
-              stops: [0.076, 0.54, 0.95],
-              colors: [Colors.white, Color(0xFFE7F9FF), Color(0xFFC7F4FF)],
-            ),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 66,
-                height: 67,
-                child: Image.asset(m.imageAsset, fit: BoxFit.contain),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
+    return BrandCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: _isExpanded,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Brand.cardRadius),
+              onTap: () => setState(() => _isExpanded = !_isExpanded),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (brandRoomy(context)) ...[
+                          ExcludeSemantics(
+                            child: Image.asset(m.imageAsset,
+                                width: 52, height: 52, fit: BoxFit.contain),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
                         Expanded(
                           child: Text(m.title,
-                              style: _pp(
-                                  12, FontWeight.w600, AppColors.black600)),
+                              style: Brand.text(13,
+                                  color: Brand.ink, weight: FontWeight.w600)),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Icon(
                           _isExpanded
                               ? Icons.keyboard_arrow_up_rounded
                               : Icons.keyboard_arrow_down_rounded,
-                          size: 20,
-                          color: Colors.black,
+                          size: 22,
+                          color: Brand.blue,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 5,
-                            runSpacing: 5,
-                            children: [
-                              if (widget.done)
-                                const _StatusChip(
-                                  label: 'Selesai',
-                                  bg: Color(0x403DB268),
-                                  fg: AppColors.green600,
-                                )
-                              else ...[
-                                const _StatusChip(
-                                  label: 'Belum Selesai',
-                                  bg: AppColors.black100,
-                                  fg: AppColors.black300,
-                                ),
-                                if (m.access == MissionAccess.token)
-                                  const _StatusChip(
-                                    label: 'Akses Token',
-                                    bg: Color(0x403379FF),
-                                    fg: Color(0xFF0057FF),
-                                  ),
-                                if (m.access == MissionAccess.limited)
-                                  const _StatusChip(
-                                    label: 'Akses Terbatas',
-                                    bg: Color(0x40E24A4A),
-                                    fg: AppColors.red500,
-                                  ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
+                        if (m.isMandatory)
+                          const _Chip('Wajib', Brand.blue, Colors.white)
+                        else
+                          const _Chip('Dianjurkan', _gold, _goldInk),
+                        if (widget.done)
+                          const _Chip(
+                              'Selesai', Color(0xFFDDF5E6), Color(0xFF14693A))
+                        else ...[
+                          const _Chip('Belum Selesai', Brand.tint, Brand.body),
+                          if (m.access == MissionAccess.token)
+                            const _Chip('Akses Token', Brand.tint, Brand.blue),
+                          if (m.access == MissionAccess.limited)
+                            const _Chip('Akses Terbatas', Color(0xFFFDEBEC),
+                                AuthColors.error),
+                        ],
                         _CoinChip(point: m.point),
                       ],
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 13, top: 13),
-            child: Column(
-              children: [
-                if (_isExpanded)
-                  Stack(
-                    children: [
-                      // Warna panel di belakang sudut bawah kartu, supaya
-                      // panel terlihat "terselip" di bawah kartu (Figma).
-                      const Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: radius,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: _DetailPanel.bg,
-                            border: Border.symmetric(
-                              vertical: BorderSide(color: _DetailPanel.border),
-                            ),
-                          ),
-                        ),
-                      ),
-                      card,
-                    ],
-                  )
-                else
-                  card,
-                if (_isExpanded)
-                  _DetailPanel(
-                    description: m.description,
-                    onStart: widget.onStart,
+          AnimatedSize(
+            duration: Duration(
+                milliseconds:
+                    MediaQuery.disableAnimationsOf(context) ? 0 : 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !_isExpanded
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Divider(height: 1, color: Brand.line),
+                        const SizedBox(height: 12),
+                        Text(m.description, style: Brand.text(13)),
+                        const SizedBox(height: 14),
+                        AuthSecondaryButton(
+                            label: 'Kerjakan Misi', onPressed: widget.onStart),
+                      ],
+                    ),
                   ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 0,
-            top: 0,
-            child: _Ribbon(isMandatory: m.isMandatory),
           ),
         ],
       ),
@@ -565,75 +402,24 @@ class _MissionTileState extends State<_MissionTile> {
   }
 }
 
-/// Panel detail misi (Figma node 8497:88328).
-class _DetailPanel extends StatelessWidget {
-  static const bg = Color(0xFFF7F7F7);
-  static const border = Color(0xC9CACACA);
+const _gold = Color(0xFFFFF3CC);
+const _goldInk = Color(0xFF7A5200);
 
-  final String description;
-  final VoidCallback onStart;
-
-  const _DetailPanel({required this.description, required this.onStart});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(13, 14, 10, 15),
-      decoration: const BoxDecoration(
-        color: bg,
-        border: Border(
-          left: BorderSide(color: border),
-          right: BorderSide(color: border),
-          bottom: BorderSide(color: border),
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(15)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(description, style: _pp(12, FontWeight.w400, Colors.black)),
-          const SizedBox(height: 15),
-          SizedBox(
-            width: double.infinity,
-            height: 32,
-            child: ElevatedButton(
-              onPressed: onStart,
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size.fromHeight(32),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                backgroundColor: AppColors.primary600,
-                foregroundColor: Colors.white,
-                elevation: 1,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6)),
-              ),
-              child: Text('Kerjakan Misi',
-                  style: _pp(12, FontWeight.w600, Colors.white)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatusChip extends StatelessWidget {
+class _Chip extends StatelessWidget {
+  const _Chip(this.label, this.bg, this.fg);
   final String label;
   final Color bg;
   final Color fg;
 
-  const _StatusChip({required this.label, required this.bg, required this.fg});
-
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(15)),
-      child: Text(label, style: _pp(10, FontWeight.w500, fg)),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        child: Text(label,
+            style: Brand.text(11, color: fg, weight: FontWeight.w600)
+                .copyWith(height: 1.3)),
+      );
 }
 
 class _CoinChip extends StatelessWidget {
@@ -641,102 +427,20 @@ class _CoinChip extends StatelessWidget {
   const _CoinChip({required this.point});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFFDCD3A)),
-        gradient: const LinearGradient(
-          begin: Alignment.centerRight,
-          end: Alignment.centerLeft,
-          colors: [Color(0xFFFFFEF1), Color(0xFFFFF8B5)],
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(6, 4, 9, 4),
+        decoration: BoxDecoration(
+            color: _gold, borderRadius: BorderRadius.circular(12)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/images/rextra_koin.png',
+                width: 14, height: 14, excludeFromSemantics: true),
+            const SizedBox(width: 5),
+            Text('+$point',
+                style: Brand.text(11, color: _goldInk, weight: FontWeight.w600)
+                    .copyWith(height: 1.3)),
+          ],
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset('assets/images/rextra_koin.png', width: 15, height: 15),
-          const SizedBox(width: 8),
-          Text('+ $point',
-              style: _pp(10, FontWeight.w600, const Color(0xFFD98800))),
-        ],
-      ),
-    );
-  }
-}
-
-/// Pita diagonal "Wajib!" (biru) / "Dianjurkan" (emas) di pojok kiri atas
-/// kartu misi (Figma node 8283:85175 / 8283:87640).
-class _Ribbon extends StatelessWidget {
-  final bool isMandatory;
-  const _Ribbon({required this.isMandatory});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = isMandatory
-        ? const [
-            Colors.white,
-            Color(0xFF0075FF),
-            Color(0xFF0A5CBB),
-            Color(0xFF0776F8),
-            Colors.white,
-          ]
-        : const [
-            Colors.white,
-            Color(0xFFF7B21A),
-            Color(0xFFC78E10),
-            Color(0xFFF7B21A),
-            Colors.white,
-          ];
-    final stops = isMandatory
-        ? const [0.0, 0.35, 0.54, 0.70, 1.0]
-        : const [0.03, 0.24, 0.54, 0.79, 0.96];
-
-    return SizedBox(
-      width: 60,
-      height: 60,
-      child: Center(
-        child: Transform.rotate(
-          angle: -math.pi / 4,
-          child: ClipPath(
-            clipper: _RibbonClipper(),
-            child: Container(
-              width: 67,
-              height: 18,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: colors, stops: stops),
-              ),
-              child: Text(
-                isMandatory ? 'Wajib!' : 'Dianjurkan',
-                style: _pp(isMandatory ? 9 : 8, FontWeight.w500, Colors.white,
-                        height: 1.2)
-                    .copyWith(shadows: const [
-                  Shadow(
-                      color: Color(0x40000000),
-                      blurRadius: 1,
-                      offset: Offset(0, 1)),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Trapesium: sisi atas (yang menghadap pojok kartu) lebih pendek.
-class _RibbonClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => Path()
-    ..moveTo(size.height, 0)
-    ..lineTo(size.width - size.height, 0)
-    ..lineTo(size.width, size.height)
-    ..lineTo(0, size.height)
-    ..close();
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+      );
 }

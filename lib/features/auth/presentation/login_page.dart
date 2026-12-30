@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/data/auth_service.dart';
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../profil_studi/study_profile.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
@@ -101,44 +103,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget build(BuildContext context) {
     const linkStyle = TextStyle(
         fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w700);
-    return Scaffold(
-      appBar: AuthAppBar(
-        title: 'Masuk Akun',
-        onBack: () => popOrGo(context, '/onboarding'),
-      ),
-      body: SafeArea(
-        top: false,
+    return BrandHeroPage(
+      title: 'Masuk Akun',
+      heading: 'Senang bertemu lagi, Sobat REXTRA!',
+      message: 'Masuk untuk melanjutkan persiapan karier digitalmu.',
+      pose: RexiPose.sapa,
+      onBack: () => popOrGo(context, '/onboarding'),
+      child: AutofillGroup(
         child: Form(
           key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Image.asset('assets/images/brand/logo_ikon.webp',
-                    height: 88, excludeFromSemantics: true),
-              ),
-              const SizedBox(height: 20),
-              const Text('Senang bertemu lagi, Sobat REXTRA!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AuthColors.ink)),
-              const SizedBox(height: 6),
-              const Text('Masuk untuk melanjutkan persiapan karier digitalmu.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 14,
-                      height: 1.5,
-                      color: AuthColors.body)),
-              const SizedBox(height: 28),
               const AuthLabel('Alamat Email'),
               TextFormField(
                 controller: emailC,
                 enabled: !loading,
                 keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.next,
                 style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
                 validator: (v) => (v == null || v.trim().isEmpty)
@@ -152,6 +134,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 controller: passC,
                 enabled: !loading,
                 obscureText: !showPass,
+                autofillHints: const [AutofillHints.password],
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => loading ? null : _submit(),
                 style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
@@ -194,22 +177,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ],
               ),
               const SizedBox(height: 18),
-              SizedBox(
-                height: 48,
-                child: OutlinedButton(
-                  onPressed: loading ? null : _google,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AuthColors.ink,
-                    side: const BorderSide(color: AuthColors.line),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                    textStyle: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600),
-                  ),
-                  child: const Text('Masuk dengan Google'),
+              OutlinedButton(
+                onPressed: loading ? null : _google,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AuthColors.ink,
+                  minimumSize: const Size.fromHeight(52),
+                  side: const BorderSide(color: AuthColors.line),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(Brand.buttonRadius)),
+                  textStyle: Brand.text(15, weight: FontWeight.w600),
                 ),
+                child: const Text('Masuk dengan Google'),
               ),
               const SizedBox(height: 20),
               Wrap(

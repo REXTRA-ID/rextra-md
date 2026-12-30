@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
+import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../auth/presentation/widgets/brand_sky.dart';
 import '../domain/persona_models.dart';
 import 'providers/persona_provider.dart';
 
@@ -17,77 +20,34 @@ class PersonaOutcomePage extends ConsumerWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final o = outcomeFor(type);
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 30),
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Column(
-                      children: [
-                        Rexi(o.pose,
-                            // Layar pendek: gambar mengecil, teks tetap muat.
-                            height: MediaQuery.sizeOf(context).height * 0.22),
-                        const SizedBox(height: 28),
-                        Text('Sobat Rexi,\nkamu adalah ${o.name}!',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
-                                height: 1.6,
-                                color: Color(0xFF0B0B3B))),
-                        const SizedBox(height: 16),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFA5E9FE),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFF0057FF)),
-                          ),
-                          child: Text(o.description,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 1.6,
-                                  color: Color(0xFF1B1B1F))),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              ElevatedButton(
-                // RFS Rextra Club: tawaran Free Trial tampil sesudah hasil
-                // persona, lalu user lanjut ke tujuan persona.
-                onPressed: () => context.go(Uri(
-                    path: '/club/free-trial',
-                    queryParameters: {'next': o.route}).toString()),
-                style: outcomeButtonStyle,
-                child: Text(o.cta),
-              ),
-              const SizedBox(height: 24),
-            ],
+    return RexiStagePage(
+      pose: o.pose,
+      bottom: AuthPrimaryButton(
+        label: o.cta,
+        // RFS Rextra Club: tawaran Free Trial tampil sesudah hasil
+        // persona, lalu user lanjut ke tujuan persona.
+        onPressed: () => context.go(
+            Uri(path: '/club/free-trial', queryParameters: {'next': o.route})
+                .toString()),
+      ),
+      child: Column(
+        children: [
+          Semantics(
+            header: true,
+            child: Text('Sobat Rexi,\nkamu adalah ${o.name}!',
+                textAlign: TextAlign.center, style: Brand.title(24)),
           ),
-        ),
+          const SizedBox(height: 16),
+          BrandCard(
+            padding: const EdgeInsets.all(18),
+            child: Text(o.description,
+                style: Brand.text(14).copyWith(height: 1.65)),
+          ),
+        ],
       ),
     );
   }
 }
-
-final outcomeButtonStyle = ElevatedButton.styleFrom(
-  backgroundColor: const Color(0xFF0057FF),
-  foregroundColor: Colors.white,
-  minimumSize: const Size.fromHeight(44),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-  textStyle: const TextStyle(
-      fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w500),
-);
 
 class PersonaOutcome {
   final String name, description, cta, route;
@@ -113,7 +73,7 @@ PersonaOutcome outcomeFor(PersonaType type) => switch (type) {
           RexiPose.tangga),
       PersonaType.achiever => const PersonaOutcome(
           'Achiever',
-          'Wow, kamu semakin dekat dengan karir impian! Namun, ingat, proses seleksi adalah tahap yang sangat penting. Jangan santai dulu! Di Karir Lab, kamu bisa persiapkan dirimu dengan maksimal melalui konten edukasi seleksi karier dan CV Generator untuk membuat CV yang sesuai dengan role yang kamu lamar.',
+          'Wow, kamu semakin dekat dengan karier impian! Namun, ingat, proses seleksi adalah tahap yang sangat penting. Jangan santai dulu! Di Karir Lab, kamu bisa persiapkan dirimu dengan maksimal melalui konten edukasi seleksi karier dan CV Generator untuk membuat CV yang sesuai dengan role yang kamu lamar.',
           'Lihat Misi Persona',
           '/persona/result',
           RexiPose.laptop),

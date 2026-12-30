@@ -124,4 +124,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Daftar Akun'), findsOneWidget);
   });
+
+  testWidgets('kolom kosong di atas tetap diperiksa dari tombol paling bawah',
+      (tester) async {
+    final adapter = await _pump(tester);
+    // Ukuran HP: Nama sudah jauh di atas layar saat tombol Daftar terlihat.
+    tester.view.physicalSize = const Size(393, 700);
+    await tester.pumpAndSettle();
+    Future<void> show(Finder f) async {
+      await tester.scrollUntilVisible(f, 120,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> fill(String key, String text) async {
+      await show(find.byKey(Key('register-$key')));
+      await _type(tester, key, text);
+    }
+
+    await show(find.text('Mahasiswa'));
+    await tester.tap(find.text('Mahasiswa'));
+    await tester.pumpAndSettle();
+    await fill('institution', 'UGM');
+    await show(find.text('Tanggal Lahir'));
+    await pickBirthDate(tester, DateTime.now().year - 20);
+    await fill('email', 'budi@example.com');
+    await fill('phone', '081234567890');
+    await fill('password', 'Rahasia123');
+    await fill('confirm', 'Rahasia123');
+    await show(find.byType(Checkbox));
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await show(find.widgetWithText(ElevatedButton, 'Daftar'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Daftar'));
+    await tester.pumpAndSettle();
+
+    expect(adapter.requests, isEmpty,
+        reason: 'nama kosong tidak boleh dikirim');
+    // Halaman kembali ke kolom yang salah supaya pesannya terlihat.
+    final error = tester.getRect(find.text('Nama wajib diisi'));
+    expect(error.top, greaterThan(0));
+    expect(error.bottom, lessThan(700));
+  });
 }

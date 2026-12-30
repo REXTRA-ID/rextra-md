@@ -110,7 +110,7 @@ class RextraApp extends ConsumerWidget {
                 foregroundColor: Colors.white,
                 minimumSize: Size(double.infinity, 52.h),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10.r),
+                  borderRadius: BorderRadius.circular(Brand.buttonRadius),
                 ),
                 textStyle: AppTypography.bodyLarge.copyWith(
                   color: Colors.white,
@@ -124,7 +124,7 @@ class RextraApp extends ConsumerWidget {
                 foregroundColor: AppColors.primary600,
                 minimumSize: Size(double.infinity, 52.h),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10.r),
+                  borderRadius: BorderRadius.circular(Brand.buttonRadius),
                 ),
                 textStyle: AppTypography.bodyLarge.copyWith(
                   color: AppColors.primary600,

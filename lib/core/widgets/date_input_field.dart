@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/auth/presentation/widgets/auth_kit.dart';
+import '../brand/brand.dart';
 
 /// `10-01-2024`, format isian tanggal di desain.
 String formatDateInput(DateTime d) =>
@@ -77,7 +78,7 @@ class DateInputField extends StatelessWidget {
           builder: (state) => InkWell(
             key: fieldKey,
             onTap: enabled ? () => _pick(context) : null,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(Brand.fieldRadius),
             child: InputDecorator(
               isEmpty: value == null,
               decoration: authInputDecoration(

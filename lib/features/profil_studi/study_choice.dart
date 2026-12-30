@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/brand/brand.dart';
 import '../auth/presentation/widgets/auth_kit.dart';
 
 /// Pilihan tunggal berupa kartu, dengan pesan galat di bawahnya seperti
@@ -46,11 +47,11 @@ class StudyChoice<T extends Object> extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Material(
-                          color: field.value == option
-                              ? const Color(0xFFEAF1FF)
-                              : Colors.white,
+                          color:
+                              field.value == option ? Brand.tint : Colors.white,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius:
+                                BorderRadius.circular(Brand.fieldRadius),
                             side: BorderSide(
                                 color: field.value == option
                                     ? AuthColors.blue
@@ -66,7 +67,8 @@ class StudyChoice<T extends Object> extends StatelessWidget {
                             contentPadding:
                                 const EdgeInsets.symmetric(horizontal: 6),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10)),
+                                borderRadius:
+                                    BorderRadius.circular(Brand.fieldRadius)),
                             title: Text(title,
                                 style: const TextStyle(
                                     fontFamily: 'Poppins',
@@ -88,10 +90,10 @@ class StudyChoice<T extends Object> extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 14, bottom: 8),
                   child: Text(field.errorText!,
-                      style: TextStyle(
+                      style: const TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
-                          color: Theme.of(context).colorScheme.error)),
+                          color: AuthColors.error)),
                 ),
             ],
           ),

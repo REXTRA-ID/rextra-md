@@ -88,7 +88,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(find.text('Bagaimana Rencana Karirmu?'), findsOneWidget);
+    expect(find.text('Bagaimana Rencana Kariermu?'), findsOneWidget);
     expect(nextEnabled(), isFalse);
     await tester.tap(find.text('Tidak'));
     await tester.pump();
@@ -97,7 +97,7 @@ void main() {
 
     // Soal 1 "Tidak" tetap lanjut ke profesi impian; boleh dikosongkan
     // ("maksimal 3"), tapi yang diisi ikut terkirim.
-    expect(find.text('Apa Impian Karir Digitalmu?'), findsOneWidget);
+    expect(find.text('Apa Impian Karier Digitalmu?'), findsOneWidget);
     expect(nextEnabled(), isTrue);
     await tester.enterText(find.byType(TextField).at(0), 'UI/UX Designer');
     await tester.pump();
@@ -146,7 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
-    expect(find.text('Bagaimana Rencana Karirmu?'), findsOneWidget);
+    expect(find.text('Bagaimana Rencana Kariermu?'), findsOneWidget);
     await tester.tap(find.text('Ya'));
     await tester.pump();
     await next();
