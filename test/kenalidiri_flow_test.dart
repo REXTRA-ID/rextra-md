@@ -16,6 +16,7 @@ import 'package:rextra_app/features/persona/presentation/providers/persona_provi
 
 import 'support/adult.dart';
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 import 'support/fixed_persona.dart';
 
 class _FakeMissions extends PersonaRepository {
@@ -82,6 +83,7 @@ Future<FakeAdapter> _pump(
   final adapter = FakeAdapter(replies);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       adultOverride,
       personaProvider.overrideWith(
           (ref) => FixedPersona(personaState(persona, education: true))),

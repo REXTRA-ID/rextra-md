@@ -9,6 +9,7 @@ import 'package:rextra_app/features/portfolio/presentation/portfolio_routes.dart
 import 'package:rextra_app/features/umur/age_info.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 
 Map _settings({bool enabled = false, List ids = const [], String url = ''}) => {
       'success': true,
@@ -55,6 +56,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   final adapter = FakeAdapter(replies);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       portfolioRepositoryProvider
           .overrideWithValue(PortfolioRepository(dio: fakeDio(adapter))),
       ageRepositoryProvider.overrideWithValue(_Age(AgeInfo(access: access))),

@@ -1,3 +1,4 @@
+import '../../akses/plan_access.dart';
 import 'package:go_router/go_router.dart';
 
 import 'career_plan_form_page.dart';
@@ -12,8 +13,11 @@ final rencanaKarierRoutes = <RouteBase>[
       path: '/rencana-karier', builder: (_, __) => const RencanaKarierPage()),
   GoRoute(
     path: '/rencana-karier/buat',
-    builder: (_, s) =>
-        CareerPlanFormPage(initialPosition: s.uri.queryParameters['posisi']),
+    builder: (_, s) => PlanGate(
+        feature: PlanFeature.careerPlan,
+        fallback: '/rencana-karier',
+        child: CareerPlanFormPage(
+            initialPosition: s.uri.queryParameters['posisi'])),
   ),
   GoRoute(
     path: '/rencana-karier/berhasil',

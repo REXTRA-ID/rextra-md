@@ -10,6 +10,7 @@ import 'package:rextra_app/features/persona/presentation/persona_missions.dart';
 import 'package:rextra_app/features/rencana_karier/presentation/rencana_karier_routes.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 import 'support/fixed_persona.dart';
 
 /// Jawaban roadmap asli dari backend: Backend Engineer Intern (ada di Kamus
@@ -45,6 +46,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       careerPlanRepositoryProvider
           .overrideWithValue(CareerPlanRepository(dio: dio)),
       homeRepositoryProvider.overrideWithValue(HomeRepository(dio: dio)),

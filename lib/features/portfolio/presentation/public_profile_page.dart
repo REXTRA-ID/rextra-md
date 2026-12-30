@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../akses/plan_access.dart';
 import '../../../core/utils/external_link.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
@@ -90,6 +91,11 @@ class _PublicProfilePageState extends ConsumerState<PublicProfilePage> {
       return;
     }
     final already = _saved!.enabled;
+    if (!already &&
+        (!await ensurePlan(context, ref, PlanFeature.publicProfile) ||
+            !mounted)) {
+      return;
+    }
     await _write(() => _repo.savePublicProfile(_edited.copyWith(enabled: true)),
         already ? 'Profil publik diperbarui' : 'Profil publik aktif');
   }

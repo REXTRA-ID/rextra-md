@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../akses/plan_access.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
@@ -72,7 +73,9 @@ class _JobCheckPageState extends ConsumerState<JobCheckPage> {
       _sending = true;
       _error = null;
     });
-    if (!await ensureAiAccess(context, ref)) {
+    if (!await ensureAiAccess(context, ref) ||
+        !mounted ||
+        !await ensurePlan(context, ref, PlanFeature.cvJobCheck)) {
       if (mounted) setState(() => _sending = false);
       return;
     }

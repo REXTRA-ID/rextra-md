@@ -10,6 +10,7 @@ import 'package:rextra_app/features/cv/presentation/cv_routes.dart';
 
 import 'support/adult.dart';
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 
 Map _data(String name) =>
     (fixture('cv_tailor_$name.json') as Map)['data'] as Map;
@@ -62,6 +63,7 @@ Future<_Server> _pump(WidgetTester tester, String location,
   final dio = fakeDio(adapter);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       adultOverride,
       cvRepositoryProvider.overrideWithValue(CvRepository(dio: dio)),
       checkoutRepositoryProvider

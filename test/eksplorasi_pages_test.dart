@@ -8,6 +8,7 @@ import 'package:rextra_app/features/eksplorasi/presentation/eksplorasi_widgets.d
 import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 
 const _created = '117c8dc8-62e9-4778-8bea-56699ffb7235';
 const _magang = '00000000-0000-4000-8000-000000000001';
@@ -38,6 +39,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       explorationRepositoryProvider
           .overrideWithValue(ExplorationRepository(dio: dio)),
       portfolioRepositoryProvider

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../akses/plan_access.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
@@ -25,6 +26,7 @@ abstract class QualitySubject {
   String intro(int left, int limit);
   String spent(int limit);
 
+  PlanFeature get planFeature;
   Future<CvQuality> load(WidgetRef ref);
   Future<CvQuality> review(WidgetRef ref);
 
@@ -40,6 +42,8 @@ class CvSubject extends QualitySubject {
   const CvSubject(this.id);
   final String id;
 
+  @override
+  PlanFeature get planFeature => PlanFeature.cvReview;
   @override
   String get title => 'Kualitas CV';
   @override
@@ -141,7 +145,9 @@ class _QualityPageState extends ConsumerState<QualityPage> {
       _reviewing = true;
       _reviewError = null;
     });
-    if (!await ensureAiAccess(context, ref)) {
+    if (!await ensureAiAccess(context, ref) ||
+        !mounted ||
+        !await ensurePlan(context, ref, _subject.planFeature)) {
       if (mounted) setState(() => _reviewing = false);
       return;
     }

@@ -9,6 +9,7 @@ import 'package:rextra_app/features/portfolio/presentation/portfolio_routes.dart
 
 import 'support/adult.dart';
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 import 'support/fixed_persona.dart';
 
 Map _activity() => fixture('activity_reviewed.json') as Map;
@@ -35,6 +36,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   final dio = fakeDio(adapter);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       adultOverride,
       cvRepositoryProvider.overrideWithValue(CvRepository(dio: dio)),
       portfolioRepositoryProvider

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../akses/plan_access.dart';
 import '../data/career_profile_api.dart';
 import '../../persona/domain/persona_models.dart';
 import '../kenalidiri_controller.dart';
@@ -18,6 +19,7 @@ Future<void> startCareerTest(
 }) async {
   final api = ref.read(careerProfileApiProvider);
   final messenger = ScaffoldMessenger.of(context);
+  if (!await ensurePlan(context, ref, PlanFeature.kenaliDiri)) return;
   try {
     onBusy?.call(true);
     final s = await start(api);
@@ -83,6 +85,10 @@ class _ActiveSessionDialog extends StatelessWidget {
 /// Achiever first choose between a recommendation and a fit check.
 Future<void> beginCareerTest(BuildContext context, WidgetRef ref,
     {ValueChanged<bool>? onBusy}) async {
+  if (!await ensurePlan(context, ref, PlanFeature.kenaliDiri) ||
+      !context.mounted) {
+    return;
+  }
   final persona = ref.read(kenaliDiriProvider).persona;
   if (persona == PersonaType.pathfinder) {
     return startCareerTest(context, ref, (api) => api.startRecommendation(),

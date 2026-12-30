@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../akses/plan_access.dart';
 import '../../umur/ai_gate.dart';
 import 'cv_create_page.dart';
 import 'cv_editor_page.dart';
@@ -15,7 +16,12 @@ final cvRoutes = <RouteBase>[
   GoRoute(path: '/cv', builder: (_, __) => const CvHomePage()),
   GoRoute(
       path: '/cv/buat',
-      builder: (_, __) => const AiGate(fallback: '/cv', child: CvCreatePage())),
+      builder: (_, __) => const AiGate(
+          fallback: '/cv',
+          child: PlanGate(
+              feature: PlanFeature.cvDraft,
+              fallback: '/cv',
+              child: CvCreatePage()))),
   GoRoute(path: '/cv/foto', builder: (_, __) => const CvPhotoPage()),
   GoRoute(
       path: '/cv/:id',
@@ -35,11 +41,15 @@ final cvRoutes = <RouteBase>[
       path: '/cv/:id/lowongan/:check/versi',
       builder: (_, s) => AiGate(
           fallback: '/cv/${s.pathParameters['id']}',
-          child: TailorPage(
-              cvId: s.pathParameters['id']!,
-              checkId: s.pathParameters['check']!,
-              position:
-                  int.tryParse(s.uri.queryParameters['posisi'] ?? '') ?? 0))),
+          child: PlanGate(
+              feature: PlanFeature.cvTailored,
+              fallback: '/cv/${s.pathParameters['id']}',
+              child: TailorPage(
+                  cvId: s.pathParameters['id']!,
+                  checkId: s.pathParameters['check']!,
+                  position:
+                      int.tryParse(s.uri.queryParameters['posisi'] ?? '') ??
+                          0)))),
   GoRoute(
       path: '/cv/:id/perubahan',
       builder: (_, s) => TailorResultPage(cvId: s.pathParameters['id']!)),

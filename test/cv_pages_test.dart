@@ -15,6 +15,7 @@ import 'package:rextra_app/features/rencana_karier/data/career_plan_repository.d
 
 import 'support/adult.dart';
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 import 'support/fixed_persona.dart';
 
 class _Education extends EducationRepository {
@@ -108,6 +109,7 @@ Future<FakeAdapter> _pump(
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       adultOverride,
       cvRepositoryProvider.overrideWithValue(CvRepository(dio: dio)),
       careerPlanRepositoryProvider

@@ -12,6 +12,7 @@ import 'package:rextra_app/features/eksplorasi/presentation/eksplorasi_widgets.d
 import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 
 /// Eksplorasi > Jelajah Kegiatan (RFS Eksplorasi A): katalog kegiatan dari
 /// admin, filter label per jenis, dan "Pantau kegiatan ini".
@@ -85,6 +86,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       explorationRepositoryProvider
           .overrideWithValue(ExplorationRepository(dio: dio)),
       portfolioRepositoryProvider
@@ -136,7 +138,10 @@ Future<_HeldRepo> _pumpHeld(WidgetTester tester) async {
   final router = GoRouter(
       initialLocation: '/eksplorasi/jelajah', routes: eksplorasiRoutes);
   await tester.pumpWidget(ProviderScope(
-    overrides: [explorationRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      openPlansOverride,
+      explorationRepositoryProvider.overrideWithValue(repo)
+    ],
     child: MaterialApp.router(routerConfig: router),
   ));
   await tester.pump();

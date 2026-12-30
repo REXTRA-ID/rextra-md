@@ -9,6 +9,7 @@ import 'package:rextra_app/features/cv/presentation/cv_routes.dart';
 
 import 'support/adult.dart';
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 
 Map _doc() => fixture('cv_job_document.json') as Map;
 Map _fit([String name = 'cv_job_fit.json']) => fixture(name) as Map;
@@ -39,6 +40,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, String page,
   final adapter = FakeAdapter({..._replies(), ...over});
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       adultOverride,
       cvRepositoryProvider
           .overrideWithValue(CvRepository(dio: fakeDio(adapter))),

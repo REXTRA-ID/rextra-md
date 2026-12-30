@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../akses/plan_access.dart';
 import '../../cv/data/cv_repository.dart';
 import '../../cv/domain/cv_quality.dart';
 import '../../cv/presentation/quality_page.dart';
@@ -14,6 +15,8 @@ class ActivitySubject extends QualitySubject {
   const ActivitySubject(this.id);
   final String id;
 
+  @override
+  PlanFeature get planFeature => PlanFeature.activityReview;
   @override
   String get title => 'Kualitas Kegiatan';
   @override

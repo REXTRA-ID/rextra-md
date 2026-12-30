@@ -9,6 +9,7 @@ import 'package:rextra_app/features/cv/presentation/cv_routes.dart';
 
 import 'support/adult.dart';
 import 'support/fake_adapter.dart';
+import 'support/open_plans.dart';
 
 const _before = 'Membantu tim dalam proyek';
 const _after =
@@ -44,6 +45,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   final adapter = FakeAdapter({...replies});
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      openPlansOverride,
       adultOverride,
       cvRepositoryProvider
           .overrideWithValue(CvRepository(dio: fakeDio(adapter))),

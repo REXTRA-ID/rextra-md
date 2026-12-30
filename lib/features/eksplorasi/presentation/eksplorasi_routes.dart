@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../akses/plan_access.dart';
 import '../../portfolio/presentation/activity_form_page.dart';
 import 'catalog_detail_page.dart';
 import 'eksplorasi_page.dart';
@@ -15,8 +16,11 @@ final eksplorasiRoutes = <RouteBase>[
   GoRoute(path: '/eksplorasi', builder: (_, __) => const EksplorasiPage()),
   GoRoute(
       path: '/eksplorasi/tambah',
-      builder: (_, s) =>
-          ExplorationFormPage(catalogItemId: s.uri.queryParameters['katalog'])),
+      builder: (_, s) => PlanGate(
+          feature: PlanFeature.activityTrack,
+          fallback: '/eksplorasi',
+          child: ExplorationFormPage(
+              catalogItemId: s.uri.queryParameters['katalog']))),
   GoRoute(
       path: '/eksplorasi/jelajah',
       builder: (_, s) =>
