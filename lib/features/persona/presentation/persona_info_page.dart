@@ -26,6 +26,7 @@ class _PersonaInfoDetailPageState extends State<PersonaInfoDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: BrandAppBar(
         title: 'PERSONA REXTRA',
         sheet: false,
@@ -117,10 +118,8 @@ class _PersonaInfoDetailPageState extends State<PersonaInfoDetailPage> {
     );
   }
 
-  Widget _sectionTitle(String t) => Text(
-        t,
-        style: AppTypography.h6.copyWith(fontWeight: FontWeight.w900)
-      );
+  Widget _sectionTitle(String t) =>
+      Text(t, style: AppTypography.h6.copyWith(fontWeight: FontWeight.w900));
 
   Widget _personaCard({
     required String asset,
@@ -173,7 +172,11 @@ class _PersonaInfoDetailPageState extends State<PersonaInfoDetailPage> {
                 Text(title,
                     style: AppTypography.bodyMedium
                         .copyWith(fontWeight: FontWeight.w600)),
-                Text(desc, style: AppTypography.bodyXSmall, textAlign: TextAlign.justify,),
+                Text(
+                  desc,
+                  style: AppTypography.bodyXSmall,
+                  textAlign: TextAlign.justify,
+                ),
               ],
             ),
           ),

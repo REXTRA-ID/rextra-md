@@ -19,9 +19,10 @@ class PersonaIntroPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Gambar latarnya berawal dari putih; latar lain akan terlihat terpotong.
+      backgroundColor: Colors.white,
       appBar: BrandAppBar(
-          sheet: false,
-          onBack: () => _popOrGo(context, '/persona/welcome')),
+          sheet: false, onBack: () => _popOrGo(context, '/persona/welcome')),
       body: Stack(
         children: [
           // 1. LAYER BACKGROUND BAWAH
@@ -49,14 +50,13 @@ class PersonaIntroPage extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24.w),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start, // Teks rata kiri
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start, // Teks rata kiri
                         children: [
                           SizedBox(height: 32.h), // Jarak dari AppBar
 
-                          Text(
-                            'Sebelum Itu, Rexi Ingin Mengenal Diri Kamu',
-                            style: AppTypography.h4
-                          ),
+                          Text('Sebelum Itu, Rexi Ingin Mengenal Diri Kamu',
+                              style: AppTypography.h4),
                           SizedBox(height: 12.h),
                           Text(
                             'Eitss, jangan baper! 😉 Rexi cuma perlu memahami kebutuhan kariermu saat ini kok. Yuk, isi Tes Persona REXTRA biar Rexi bisa kasih panduan fitur yang lebih tepat',
@@ -64,7 +64,8 @@ class PersonaIntroPage extends StatelessWidget {
                           ),
                           SizedBox(height: 35.h),
                           ElevatedButton(
-                            onPressed: () => context.push('/persona/quistionnaire'),
+                            onPressed: () =>
+                                context.push('/persona/quistionnaire'),
                             child: const Text('Mulai Tes Persona Karier'),
                           ),
                           SizedBox(height: 10.h),

@@ -147,7 +147,6 @@ class _TransactionHistoryPageState
         body: Column(
           children: [
             Container(
-              color: Colors.white,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

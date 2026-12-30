@@ -256,10 +256,10 @@ class BrandBackdrop extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     const Color(0xE6070874),
-                    Color(wideText ? 0xCC0038D6 : 0x99003CE0),
+                    Color(wideText ? 0xCC0038D6 : 0xCC003CE0),
                     Color(wideText ? 0xE60046CC : 0x0011A9EE),
                   ],
-                  stops: const [0, 0.5, 1],
+                  stops: const [0, 0.55, 1],
                 ),
               ),
             ),

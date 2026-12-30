@@ -149,7 +149,7 @@ class _RegisterPageState extends State<RegisterPage> {
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             children: [
               Center(
-                child: Image.asset('assets/images/logo_icon.png',
+                child: Image.asset('assets/images/brand/logo_ikon.webp',
                     height: 88, excludeFromSemantics: true),
               ),
               const SizedBox(height: 28),
