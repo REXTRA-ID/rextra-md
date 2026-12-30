@@ -77,7 +77,7 @@ class HomeHero extends StatelessWidget {
                   constraints: BoxConstraints(
                       minHeight: roomy ? 104 : 0,
                       maxWidth: roomy
-                          ? MediaQuery.sizeOf(context).width * 0.54
+                          ? MediaQuery.sizeOf(context).width * 0.52
                           : double.infinity),
                   child: Reveal(
                     child: Column(
@@ -135,7 +135,7 @@ class _FittedName extends StatelessWidget {
               return width > w ? width : w;
             });
         var size = 28.0;
-        while (size > 16 && widest(size) > box.maxWidth) {
+        while (size > 20 && widest(size) > box.maxWidth) {
           size -= 2;
         }
         return Text(name,

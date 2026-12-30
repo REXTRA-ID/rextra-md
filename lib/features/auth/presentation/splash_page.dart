@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 /// Lama splash tampil sebelum lanjut ke onboarding: cukup untuk satu kali
@@ -82,56 +83,59 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          // Desain REXTRA NEW 2025: biru ke cyan, atas ke bawah.
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF015DFC), Color(0xFF20D4E2)],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            // Desain REXTRA NEW 2025: biru ke cyan, atas ke bawah.
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF015DFC), Color(0xFF20D4E2)],
+            ),
           ),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (!reduceMotion)
-              ExcludeSemantics(
-                child: CustomPaint(
-                  key: const Key('splash-loops'),
-                  painter: SplashLoopsPainter(_loops),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (!reduceMotion)
+                ExcludeSemantics(
+                  child: CustomPaint(
+                    key: const Key('splash-loops'),
+                    painter: SplashLoopsPainter(_loops),
+                  ),
+                ),
+              Semantics(
+                label: 'REXTRA, memuat',
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 76,
+                      height: 88,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Opacity(
+                            opacity: 0.3,
+                            child: Image.asset(_icon, fit: BoxFit.contain),
+                          ),
+                          CustomPaint(
+                            key: const Key('splash-logo-draw'),
+                            painter: _LogoDrawPainter(_draw, _logo),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Image.asset('assets/images/design2025/rextra_white.png',
+                        width: 156, fit: BoxFit.contain),
+                  ],
                 ),
               ),
-            Semantics(
-              label: 'REXTRA, memuat',
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 76,
-                    height: 88,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Opacity(
-                          opacity: 0.3,
-                          child: Image.asset(_icon, fit: BoxFit.contain),
-                        ),
-                        CustomPaint(
-                          key: const Key('splash-logo-draw'),
-                          painter: _LogoDrawPainter(_draw, _logo),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Image.asset('assets/images/design2025/rextra_white.png',
-                      width: 156, fit: BoxFit.contain),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

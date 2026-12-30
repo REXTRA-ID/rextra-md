@@ -190,8 +190,7 @@ class _CvAtsCard extends ConsumerWidget {
               backgroundColor: Colors.white,
               foregroundColor: Brand.blue,
               minimumSize: const Size(0, 48),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               shape: const StadiumBorder(),
               textStyle: Brand.text(14, weight: FontWeight.w600),
             ),
@@ -209,6 +208,8 @@ class _SemesterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final roomy = brandRoomy(context);
+    final status = SemesterStatusChip(semester.status);
     return BrandCard(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
@@ -225,10 +226,11 @@ class _SemesterCard extends StatelessWidget {
                         color: Brand.ink, weight: FontWeight.w600)),
                 Text('${semester.activityCount} kegiatan',
                     style: Brand.text(13)),
+                if (!roomy) ...[const SizedBox(height: 6), status],
               ],
             ),
           ),
-          SemesterStatusChip(semester.status),
+          if (roomy) status,
           const SizedBox(width: 4),
           const Icon(Icons.chevron_right_rounded, color: Brand.blue),
         ],

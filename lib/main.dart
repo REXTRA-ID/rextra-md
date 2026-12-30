@@ -81,8 +81,12 @@ class RextraApp extends ConsumerWidget {
           title: 'REXTRA',
           routerConfig: router,
           // Kenaikan persona diumumkan di halaman mana pun.
-          builder: (_, child) => PersonaUpgradeListener(
-              navigatorKey: rootNavigatorKey, child: child!),
+          // Ikon jam gelap bila halaman tidak punya kepala biru sendiri.
+          builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.dark,
+            child: PersonaUpgradeListener(
+                navigatorKey: rootNavigatorKey, child: child!),
+          ),
           scrollBehavior: const _NoGlowScrollBehavior(),
           theme: ThemeData(
             useMaterial3: true,

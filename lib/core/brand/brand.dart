@@ -38,7 +38,7 @@ abstract final class Brand {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [navy, Color(0xFF0038D6), blue, Color(0xFF11A9EE)],
-    stops: [0, 0.42, 0.72, 1],
+    stops: [0, 0.45, 0.8, 1],
   );
 
   /// Tab aktif di navigasi bawah.

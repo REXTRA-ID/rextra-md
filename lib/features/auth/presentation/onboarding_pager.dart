@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 /// Onboarding sesuai desain REXTRA NEW 2025: latar gradien biru-cyan,
@@ -74,84 +75,87 @@ class _OnboardingPagerState extends State<OnboardingPager> {
     final panelTop = size.height * (compact ? 0.40 : 0.53);
     final arcDepth = size.width * (compact ? 0.12 : 0.17);
 
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          // Area atas sudah terang tepat di lengkungan, supaya panel biru
-          // tua di bawahnya terlihat jelas (seperti desain).
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: const [Color(0xFF015DFC), Color(0xFF129AF0)],
-            stops: [0, ((panelTop + arcDepth) / size.height).clamp(0.0, 1.0)],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            // Area atas sudah terang tepat di lengkungan, supaya panel biru
+            // tua di bawahnya terlihat jelas (seperti desain).
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: const [Color(0xFF015DFC), Color(0xFF129AF0)],
+              stops: [0, ((panelTop + arcDepth) / size.height).clamp(0.0, 1.0)],
+            ),
           ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: panelTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: ClipPath(
-                clipper: _ArcTopClipper(depth: arcDepth),
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [_blue, Color(0xFF20D4E2)],
+          child: Stack(
+            children: [
+              Positioned(
+                top: panelTop,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: ClipPath(
+                  clipper: _ArcTopClipper(depth: arcDepth),
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [_blue, Color(0xFF20D4E2)],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SafeArea(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: PageView.builder(
-                      controller: _controller,
-                      itemCount: _slides.length,
-                      onPageChanged: (i) => setState(() => _index = i),
-                      itemBuilder: (_, i) => _SlideView(
-                        slide: _slides[i],
-                        index: i,
-                        // Ilustrasi di area atas, teks mulai tepat di bawah
-                        // titik terdalam lengkungan.
-                        heroAreaHeight: panelTop + arcDepth - topInset,
-                        heroHeight: size.height * (compact ? 0.2 : 0.25),
+              SafeArea(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _controller,
+                        itemCount: _slides.length,
+                        onPageChanged: (i) => setState(() => _index = i),
+                        itemBuilder: (_, i) => _SlideView(
+                          slide: _slides[i],
+                          index: i,
+                          // Ilustrasi di area atas, teks mulai tepat di bawah
+                          // titik terdalam lengkungan.
+                          heroAreaHeight: panelTop + arcDepth - topInset,
+                          heroHeight: size.height * (compact ? 0.2 : 0.25),
+                        ),
                       ),
                     ),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 250),
-                    child: _isLast
-                        ? Padding(
-                            padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
-                            child: Column(
-                              children: [
-                                _OnboardingButton(
-                                  label: 'Masuk',
-                                  filled: true,
-                                  onPressed: () => context.go('/login'),
-                                ),
-                                const SizedBox(height: 10),
-                                _OnboardingButton(
-                                  label: 'Daftar',
-                                  filled: false,
-                                  onPressed: () => context.go('/register'),
-                                ),
-                              ],
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                  const SizedBox(height: 20),
-                ],
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      child: _isLast
+                          ? Padding(
+                              padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+                              child: Column(
+                                children: [
+                                  _OnboardingButton(
+                                    label: 'Masuk',
+                                    filled: true,
+                                    onPressed: () => context.go('/login'),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  _OnboardingButton(
+                                    label: 'Daftar',
+                                    filled: false,
+                                    onPressed: () => context.go('/register'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

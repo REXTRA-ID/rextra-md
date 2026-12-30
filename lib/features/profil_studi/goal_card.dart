@@ -59,41 +59,44 @@ class GoalCard extends StatelessWidget {
         onTap: () => onOpen(route),
         gradient: Brand.deep,
         radius: 26,
-        padding: const EdgeInsets.fromLTRB(18, 20, 10, 20),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(18, 18, 14, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Brand.title(18, color: Colors.white)),
-                  const SizedBox(height: 6),
-                  Text(body, style: Brand.text(13, color: Brand.onBlue)),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 13, vertical: 11),
-                    decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(99)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Flexible(
-                        child: Text(action,
-                            style: Brand.text(13,
-                                color: Brand.blue, weight: FontWeight.w600)),
-                      ),
-                      const SizedBox(width: 6),
-                      const Icon(Icons.arrow_forward_rounded,
-                          size: 17, color: Brand.blue),
-                    ]),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: Brand.title(18, color: Colors.white)),
+                      const SizedBox(height: 6),
+                      Text(body, style: Brand.text(13, color: Brand.onBlue)),
+                    ],
                   ),
+                ),
+                if (roomy) ...[
+                  const SizedBox(width: 8),
+                  Rexi(pose, height: 104),
                 ],
-              ),
+              ],
             ),
-            if (roomy) ...[
-              const SizedBox(width: 6),
-              Rexi(pose, height: 96),
-            ],
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(99)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(
+                  child: Text(action,
+                      style: Brand.text(13,
+                          color: Brand.blue, weight: FontWeight.w600)),
+                ),
+                const SizedBox(width: 6),
+                const Icon(Icons.arrow_forward_rounded,
+                    size: 17, color: Brand.blue),
+              ]),
+            ),
           ],
         ),
       ),

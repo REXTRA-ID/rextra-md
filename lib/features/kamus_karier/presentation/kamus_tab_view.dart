@@ -431,7 +431,7 @@ class _ProfessionCard extends StatelessWidget {
         : item.subCategoryName;
     // Seperti desain, angka ada di kanan; di layar sempit pindah ke bawah
     // kategori supaya nama profesi tetap punya ruang.
-    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final narrow = brandWidth(context) < 380;
     final counts = Row(mainAxisSize: MainAxisSize.min, children: [
       PlanCount(count: item.planCount),
       const SizedBox(width: 10),

@@ -7,9 +7,13 @@ import 'brand.dart';
 
 /// Ada ruang untuk Rexi di samping teks. Di layar sempit atau teks besar,
 /// ruang untuk teks lebih penting.
-bool brandRoomy(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= 340 &&
-    MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+bool brandRoomy(BuildContext context) => brandWidth(context) >= 310;
+
+/// Lebar layar dalam ukuran huruf normal: teks yang diperbesar mengurangi
+/// ruang sama seperti layar yang lebih sempit.
+double brandWidth(BuildContext context) =>
+    MediaQuery.sizeOf(context).width /
+    math.max(1, MediaQuery.textScalerOf(context).scale(1));
 
 /// Pose Rexi yang dipakai aplikasi (assets/images/rexi).
 enum RexiPose {
