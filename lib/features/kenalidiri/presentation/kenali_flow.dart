@@ -19,9 +19,12 @@ Future<void> startCareerTest(
 }) async {
   final api = ref.read(careerProfileApiProvider);
   final messenger = ScaffoldMessenger.of(context);
-  if (!await ensurePlan(context, ref, PlanFeature.kenaliDiri)) return;
+  onBusy?.call(true);
+  if (!await ensurePlan(context, ref, PlanFeature.kenaliDiri)) {
+    onBusy?.call(false);
+    return;
+  }
   try {
-    onBusy?.call(true);
     final s = await start(api);
     onBusy?.call(false);
     if (context.mounted) context.push('/kenali/riasec/${s.token}');
@@ -85,10 +88,10 @@ class _ActiveSessionDialog extends StatelessWidget {
 /// Achiever first choose between a recommendation and a fit check.
 Future<void> beginCareerTest(BuildContext context, WidgetRef ref,
     {ValueChanged<bool>? onBusy}) async {
-  if (!await ensurePlan(context, ref, PlanFeature.kenaliDiri) ||
-      !context.mounted) {
-    return;
-  }
+  onBusy?.call(true);
+  final open = await ensurePlan(context, ref, PlanFeature.kenaliDiri);
+  onBusy?.call(false);
+  if (!open || !context.mounted) return;
   final persona = ref.read(kenaliDiriProvider).persona;
   if (persona == PersonaType.pathfinder) {
     return startCareerTest(context, ref, (api) => api.startRecommendation(),

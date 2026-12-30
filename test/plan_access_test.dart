@@ -228,6 +228,25 @@ void main() {
     expect(_writes(a), ['/cv-documents/$_cv/score']);
   });
 
+  testWidgets('Kenali Diri: tombolnya sibuk selama paket dicek',
+      (tester) async {
+    final a = await _pump(tester, '/kenali/info');
+    a.delay = const Duration(seconds: 2);
+    await tester.ensureVisible(find.text('Mulai Kenali Diri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai Kenali Diri'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.byType(CircularProgressIndicator),
+        warnIfMissed: false);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(a.requests.where((r) => r.path == '/access'), hasLength(1));
+    await _tap(tester, find.text('Kembali'));
+    expect(find.text('Mulai Kenali Diri'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('belum ada paket yang membuka: tanpa tombol paket',
       (tester) async {
     await _pump(tester, '/cv/buat', replies: {
