@@ -78,7 +78,11 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
   void _toast(String message, {SnackBarAction? action}) =>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message), action: action));
+        ..showSnackBar(SnackBar(
+            content: Text(message),
+            duration: Duration(seconds: action == null ? 4 : 8),
+            persist: false,
+            action: action));
 
   /// Menjalankan satu perubahan lalu memuat ulang. True bila tersimpan.
   Future<bool> _change(Future<void> Function() write) async {

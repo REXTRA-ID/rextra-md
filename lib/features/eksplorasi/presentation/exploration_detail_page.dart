@@ -58,7 +58,11 @@ class _ExplorationDetailPageState extends ConsumerState<ExplorationDetailPage> {
   void _toast(String text, {SnackBarAction? action}) =>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(text), action: action));
+        ..showSnackBar(SnackBar(
+            content: Text(text),
+            duration: Duration(seconds: action == null ? 4 : 8),
+            persist: false,
+            action: action));
 
   Future<void> _save(ExplorationInput input, String done) async {
     setState(() => busy = true);

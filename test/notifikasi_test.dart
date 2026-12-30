@@ -221,6 +221,18 @@ void main() {
     expect(find.text('hal /club/status'), findsOneWidget);
   });
 
+  testWidgets('kabar di dalam aplikasi hilang sendiri', (tester) async {
+    final push = FakePush();
+    await pumpHost(tester, push, _server());
+    push.notices
+        .add(const PushNotice('Pembayaran berhasil', 'Isi', '/club/status'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pembayaran berhasil'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.text('Pembayaran berhasil'), findsNothing);
+  });
+
   for (final width in [320.0, 393.0]) {
     testWidgets('sakelar dan ajakan muat di $width dengan teks 160%',
         (tester) async {
