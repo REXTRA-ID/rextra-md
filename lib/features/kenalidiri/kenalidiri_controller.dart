@@ -42,9 +42,10 @@ class KenaliDiriState {
 
   /// RFS: the career-profile test is required for Pathfinder and
   /// recommended for Builder and Achiever.
-  AssessmentBadgeType get careerProfileBadge => persona == PersonaType.pathfinder
-      ? AssessmentBadgeType.wajib
-      : AssessmentBadgeType.disarankan;
+  AssessmentBadgeType get careerProfileBadge =>
+      persona == PersonaType.pathfinder
+          ? AssessmentBadgeType.wajib
+          : AssessmentBadgeType.disarankan;
 
   KenaliDiriState copyWith({
     PersonaType? persona,
@@ -181,6 +182,19 @@ class KenaliDiriController extends StateNotifier<KenaliDiriState> {
         409 => const ApiException(409, 'Kode akses sudah dipakai.'),
         _ => e,
       };
+    }
+  }
+
+  /// Reads the balance again after a live signal that it is now [signal]. The
+  /// signal can lag behind, so its number is never shown. Quiet on failure:
+  /// the balance on screen stays.
+  Future<void> balanceChanged(int signal) async {
+    if (signal == state.balance) return;
+    try {
+      final balance = await _api.getBalance();
+      if (mounted) state = state.copyWith(balance: balance);
+    } on KenaliError {
+      // The next signal or page load tries again.
     }
   }
 

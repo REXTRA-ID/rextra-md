@@ -40,7 +40,9 @@ class JejakStudiHomePage extends ConsumerWidget {
     final data = ref.watch(jejakStudiProvider).valueOrNull;
     final balance = ref.watch(kenaliDiriProvider).balance;
     ref.listen(liveBalanceProvider, (_, next) {
-      if (next != null) ref.read(kenaliDiriProvider.notifier).setBalance(next);
+      if (next != null) {
+        ref.read(kenaliDiriProvider.notifier).balanceChanged(next);
+      }
     });
 
     return JsPage(

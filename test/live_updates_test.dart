@@ -10,7 +10,13 @@ import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/payment_status_page.dart';
 import 'package:rextra_app/features/club/presentation/token_page.dart';
 
+import 'package:rextra_app/features/kenalidiri/data/career_profile_api.dart';
+import 'package:rextra_app/features/kenalidiri/kenalidiri_controller.dart';
+
+import 'package:rextra_app/features/persona/domain/persona_models.dart';
+
 import 'support/fake_adapter.dart';
+import 'support/fixed_persona.dart';
 
 final _pending = fixture('club_transaction_pending.json') as Map;
 final _id = _pending['data']['transaction_id'] as String;
@@ -80,8 +86,7 @@ void main() {
         });
     final docs = StreamController<Map<String, dynamic>?>.broadcast();
     addTearDown(docs.close);
-    final api = await _open(tester, const TokenPage(),
-        docs: docs, replies: {
+    final api = await _open(tester, const TokenPage(), docs: docs, replies: {
       key: saldo(12),
       'GET /checkout/token-options':
           FakeReply(200, fixture('token_options.json')),
@@ -98,6 +103,34 @@ void main() {
     docs.add({'balance': 62});
     await tester.pumpAndSettle();
     expect(find.text('62'), findsOneWidget);
+  });
+
+  test('saldo kartu dibaca dari server, bukan dari dokumen', () async {
+    const key = 'GET /token/wallet/balance';
+    FakeReply saldo(int n) => FakeReply(200, {
+          'success': true,
+          'data': {'balance': n}
+        });
+    final adapter = FakeAdapter({
+      key: saldo(57),
+      'GET /career-profile/history':
+          const FakeReply(200, {'success': true, 'data': []}),
+    });
+    final c = KenaliDiriController(CareerProfileApi(fakeDio(adapter)),
+        personaState(PersonaType.pathfinder));
+    addTearDown(c.dispose);
+    // Dokumen tertinggal masih berisi 62.
+    await c.balanceChanged(62);
+    expect(c.state.balance, 57);
+    expect(_calls(adapter, key), 1);
+
+    await c.balanceChanged(57);
+    expect(_calls(adapter, key), 1, reason: 'saldo sama tidak dimuat ulang');
+
+    adapter.replies[key] = const FakeReply.offline();
+    await c.balanceChanged(40);
+    expect(c.state.balance, 57);
+    expect(c.state.error, isNull);
   });
 
   test('tanpa Firebase tidak ada permintaan sesi', () async {

@@ -47,7 +47,9 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
   Widget build(BuildContext context) {
     final state = ref.watch(kenaliDiriProvider);
     ref.listen(liveBalanceProvider, (_, next) {
-      if (next != null) ref.read(kenaliDiriProvider.notifier).setBalance(next);
+      if (next != null) {
+        ref.read(kenaliDiriProvider.notifier).balanceChanged(next);
+      }
     });
 
     if (_checking) return _page(const KdLoading());
