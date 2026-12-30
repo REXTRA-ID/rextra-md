@@ -24,15 +24,6 @@ abstract final class PhotoReturn {
     return age.isNegative || age > _maxAge ? null : page;
   }
 
-  /// Aplikasi mati di tengah memilih foto.
-  static Future<bool> interrupted() async {
-    try {
-      return _read(await SharedPreferences.getInstance()) != null;
-    } catch (_) {
-      return false;
-    }
-  }
-
   /// Rute yang harus dibuka kembali, sekali saja.
   static Future<String?> take() async {
     try {

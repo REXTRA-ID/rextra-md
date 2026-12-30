@@ -89,6 +89,17 @@ List<Color>? _frameColors(WidgetTester tester,
 }
 
 void main() {
+  testWidgets('back HP di tab lain kembali ke Beranda dulu', (tester) async {
+    await _pump(tester, {});
+    HomeNavBar bar() => tester.widget(find.byKey(const Key('home-navbar')));
+    bar().onSelected(1);
+    await tester.pumpAndSettle();
+    expect(bar().selectedIndex, 1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(bar().selectedIndex, 0);
+  });
+
   testWidgets('Beranda memakai kepala biru merek dengan sapaan dan nama',
       (tester) async {
     await _pump(tester, {'GET /auth/me': _me});

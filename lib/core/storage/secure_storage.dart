@@ -6,6 +6,9 @@ class AppSecureStorage {
   static const _tokenKey = 'auth_token';
   static const _loginAtKey = 'auth_login_at';
 
+  /// Persona terakhir akun yang sedang masuk (SharedPreferences).
+  static const personaKey = 'last_persona';
+
   /// Sesi dianggap habis kalau sudah lebih dari durasi ini sejak login,
   /// terlepas dari masa berlaku JWT-nya sendiri di backend.
   static const sessionDuration = Duration(hours: 1);
@@ -40,30 +43,19 @@ class AppSecureStorage {
     return _secure.read(key: _tokenKey);
   }
 
+  /// Mengakhiri sesi di HP ini. Persona ikut dihapus supaya tidak terbawa ke
+  /// akun berikutnya; pilihan milik HP (mis. notifikasi) tetap.
   static Future<void> deleteToken() async {
+    if (!kIsWeb) {
+      await _secure.delete(key: _tokenKey);
+      await _secure.delete(key: _loginAtKey);
+    }
+    final sp = await SharedPreferences.getInstance();
     if (kIsWeb) {
-      final sp = await SharedPreferences.getInstance();
       await sp.remove(_tokenKey);
       await sp.remove(_loginAtKey);
-      return;
     }
-    await _secure.delete(key: _tokenKey);
-    await _secure.delete(key: _loginAtKey);
-  }
-
-  /// Menghapus semua data lokal aplikasi: sesi login dan cache seperti
-  /// persona terakhir. Dipakai saat `flutter run` (debug) supaya setiap run
-  /// mulai bersih, tanpa sisa dari run sebelumnya.
-  static Future<void> clearAllLocal() async {
-    final sp = await SharedPreferences.getInstance();
-    await sp.clear();
-    if (kIsWeb) return;
-    try {
-      await _secure.deleteAll();
-    } catch (_) {
-      // Mis. keyring Linux terkunci: data di sana hanya token, dan sesi
-      // tetap dianggap habis karena waktu login di atas sudah terhapus.
-    }
+    await sp.remove(personaKey);
   }
 
   /// True kalau ada token DAN belum lebih dari [sessionDuration] sejak login.

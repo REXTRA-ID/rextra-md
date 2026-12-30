@@ -90,55 +90,61 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Brand.canvas,
-      body: Stack(children: [
-        Positioned.fill(
-            child: switch (navIndex) {
-          1 => const BrandTabPage(
-              title: 'Portofolio',
-              subtitle: 'Dari kegiatan menjadi CV.',
-              pose: RexiPose.dokumen,
-              child: PortfolioTabView(),
-            ),
-          2 => const KamusTabView(),
-          3 => const BrandTabPage(
-              title: 'Pantau Kegiatan',
-              subtitle: 'Tenggat dan hasil seleksimu.',
-              pose: RexiPose.peta,
-              child: EksplorasiPage(embedded: true),
-            ),
-          4 => BrandTabPage(
-              title: 'Profil',
-              subtitle: 'Akun, paket, dan data studimu.',
-              pose: RexiPose.ide,
-              child: ProfileTabView(onStudyChanged: _load),
-            ),
-          _ => _home(context),
-        }),
-        // Isi memudar sebelum navigasi, bukan terpotong garis.
-        // Tab Kegiatan punya tombol tetap di sana.
-        if (navIndex != 3)
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 20,
-            child: IgnorePointer(
-                child: DecoratedBox(
-                    decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [Brand.canvas, Color(0x00F2F7FF)])))),
+    return PopScope(
+        // Back HP dari tab lain ke Beranda dulu, bukan keluar aplikasi.
+        canPop: navIndex == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _goTab(0);
+        },
+        child: Scaffold(
+          backgroundColor: Brand.canvas,
+          body: Stack(children: [
+            Positioned.fill(
+                child: switch (navIndex) {
+              1 => const BrandTabPage(
+                  title: 'Portofolio',
+                  subtitle: 'Dari kegiatan menjadi CV.',
+                  pose: RexiPose.dokumen,
+                  child: PortfolioTabView(),
+                ),
+              2 => const KamusTabView(),
+              3 => const BrandTabPage(
+                  title: 'Pantau Kegiatan',
+                  subtitle: 'Tenggat dan hasil seleksimu.',
+                  pose: RexiPose.peta,
+                  child: EksplorasiPage(embedded: true),
+                ),
+              4 => BrandTabPage(
+                  title: 'Profil',
+                  subtitle: 'Akun, paket, dan data studimu.',
+                  pose: RexiPose.ide,
+                  child: ProfileTabView(onStudyChanged: _load),
+                ),
+              _ => _home(context),
+            }),
+            // Isi memudar sebelum navigasi, bukan terpotong garis.
+            // Tab Kegiatan punya tombol tetap di sana.
+            if (navIndex != 3)
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 20,
+                child: IgnorePointer(
+                    child: DecoratedBox(
+                        decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [Brand.canvas, Color(0x00F2F7FF)])))),
+              ),
+          ]),
+          bottomNavigationBar: HomeNavBar(
+            key: const Key('home-navbar'),
+            selectedIndex: navIndex,
+            onSelected: _goTab,
           ),
-      ]),
-      bottomNavigationBar: HomeNavBar(
-        key: const Key('home-navbar'),
-        selectedIndex: navIndex,
-        onSelected: _goTab,
-      ),
-    );
+        ));
   }
 
   Widget _home(BuildContext context) {

@@ -336,7 +336,8 @@ void main() {
       await tester.pumpWidget(ProviderScope(
         overrides: [
           pickPhotoProvider.overrideWithValue(({required bool camera}) async {
-            during.add(await PhotoReturn.interrupted());
+            during.add((await SharedPreferences.getInstance())
+                .containsKey('photo_return'));
             throw Exception('izin ditolak');
           }),
         ],
@@ -348,7 +349,7 @@ void main() {
       await expectLater(
           pickPhotoFor(ref, '/profil/foto', camera: true), throwsException);
       expect(during, [true]);
-      expect(await PhotoReturn.interrupted(), isFalse);
+      expect(await PhotoReturn.take(), isNull);
     });
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rextra_app/core/storage/secure_storage.dart';
 import 'package:rextra_app/features/persona/data/persona_repository.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,7 +43,7 @@ class PersonaNotifier extends StateNotifier<PersonaState> {
   PersonaNotifier() : super(PersonaState());
 
   final _repo = PersonaRepository();
-  static const _key = 'last_persona';
+  static const _key = AppSecureStorage.personaKey;
 
   /// Cek ke backend apakah user sudah pernah menyelesaikan asesmen persona
   /// sebelumnya. Kalau ada, state & cache lokal langsung diisi (termasuk

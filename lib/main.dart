@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:rextra_app/core/theme/app_theme.dart';
 
 import 'core/firebase/firebase_setup.dart';
-import 'core/photo/photo_return.dart';
+import 'core/phone_back.dart';
 import 'core/router.dart';
 import 'features/notifikasi/push_host.dart';
 import 'features/persona/presentation/persona_missions.dart';
@@ -25,23 +25,12 @@ final authBootstrapProvider = FutureProvider<bool>((ref) async {
   return false;
 });
 
+/// Dibuat sekali, supaya tidak berganti setiap kali tampilan dibangun ulang.
+final _routerConfig = withPhoneBack(router);
+
 void main() {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
-
-    // Debug/dev run (flutter run) selalu mulai bersih: sesi login dan cache
-    // lokal (mis. persona terakhir) dari run sebelumnya dihapus. Tidak
-    // berlaku di build release (production), supaya user tetap login lintas
-    // sesi seperti seharusnya. Kecuali Android mematikan aplikasi saat memilih
-    // foto: itu bukan run baru.
-    if (kDebugMode && !await PhotoReturn.interrupted()) {
-      try {
-        await AppSecureStorage.clearAllLocal();
-      } catch (e) {
-        // Jangan sampai app gagal tampil karena penyimpanan lokal.
-        debugPrint('Gagal menghapus data lokal lama: $e');
-      }
-    }
 
     ApiClient.enableDebugSSLBypass();
     if (kIsWeb) setUrlStrategy(PathUrlStrategy());
@@ -77,7 +66,7 @@ class RextraApp extends ConsumerWidget {
         return MaterialApp.router(
           debugShowCheckedModeBanner: false,
           title: 'REXTRA',
-          routerConfig: router,
+          routerConfig: _routerConfig,
           // Kenaikan persona diumumkan di halaman mana pun.
           // Ikon jam gelap bila halaman tidak punya kepala biru sendiri.
           builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
