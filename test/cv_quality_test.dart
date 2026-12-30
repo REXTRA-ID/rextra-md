@@ -7,6 +7,7 @@ import 'package:rextra_app/features/cv/domain/cv_models.dart';
 import 'package:rextra_app/features/cv/domain/cv_quality.dart';
 import 'package:rextra_app/features/cv/presentation/cv_routes.dart';
 
+import 'support/adult.dart';
 import 'support/fake_adapter.dart';
 
 const _before = 'Membantu tim dalam proyek';
@@ -43,6 +44,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   final adapter = FakeAdapter({...replies});
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      adultOverride,
       cvRepositoryProvider
           .overrideWithValue(CvRepository(dio: fakeDio(adapter))),
     ],

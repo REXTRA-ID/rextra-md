@@ -6,12 +6,12 @@ import '../data/career_profile_api.dart';
 import '../kenalidiri_controller.dart';
 import 'access_code_sheet.dart';
 import 'kenali_widgets.dart';
+import '../../umur/ai_gate.dart';
 
 /// Tokens Ikigai costs to unlock (decided by the product owner).
 const ikigaiCost = 3;
 
 const _roles = ['SIFAT DOMINAN', 'SIFAT PENDAMPING', 'SIFAT PELENGKAP'];
-
 
 class PersonalityResultPage extends ConsumerStatefulWidget {
   final String token;
@@ -70,6 +70,11 @@ class _PersonalityResultPageState extends ConsumerState<PersonalityResultPage> {
     // added elsewhere). The server decides; a 402 opens the sheet below.
     _unlocking = true; // set before any await: a second tap is a no-op
     setState(() {});
+    if (!await ensureAiAccess(context, ref)) {
+      _unlocking = false;
+      if (mounted) setState(() {});
+      return;
+    }
     try {
       await _api.startIkigai(widget.token);
       ref.read(kenaliDiriProvider.notifier).load();
@@ -105,8 +110,8 @@ class _PersonalityResultPageState extends ConsumerState<PersonalityResultPage> {
             const Positioned.fill(
               child: ColoredBox(
                 color: Color(0xE6FFFFFF),
-                child: KdLoading(
-                    message: 'Menyiapkan pertanyaan Ikigai untukmu…'),
+                child:
+                    KdLoading(message: 'Menyiapkan pertanyaan Ikigai untukmu…'),
               ),
             ),
         ],
@@ -131,7 +136,9 @@ class _PersonalityResultPageState extends ConsumerState<PersonalityResultPage> {
             child: const Text(
               'Hasil Tes Profil Karier',
               style: TextStyle(
-                  color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900),
             ),
           ),
         ),
@@ -139,7 +146,8 @@ class _PersonalityResultPageState extends ConsumerState<PersonalityResultPage> {
         const Text(
           'Ternyata, Kamu itu Tipe…',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kdInk),
+          style: TextStyle(
+              fontSize: 15, fontWeight: FontWeight.w700, color: kdInk),
         ),
         const SizedBox(height: 10),
         Center(
@@ -245,8 +253,7 @@ class _PersonalityResultPageState extends ConsumerState<PersonalityResultPage> {
     } else if (s.status == 'completed') {
       child = KdButton(
         label: 'Lihat Rekomendasi Profesi',
-        onPressed: () =>
-            context.go('/kenali/result/recommendation/${s.token}'),
+        onPressed: () => context.go('/kenali/result/recommendation/${s.token}'),
       );
     } else if (d.riasec.totalCandidates == 0) {
       child = const Text(
@@ -323,7 +330,9 @@ class _TypeRow extends StatelessWidget {
             child: Text(
               type.letter,
               style: const TextStyle(
-                  color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900),
             ),
           ),
           const SizedBox(width: 12),

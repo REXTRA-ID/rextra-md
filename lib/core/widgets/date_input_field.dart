@@ -19,6 +19,8 @@ class DateInputField extends StatelessWidget {
     required this.enabled,
     this.firstDate,
     this.lastDate,
+    this.initialDate,
+    this.pickYearFirst = false,
     this.onClear,
   });
 
@@ -29,6 +31,13 @@ class DateInputField extends StatelessWidget {
 
   /// Batas akhir pilihan; tanpa ini sampai akhir tahun ke-6 dari sekarang.
   final DateTime? lastDate;
+
+  /// Tanggal yang terbuka saat belum ada isian; tanpa ini hari ini.
+  final DateTime? initialDate;
+
+  /// Untuk tanggal jauh di masa lalu: mulai dari daftar tahun, dan tanpa
+  /// ketik manual karena urutan bulan/hari di sana mudah tertukar.
+  final bool pickYearFirst;
   final bool enabled;
   final ValueChanged<DateTime> onChanged;
   final VoidCallback? onClear;
@@ -39,7 +48,7 @@ class DateInputField extends StatelessWidget {
     final first = firstDate ?? DateTime(now.year - 15);
     var last = lastDate ?? DateTime(now.year + 6, 12, 31);
     if (last.isBefore(first)) last = first;
-    var initial = value ?? now;
+    var initial = value ?? initialDate ?? now;
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;
     final picked = await showDatePicker(
@@ -48,6 +57,11 @@ class DateInputField extends StatelessWidget {
       firstDate: first,
       lastDate: last,
       helpText: label,
+      initialDatePickerMode:
+          pickYearFirst ? DatePickerMode.year : DatePickerMode.day,
+      initialEntryMode: pickYearFirst
+          ? DatePickerEntryMode.calendarOnly
+          : DatePickerEntryMode.calendar,
     );
     if (picked != null) onChanged(picked);
   }

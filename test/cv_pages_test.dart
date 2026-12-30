@@ -13,6 +13,7 @@ import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 import 'package:rextra_app/features/rencana_karier/data/career_plan_repository.dart';
 
+import 'support/adult.dart';
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
 
@@ -107,6 +108,7 @@ Future<FakeAdapter> _pump(
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      adultOverride,
       cvRepositoryProvider.overrideWithValue(CvRepository(dio: dio)),
       careerPlanRepositoryProvider
           .overrideWithValue(CareerPlanRepository(dio: dio)),

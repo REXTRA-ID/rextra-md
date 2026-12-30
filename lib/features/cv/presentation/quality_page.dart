@@ -7,6 +7,7 @@ import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_quality.dart';
 import 'cv_format.dart';
+import '../../umur/ai_gate.dart';
 
 /// Apa yang dinilai: draf CV atau satu kegiatan Portofolio.
 abstract class QualitySubject {
@@ -140,6 +141,10 @@ class _QualityPageState extends ConsumerState<QualityPage> {
       _reviewing = true;
       _reviewError = null;
     });
+    if (!await ensureAiAccess(context, ref)) {
+      if (mounted) setState(() => _reviewing = false);
+      return;
+    }
     try {
       final q = await _subject.review(ref);
       if (mounted) _show(q, sort: true);

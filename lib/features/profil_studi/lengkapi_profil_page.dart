@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/date_input_field.dart';
 import '../auth/data/auth_service.dart';
 import '../auth/presentation/widgets/auth_kit.dart';
+import '../umur/age_info.dart';
+import '../umur/birth_date_field.dart';
 import 'study_choice.dart';
 import 'study_profile.dart';
 
 /// Lengkapi Profil: tujuan pengguna, lalu semester (mahasiswa) atau kelas dan
 /// jurusan (siswa).
 class LengkapiProfilPage extends StatefulWidget {
-  const LengkapiProfilPage({super.key, this.auth, this.next});
+  const LengkapiProfilPage({super.key, this.auth, this.age, this.next});
 
   /// Untuk tes; tanpa ini memakai [AuthService] biasa.
   final AuthService? auth;
+  final AgeRepository? age;
 
   /// Tujuan setelah login. Null: dibuka dari app, kembali ke layar asal.
   final String? next;
@@ -26,11 +30,14 @@ class _LengkapiProfilPageState extends State<LengkapiProfilPage> {
   final _institution = TextEditingController();
   final _smkMajor = TextEditingController();
   late final AuthService _auth = widget.auth ?? AuthService();
+  late final AgeRepository _ageRepo = widget.age ?? AgeRepository();
 
   StudyKind? _kind;
   int? _semester;
   int? _grade;
   String? _smaMajor;
+  AgeInfo _age = const AgeInfo();
+  DateTime? _born;
   bool _loading = true;
   bool _failed = false;
   bool _saving = false;
@@ -55,7 +62,9 @@ class _LengkapiProfilPageState extends State<LengkapiProfilPage> {
     });
     StudyProfile? study;
     try {
-      study = StudyProfile.fromMe(await _auth.me());
+      final me = await _auth.me();
+      study = StudyProfile.fromMe(me);
+      _age = AgeInfo.fromMe(me);
     } catch (_) {
       // ditangani di bawah: study tetap null
     }
@@ -95,6 +104,10 @@ class _LengkapiProfilPageState extends State<LengkapiProfilPage> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
+      // Lebih dulu: kalau data studi gagal, tanggal yang sama aman dikirim lagi.
+      if (_age.access == AiAccess.birthDateRequired) {
+        await _ageRepo.save(_born!);
+      }
       await _auth.updateStudy(StudyProfile(
         kind: _kind,
         institution: _institution.text.trim(),
@@ -103,6 +116,10 @@ class _LengkapiProfilPageState extends State<LengkapiProfilPage> {
         major: _kind == StudyKind.sma ? _smaMajor! : _smkMajor.text.trim(),
       ));
       if (mounted) _leave(true);
+    } on BirthDateException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -294,6 +311,18 @@ class _LengkapiProfilPageState extends State<LengkapiProfilPage> {
                             max: 100)),
               ],
             ],
+            if (_age.access == AiAccess.birthDateRequired) ...[
+              BirthDateField(
+                  value: _born,
+                  enabled: !_saving,
+                  onChanged: (v) => setState(() => _born = v)),
+              const SizedBox(height: 16),
+            ] else if (_age.birthDate != null)
+              _labeled(
+                  'Tanggal Lahir',
+                  Text(
+                      '${formatDateInput(_age.birthDate!)} (tidak bisa diganti)',
+                      style: _inputStyle)),
             const SizedBox(height: 8),
             AuthPrimaryButton(
                 label: 'Simpan', loading: _saving, onPressed: _save),

@@ -8,6 +8,7 @@ import 'package:rextra_app/features/cv/domain/cv_models.dart';
 import 'package:rextra_app/features/cv/domain/cv_tailor.dart';
 import 'package:rextra_app/features/cv/presentation/cv_routes.dart';
 
+import 'support/adult.dart';
 import 'support/fake_adapter.dart';
 
 Map _data(String name) =>
@@ -61,6 +62,7 @@ Future<_Server> _pump(WidgetTester tester, String location,
   final dio = fakeDio(adapter);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      adultOverride,
       cvRepositoryProvider.overrideWithValue(CvRepository(dio: dio)),
       checkoutRepositoryProvider
           .overrideWithValue(CheckoutRepository(dio: dio)),

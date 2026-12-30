@@ -7,6 +7,7 @@ import 'package:rextra_app/features/cv/domain/cv_education.dart';
 import 'package:rextra_app/features/cv/domain/cv_models.dart';
 import 'package:rextra_app/features/cv/presentation/cv_routes.dart';
 
+import 'support/adult.dart';
 import 'support/fake_adapter.dart';
 
 Map _doc() => fixture('cv_job_document.json') as Map;
@@ -38,6 +39,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, String page,
   final adapter = FakeAdapter({..._replies(), ...over});
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      adultOverride,
       cvRepositoryProvider
           .overrideWithValue(CvRepository(dio: fakeDio(adapter))),
     ],

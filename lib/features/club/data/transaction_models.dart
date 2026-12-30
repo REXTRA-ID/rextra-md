@@ -199,13 +199,14 @@ class RepeatOrder {
 /// Nomor bantuan REXTRA (keputusan pengguna, 2026-12-28).
 const supportPhone = '08133887458';
 
-/// Chat WhatsApp ke bantuan REXTRA, dengan ID transaksi bila ada.
-Uri supportWhatsApp({String? transactionId}) => Uri.https(
+/// Chat WhatsApp ke bantuan REXTRA, dengan ID transaksi atau [message] bila ada.
+Uri supportWhatsApp({String? transactionId, String? message}) => Uri.https(
       'wa.me',
       '/62${supportPhone.substring(1)}',
       {
-        'text': transactionId == null
-            ? 'Halo REXTRA, saya butuh bantuan.'
-            : 'Halo REXTRA, saya butuh bantuan untuk transaksi $transactionId.',
+        'text': message ??
+            (transactionId == null
+                ? 'Halo REXTRA, saya butuh bantuan.'
+                : 'Halo REXTRA, saya butuh bantuan untuk transaksi $transactionId.'),
       },
     );

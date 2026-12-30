@@ -14,6 +14,7 @@ import 'package:rextra_app/features/persona/data/persona_repository.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
 
+import 'support/adult.dart';
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
 
@@ -81,6 +82,7 @@ Future<FakeAdapter> _pump(
   final adapter = FakeAdapter(replies);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      adultOverride,
       personaProvider.overrideWith(
           (ref) => FixedPersona(personaState(persona, education: true))),
       careerProfileApiProvider

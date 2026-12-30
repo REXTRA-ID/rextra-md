@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
 import '../../profil_studi/study_profile.dart';
+import '../../umur/age_info.dart';
 
 class AuthService {
   /// [dio] hanya untuk tes; aplikasi memakai klien bersama [ApiClient.dio].
@@ -26,6 +27,7 @@ class AuthService {
     required String phone,
     String? institution,
     String? studyStatus,
+    DateTime? birthDate,
   }) async {
     try {
       final res = await _dio.post(
@@ -38,6 +40,7 @@ class AuthService {
           if (institution != null && institution.isNotEmpty)
             'institution': institution,
           if (studyStatus != null) 'study_status': studyStatus,
+          if (birthDate != null) 'birth_date': apiDate(birthDate),
         },
         options: Options(validateStatus: (s) => s != null && s < 600),
       );

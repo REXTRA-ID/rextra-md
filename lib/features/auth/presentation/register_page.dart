@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/data/auth_service.dart';
 import '../../profil_studi/study_choice.dart';
+import '../../umur/birth_date_field.dart';
 import 'legal_document_page.dart';
 import 'widgets/auth_kit.dart';
 
@@ -30,6 +31,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   /// 'siswa' atau 'mahasiswa'.
   String? studyStatus;
+  DateTime? birthDate;
   bool agree = false;
   bool showPass = false;
   bool showConfirm = false;
@@ -79,6 +81,7 @@ class _RegisterPageState extends State<RegisterPage> {
         phone: phoneC.text.trim(),
         institution: institutionC.text.trim(),
         studyStatus: studyStatus,
+        birthDate: birthDate,
       );
       if (!mounted) return;
       final email = Uri.encodeQueryComponent(emailC.text.trim());
@@ -192,6 +195,12 @@ class _RegisterPageState extends State<RegisterPage> {
                       _ => 'Institusi pendidikan wajib diisi',
                     }),
               ),
+              BirthDateField(
+                value: birthDate,
+                enabled: !loading,
+                onChanged: (v) => setState(() => birthDate = v),
+              ),
+              const SizedBox(height: 18),
               _field(
                 label: 'Alamat Email',
                 keyName: 'email',

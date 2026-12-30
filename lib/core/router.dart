@@ -43,6 +43,7 @@ import '../features/kenalidiri/presentation/kenalidiri_home_page.dart';
 import '../features/kenalidiri/presentation/kenalidiri_pages.dart';
 import '../features/kenalidiri/presentation/kenalidiri_history_page.dart';
 import '../features/kenalidiri/presentation/fit_check_result_page.dart';
+import '../features/umur/ai_gate.dart';
 import '../features/kenalidiri/presentation/ikigai_test_page.dart';
 import '../features/kenalidiri/presentation/personality_result_page.dart';
 import '../features/kenalidiri/presentation/profession_picker_page.dart';
@@ -307,7 +308,9 @@ final router = GoRouter(
             FitCheckResultPage(token: s.pathParameters['token']!)),
     GoRoute(
         path: '/kenali/ikigai/:token',
-        builder: (_, s) => IkigaiTestPage(token: s.pathParameters['token']!)),
+        builder: (_, s) => AiGate(
+            fallback: '/kenali',
+            child: IkigaiTestPage(token: s.pathParameters['token']!))),
     GoRoute(
         path: '/kenali/result/recommendation/:token',
         builder: (_, s) =>

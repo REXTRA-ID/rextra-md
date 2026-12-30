@@ -7,6 +7,7 @@ import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 import 'package:rextra_app/features/portfolio/presentation/portfolio_routes.dart';
 
+import 'support/adult.dart';
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
 
@@ -34,6 +35,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
   final dio = fakeDio(adapter);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      adultOverride,
       cvRepositoryProvider.overrideWithValue(CvRepository(dio: dio)),
       portfolioRepositoryProvider
           .overrideWithValue(PortfolioRepository(dio: dio)),

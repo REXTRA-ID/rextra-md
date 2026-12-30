@@ -8,6 +8,7 @@ import '../data/cv_repository.dart';
 import '../domain/cv_job.dart';
 import 'cv_format.dart';
 import 'job_widgets.dart';
+import '../../umur/ai_gate.dart';
 
 /// Menempel teks lowongan untuk dicocokkan dengan satu draf CV. Ditutup
 /// dengan `true` bila draf CV berubah.
@@ -71,6 +72,10 @@ class _JobCheckPageState extends ConsumerState<JobCheckPage> {
       _sending = true;
       _error = null;
     });
+    if (!await ensureAiAccess(context, ref)) {
+      if (mounted) setState(() => _sending = false);
+      return;
+    }
     try {
       final fit = await ref
           .read(cvRepositoryProvider)

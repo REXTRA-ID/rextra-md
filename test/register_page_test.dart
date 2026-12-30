@@ -4,10 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/auth/data/auth_service.dart';
 import 'package:rextra_app/features/auth/presentation/register_page.dart';
 
+import 'support/adult.dart';
 import 'support/fake_adapter.dart';
 
 Future<FakeAdapter> _pump(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(393, 1800);
+  tester.view.physicalSize = const Size(393, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final adapter = FakeAdapter({
@@ -47,6 +48,7 @@ void main() {
       'Siswa',
       'Mahasiswa',
       'Institusi Pendidikan',
+      'Tanggal Lahir',
       'Alamat Email',
       'Nomor HP',
       'Kata Sandi',
@@ -77,6 +79,8 @@ void main() {
     await tester.tap(find.text('Mahasiswa'));
     await tester.pumpAndSettle();
     expect(find.text('Nama Kampus'), findsOneWidget);
+    final year = DateTime.now().year - 18;
+    await pickBirthDate(tester, year);
 
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
@@ -86,6 +90,7 @@ void main() {
     final body = adapter.bodies.single as Map;
     expect(body['institution'], 'Universitas Gadjah Mada');
     expect(body['study_status'], 'mahasiswa');
+    expect(body['birth_date'], '$year-01-15');
     expect(body.containsKey('semester'), isFalse);
     expect(body['email'], 'budi@example.com');
     expect(find.text('VERIFY budi@example.com'), findsOneWidget);
@@ -104,6 +109,7 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Daftar'));
     await tester.pumpAndSettle();
     expect(find.text('Pilih siswa atau mahasiswa'), findsOneWidget);
+    expect(find.text('Tanggal lahir wajib diisi'), findsOneWidget);
     expect(adapter.requests, isEmpty);
   });
 
