@@ -58,16 +58,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'rextra-environment.firebasestorage.app',
   );
 
-  /// Login Google di Android masih terdaftar di project lama; lihat
-  /// core/firebase/firebase_setup.dart.
-  static const FirebaseOptions androidGoogleLogin = FirebaseOptions(
-    apiKey: 'AIzaSyA94EcGVsFIzsVlAfwbZuEsH-QC0cAs-d8',
-    appId: '1:176034778877:android:bd5946f1509a80bd147894',
-    messagingSenderId: '176034778877',
-    projectId: 'try-oauth-73caf',
-    storageBucket: 'try-oauth-73caf.firebasestorage.app',
-  );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyB__sSomMHcCa7DLU0YZNrcHypnDtTys9U',
     appId: '1:176034778877:ios:a2278ef4a0d628fe147894',

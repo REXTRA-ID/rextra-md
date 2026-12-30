@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../../core/firebase/firebase_setup.dart';
 import '../../../core/live/live_updates.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
@@ -90,14 +89,15 @@ class AuthService {
     }
   }
 
-  Future<void> loginWithGoogle({String? serverClientId}) async {
+  /// False kalau pengguna batal memilih akun.
+  Future<bool> loginWithGoogle({String? serverClientId}) async {
     // 1) Google Sign-In
     final google = GoogleSignIn(
       // optional: kalau kamu punya serverClientId OAUTH di Firebase
-      serverClientId: serverClientId ?? googleServerClientId,
+      serverClientId: serverClientId,
     );
     final googleUser = await google.signIn();
-    if (googleUser == null) throw Exception('Login dibatalkan');
+    if (googleUser == null) return false;
 
     final googleAuth = await googleUser.authentication;
 
@@ -106,7 +106,7 @@ class AuthService {
       idToken: googleAuth.idToken,
       accessToken: googleAuth.accessToken,
     );
-    final userCred = await (await googleLoginAuth()).signInWithCredential(credential);
+    final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
 
     // 3) Ambil Firebase ID Token
     final firebaseIdToken = await userCred.user!.getIdToken(true);
@@ -129,6 +129,7 @@ class AuthService {
       // Jika backend hanya set cookie, minimal biarkan interceptor mengirim cookie.
       // Namun untuk mobile, sebaiknya backend tetap kirim bearer.
     }
+    return true;
   }
 
   Future<Map<String, dynamic>> me() async {
@@ -159,7 +160,7 @@ class AuthService {
       ApiClient.detachBearer();
       // bersihin Firebase & Google
       try { await closeLiveSession(); } catch (_) {}
-      try { await (await googleLoginAuth()).signOut(); } catch (_) {}
+      try { await FirebaseAuth.instance.signOut(); } catch (_) {}
       try { await GoogleSignIn().signOut(); } catch (_) {}
     }
   }

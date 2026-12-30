@@ -1,4 +1,6 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/data/auth_service.dart';
@@ -8,6 +10,20 @@ import '../../../core/utils/nav_utils.dart';
 import '../../profil_studi/study_profile.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
 import 'widgets/auth_kit.dart';
+
+/// Penjelasan untuk pengguna; rincian teknisnya hanya di log.
+@visibleForTesting
+String googleLoginError(Object e) {
+  if (e is PlatformException && e.code == 'network_error' ||
+      e is DioException) {
+    return 'Tidak bisa terhubung. Periksa internetmu, lalu coba lagi.';
+  }
+  final text = e.toString();
+  if (e is! PlatformException && text.startsWith('Exception: ')) {
+    return text.substring('Exception: '.length);
+  }
+  return 'Masuk dengan Google belum berhasil. Coba lagi, atau masuk dengan email.';
+}
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key, this.auth});
@@ -87,13 +103,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Future<void> _google() async {
     setState(() => loading = true);
     try {
-      await _auth.loginWithGoogle();
-      if (!mounted) return;
+      if (!await _auth.loginWithGoogle() || !mounted) return;
       await _goAfterLogin();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Masuk dengan Google gagal: $e')));
+      debugPrint('Masuk dengan Google gagal: $e');
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(googleLoginError(e))));
     } finally {
       if (mounted) setState(() => loading = false);
     }
