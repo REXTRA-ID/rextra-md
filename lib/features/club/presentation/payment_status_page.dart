@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/live/live_updates.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/utils/rupiah.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
@@ -22,8 +23,9 @@ bool _isVirtualAccount(String method) => method.endsWith('_VIRTUAL_ACCOUNT');
 
 const _eWallets = {'DANA', 'SHOPEEPAY', 'OVO', 'GOPAY'};
 
-/// Status satu tagihan Rextra Club. Status dicek ulang saat aplikasi
-/// kembali dibuka (mis. setelah membayar di aplikasi bank) dan lewat tombol.
+/// Status satu tagihan Rextra Club. Status ikut berubah saat server mengabari
+/// lewat Firestore, dan dicek ulang saat aplikasi kembali dibuka (mis. setelah
+/// membayar di aplikasi bank) serta lewat tombol.
 class PaymentStatusPage extends ConsumerStatefulWidget {
   const PaymentStatusPage({super.key, required this.transactionId});
   final String transactionId;
@@ -81,6 +83,11 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
       // Paket baru aktif: status di Beranda, Profil, dan kartu membership
       // perlu dimuat ulang.
       if (next.valueOrNull?.state == PaymentState.paid) _refreshMembership();
+    });
+    ref.listen(livePaymentStatusProvider(widget.transactionId), (_, next) {
+      if (next != null && paymentStateOf(next) != async.valueOrNull?.state) {
+        _recheck();
+      }
     });
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,

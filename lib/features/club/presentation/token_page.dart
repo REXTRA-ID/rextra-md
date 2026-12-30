@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/live/live_updates.dart';
 import '../../../core/utils/indo_date.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/utils/rupiah.dart';
@@ -286,6 +287,11 @@ class _Balance extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balance = ref.watch(tokenBalanceProvider);
+    ref.listen(liveBalanceProvider, (_, next) {
+      if (next == null || next == balance.valueOrNull) return;
+      ref.invalidate(tokenBalanceProvider);
+      ref.invalidate(tokenHistoryProvider);
+    });
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(

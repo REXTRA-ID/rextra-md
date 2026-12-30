@@ -450,7 +450,7 @@ class CheckoutFailed extends CheckoutResult {
 
 enum PaymentState { pending, paid, failed, expired, canceled }
 
-PaymentState _state(String s) => switch (s.toLowerCase()) {
+PaymentState paymentStateOf(String s) => switch (s.toLowerCase()) {
       'paid' => PaymentState.paid,
       'failed' => PaymentState.failed,
       'expired' => PaymentState.expired,
@@ -537,7 +537,7 @@ class ClubPayment {
         id: _str(json['transaction_id']),
         plan: _str(json['to_plan']),
         months: _int(json['to_duration_months']),
-        state: _state(_str(json['payment_status'])),
+        state: paymentStateOf(_str(json['payment_status'])),
         method: _str(json['payment_method']),
         payCode: _str(json['pay_code']),
         paymentUrl: _str(json['payment_url']),

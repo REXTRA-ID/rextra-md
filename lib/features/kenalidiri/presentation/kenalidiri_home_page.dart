@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/live/live_updates.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
@@ -45,6 +46,9 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(kenaliDiriProvider);
+    ref.listen(liveBalanceProvider, (_, next) {
+      if (next != null) ref.read(kenaliDiriProvider.notifier).setBalance(next);
+    });
 
     if (_checking) return _page(const KdLoading());
 

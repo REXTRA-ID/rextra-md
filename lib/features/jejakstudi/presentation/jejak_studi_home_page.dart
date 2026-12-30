@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/live/live_updates.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
@@ -38,6 +39,9 @@ class JejakStudiHomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(jejakStudiProvider).valueOrNull;
     final balance = ref.watch(kenaliDiriProvider).balance;
+    ref.listen(liveBalanceProvider, (_, next) {
+      if (next != null) ref.read(kenaliDiriProvider.notifier).setBalance(next);
+    });
 
     return JsPage(
       heading: 'Pendidikan tercatat, karier terarah',

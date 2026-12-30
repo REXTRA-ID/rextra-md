@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../core/live/live_updates.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_storage.dart';
 import '../../profil_studi/study_profile.dart';
@@ -153,6 +154,7 @@ class AuthService {
       await AppSecureStorage.deleteToken();
       ApiClient.detachBearer();
       // bersihin Firebase & Google
+      try { await closeLiveSession(); } catch (_) {}
       try { await FirebaseAuth.instance.signOut(); } catch (_) {}
       try { await GoogleSignIn().signOut(); } catch (_) {}
     }
