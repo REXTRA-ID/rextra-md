@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../jejakstudi/domain/education_models.dart';
 import '../../jejakstudi/presentation/widgets/js_widgets.dart';
+import '../../kenalidiri/presentation/kenali_widgets.dart';
 import '../data/career_plan_repository.dart';
 import '../domain/roadmap_models.dart';
 
@@ -19,7 +22,7 @@ Future<bool> showStepSheet(
       useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (_) =>
           _StepSheet(step: step, onSave: onSave, onDelete: onDelete),
     ) ??
@@ -87,13 +90,8 @@ class _StepSheetState extends State<_StepSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(isNew ? 'Tambah Langkah' : 'Ubah Langkah',
-              style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AuthColors.ink)),
-          const SizedBox(height: 16),
+          KdSheetTitle(isNew ? 'Tambah Langkah' : 'Ubah Langkah'),
+          const SizedBox(height: 10),
           const AuthLabel('Yang mau kamu selesaikan'),
           TextField(
             key: const Key('step-title'),
@@ -102,7 +100,7 @@ class _StepSheetState extends State<_StepSheet> {
             maxLength: 120,
             minLines: 1,
             maxLines: 3,
-            style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+            style: selectValueStyle,
             decoration: authInputDecoration('Contoh: Ikut proyek magang')
                 .copyWith(counterText: '', errorText: _titleError),
             onChanged: (_) {
@@ -119,11 +117,7 @@ class _StepSheetState extends State<_StepSheet> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!,
-                style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 13,
-                    color: AuthColors.error)),
+            Text(_error!, style: Brand.text(13, color: AuthColors.error)),
           ],
           const SizedBox(height: 20),
           AuthPrimaryButton(
@@ -138,7 +132,7 @@ class _StepSheetState extends State<_StepSheet> {
                       : () => setState(() => _confirmDelete = true),
               style: TextButton.styleFrom(
                 foregroundColor: AuthColors.error,
-                minimumSize: const Size.fromHeight(48),
+                minimumSize: const Size(48, 48),
                 textStyle: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,

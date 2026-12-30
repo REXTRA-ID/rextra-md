@@ -2,28 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand.dart';
+import '../../../core/brand/brand_ribbon.dart';
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../jejakstudi/domain/education_models.dart' show MonthYear;
+import '../../kenalidiri/presentation/kenali_widgets.dart';
 import '../data/career_plan_repository.dart';
 import '../domain/roadmap_models.dart';
 import 'rencana_karier_page.dart';
 import 'step_sheet.dart';
 
-const _title = TextStyle(
-    fontFamily: 'Poppins',
-    fontSize: 17,
-    fontWeight: FontWeight.w700,
-    color: AuthColors.ink);
-const _strong = TextStyle(
-    fontFamily: 'Poppins',
-    fontSize: 14,
-    height: 1.45,
-    fontWeight: FontWeight.w600,
-    color: AuthColors.ink);
-const _text = TextStyle(
-    fontFamily: 'Poppins', fontSize: 13, height: 1.5, color: AuthColors.body);
+final _strong = Brand.text(14, color: Brand.ink, weight: FontWeight.w600);
+final _text = Brand.text(13);
 const _shownColor = Color(0xFF0B7A4B);
 const _lateColor = Color(0xFFB3261E);
+
+/// Skill yang tampil per kelompok sebelum "Lihat skill lainnya" diketuk.
+const _skillPreview = 4;
 
 /// Satu Rencana Karier: skill yang sudah dan belum terlihat dibanding Kamus
 /// Karier, lalu langkah per semester, kelas, atau setengah tahun.
@@ -166,74 +163,96 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
   @override
   Widget build(BuildContext context) {
     final plan = _plan, road = _road;
-    return Scaffold(
-      appBar: AuthAppBar(
-          title: 'Rencana Karier',
-          onBack: () => popOrGo(context, '/rencana-karier')),
-      body: SafeArea(
-        top: false,
-        child: plan == null || road == null
-            ? _error == null
-                ? const Center(child: CircularProgressIndicator())
-                : CareerPlanLoadError(
-                    title: 'Rencana ini belum bisa dimuat',
-                    message: _error!,
-                    onRetry: () {
-                      setState(() => _error = null);
-                      _load();
-                    })
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                children: [
-                  ..._header(plan),
-                  const SizedBox(height: 28),
-                  ..._skills(road),
-                  const SizedBox(height: 32),
-                  ..._roadmap(road),
-                ],
+    return BrandHeroPage(
+      title: 'Rencana Karier',
+      heading: plan?.title ?? 'Rencanamu',
+      message: plan == null ? null : planStudyLine(plan),
+      pose: RexiPose.tangga,
+      onBack: () => popOrGo(context, '/rencana-karier'),
+      child: plan == null || road == null
+          ? _error == null
+              ? const CareerPlanLoading()
+              : CareerPlanLoadError(
+                  title: 'Rencana ini belum bisa dimuat',
+                  message: _error!,
+                  onRetry: () {
+                    setState(() => _error = null);
+                    _load();
+                  })
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _progress(plan, road),
+                ..._skills(road),
+                ..._roadmap(road),
+              ],
+            ),
+    );
+  }
+
+  /// Kemajuan rencana, dan ajakan menyusun langkah selama masih ada skill
+  /// yang belum masuk roadmap.
+  Widget _progress(CareerPlan plan, Roadmap road) {
+    final unplanned = road.unplannedSkills;
+    return BrandCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (road.total > 0) ...[
+            ExcludeSemantics(
+                child: RibbonProgress(step: road.done, total: road.total)),
+            const SizedBox(height: 6),
+          ],
+          Text(
+              road.total == 0
+                  ? 'Belum ada langkah. Mulai dari skill yang belum ada, atau tambah sendiri.'
+                  : '${road.done} dari ${road.total} langkah selesai${road.late > 0 ? ' · ${road.late} lewat target' : ''}',
+              style: _strong),
+          if (unplanned > 0) ...[
+            const SizedBox(height: 14),
+            AuthPrimaryButton(
+                label: 'Susun Langkah dari $unplanned Skill',
+                loading: _busy,
+                onPressed: _suggest),
+          ],
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              KdPill(plan.goalTerm.label),
+              TextButton.icon(
+                onPressed: _busy ? null : _openForm,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Ubah Rencana'),
+                style: _linkStyle,
               ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  List<Widget> _header(CareerPlan plan) => [
-        Text(plan.title, style: _title.copyWith(fontSize: 22, height: 1.3)),
-        const SizedBox(height: 4),
-        Text(
-            '${plan.level} ${plan.studyProgram} · Lulus ${plan.graduationYear}\n${plan.goalTerm.label}',
-            style: _text),
-        const SizedBox(height: 4),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _busy ? null : _openForm,
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Ubah Rencana'),
-            style: _linkStyle,
-          ),
-        ),
-      ];
-
   static final _linkStyle = TextButton.styleFrom(
-    foregroundColor: AuthColors.blue,
+    foregroundColor: Brand.blue,
     padding: EdgeInsets.zero,
     minimumSize: const Size(48, 48),
-    textStyle: const TextStyle(
-        fontFamily: 'Poppins', fontSize: 13.5, fontWeight: FontWeight.w600),
+    alignment: Alignment.centerLeft,
+    textStyle: Brand.text(13.5, weight: FontWeight.w600),
   );
 
   List<Widget> _skills(Roadmap road) {
     if (road.targets.isEmpty) return const [];
     final target = road.targets[_target];
     final known = target.skills.isNotEmpty;
-    final shown = target.withStatus(SkillStatus.shown);
-    final claimed = target.withStatus(SkillStatus.claimed);
-    final missing = target.withStatus(SkillStatus.missing);
     final planned = road.plannedSkills;
     return [
-      const Text('Skill untuk posisi ini', style: _title),
+      const SizedBox(height: 28),
+      const KdSectionTitle('Skill untuk posisi ini'),
+      const SizedBox(height: 8),
       if (road.targets.length > 1) ...[
-        const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 4, children: [
           for (final (i, t) in road.targets.indexed)
             ChoiceChip(
@@ -241,17 +260,19 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
               selected: i == _target,
               showCheckmark: false,
               onSelected: (_) => setState(() => _target = i),
-              labelStyle: _text.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: i == _target ? Colors.white : AuthColors.ink),
-              selectedColor: AuthColors.blue,
+              labelStyle: Brand.text(13,
+                  color: i == _target ? Colors.white : Brand.ink,
+                  weight: FontWeight.w600),
+              selectedColor: Brand.blue,
               backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
               side: BorderSide(
-                  color: i == _target ? AuthColors.blue : AuthColors.line),
+                  color: i == _target ? Brand.blue : AuthColors.line),
             ),
         ]),
+        const SizedBox(height: 8),
       ],
-      const SizedBox(height: 8),
       if (!known) ...[
         Text(
             'Kamus Karier belum punya daftar skill untuk ${target.position}, jadi belum ada yang bisa dibandingkan. Roadmap di bawah tetap bisa kamu isi sendiri.',
@@ -267,68 +288,108 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
         Text(
             'Dibandingkan dengan ${target.profession} di Kamus Karier. Skill dianggap terlihat kalau namanya tertulis atau ditandai di kegiatan Portofoliomu.',
             style: _text),
-        if (missing.isNotEmpty) ...[
-          _group('Belum ada', missing.length),
-          for (final s in missing)
-            _SkillRow(
-              icon: Icons.radio_button_unchecked_rounded,
-              color: AuthColors.hint,
-              skill: s,
-              note: switch (planned[s.name.toLowerCase()]) {
-                final label? => 'Di roadmap: $label',
-                _ => null,
-              },
-              action: TextButton(
-                  onPressed: _busy ? null : () => _claim(s),
-                  style: _linkStyle,
-                  child: Text('Sudah bisa',
-                      semanticsLabel: 'Tandai ${s.name} sudah bisa')),
+        for (final (status, label, icon, color) in const [
+          (
+            SkillStatus.missing,
+            'Belum ada',
+            Icons.radio_button_unchecked_rounded,
+            AuthColors.hint
+          ),
+          (
+            SkillStatus.claimed,
+            'Kamu kuasai, belum ada buktinya',
+            Icons.check_circle_outline_rounded,
+            Brand.blue
+          ),
+          (
+            SkillStatus.shown,
+            'Terlihat di Portofolio',
+            Icons.check_circle_rounded,
+            _shownColor
+          ),
+        ])
+          if (target.withStatus(status) case final skills
+              when skills.isNotEmpty)
+            _SkillCard(
+              key: ValueKey('$_target-${status.name}'),
+              title: '$label (${skills.length})',
+              rows: [
+                for (final s in skills)
+                  _SkillRow(
+                    icon: icon,
+                    color: color,
+                    skill: s,
+                    note: switch (status) {
+                      SkillStatus.missing => switch (
+                            planned[s.name.toLowerCase()]) {
+                          final label? => 'Di roadmap: $label',
+                          _ => null,
+                        },
+                      SkillStatus.claimed => null,
+                      SkillStatus.shown => s.evidence.isEmpty
+                          ? 'Ditandai di ${s.activity}'
+                          : '${s.activity}: "${s.evidence}"',
+                    },
+                    action: status != SkillStatus.missing
+                        ? null
+                        : TextButton(
+                            onPressed: _busy ? null : () => _claim(s),
+                            style: _linkStyle,
+                            child: Text('Sudah bisa',
+                                semanticsLabel: 'Tandai ${s.name} sudah bisa')),
+                  ),
+              ],
             ),
-        ],
-        if (claimed.isNotEmpty) ...[
-          _group('Kamu kuasai, belum ada buktinya', claimed.length),
-          for (final s in claimed)
-            _SkillRow(
-                icon: Icons.check_circle_outline_rounded,
-                color: AuthColors.blue,
-                skill: s),
-        ],
-        if (shown.isNotEmpty) ...[
-          _group('Terlihat di Portofolio', shown.length),
-          for (final s in shown)
-            _SkillRow(
-                icon: Icons.check_circle_rounded,
-                color: _shownColor,
-                skill: s,
-                note: s.evidence.isEmpty
-                    ? 'Ditandai di ${s.activity}'
-                    : '${s.activity}: "${s.evidence}"'),
-        ],
       ],
     ];
   }
 
-  Widget _group(String label, int count) => Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 2),
-        child: Text('$label ($count)', style: _strong),
-      );
-
   List<Widget> _roadmap(Roadmap road) {
-    final unplanned = road.unplannedSkills;
+    final now = MonthYear.now();
+    bool allDone(List<PlanStep> steps) =>
+        steps.isNotEmpty && steps.every((s) => s.done);
+    final current = road.periods
+        .where((p) =>
+            !p.start.isAfter(now) && (p.end == null || !now.isAfter(p.end!)))
+        .firstOrNull;
+    final stops = [
+      if (road.earlier.isNotEmpty)
+        (
+          allDone(road.earlier),
+          _PeriodCard(
+              label: 'Sebelumnya',
+              children: [for (final s in road.earlier) _step(s)])
+        ),
+      for (final p in road.periods)
+        (
+          allDone(p.steps),
+          _PeriodCard(
+            label: p.label,
+            range: p.range,
+            current: identical(p, current),
+            children: [
+              for (final s in p.steps) _step(s),
+              TextButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _edit(
+                        PlanStep(title: '', targetMonth: p.end ?? p.start)),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text('Tambah langkah',
+                    semanticsLabel: 'Tambah langkah ${p.label}'),
+                style: _linkStyle,
+              ),
+            ],
+          )
+        ),
+    ];
     return [
-      Text(
-          switch (road.basis) {
-            'semester' => 'Roadmap per semester',
-            'kelas' => 'Roadmap per kelas',
-            _ => 'Roadmap per setengah tahun',
-          },
-          style: _title),
-      const SizedBox(height: 4),
-      Text(
-          road.total == 0
-              ? 'Belum ada langkah. Mulai dari skill yang belum ada, atau tambah sendiri.'
-              : '${road.done} dari ${road.total} langkah selesai${road.late > 0 ? ' · ${road.late} lewat target' : ''}',
-          style: _text),
+      const SizedBox(height: 28),
+      KdSectionTitle(switch (road.basis) {
+        'semester' => 'Roadmap per semester',
+        'kelas' => 'Roadmap per kelas',
+        _ => 'Roadmap per setengah tahun',
+      }),
       if (road.basis == 'waktu')
         Align(
           alignment: Alignment.centerLeft,
@@ -340,36 +401,16 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
               style: _linkStyle,
               child: const Text('Isi Jejak Studi agar mengikuti semestermu')),
         ),
-      if (unplanned > 0) ...[
-        const SizedBox(height: 12),
-        AuthPrimaryButton(
-            label: 'Susun Langkah dari $unplanned Skill',
-            loading: _busy,
-            onPressed: _suggest),
-      ],
-      const SizedBox(height: 16),
-      if (road.earlier.isNotEmpty)
-        _PeriodCard(
-            label: 'Sebelumnya',
-            range: '',
-            children: [for (final s in road.earlier) _step(s)]),
-      for (final p in road.periods)
-        _PeriodCard(label: p.label, range: p.range, children: [
-          for (final s in p.steps) _step(s),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _busy
-                  ? null
-                  : () =>
-                      _edit(PlanStep(title: '', targetMonth: p.end ?? p.start)),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text('Tambah langkah',
-                  semanticsLabel: 'Tambah langkah ${p.label}'),
-              style: _linkStyle,
-            ),
-          ),
-        ]),
+      const SizedBox(height: 6),
+      for (final (i, (done, card)) in stops.indexed)
+        RibbonStop(
+          icon: Icons.calendar_month_rounded,
+          done: done,
+          previousDone: i > 0 && stops[i - 1].$1,
+          first: i == 0,
+          last: i == stops.length - 1,
+          child: card,
+        ),
     ];
   }
 
@@ -380,13 +421,16 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
             key: Key('step-${s.id}'),
             value: s.done,
             onChanged: _busy ? null : (_) => _toggle(s),
-            activeColor: AuthColors.blue,
+            activeColor: Brand.blue,
+            side: const BorderSide(color: AuthColors.hint, width: 1.6),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             semanticLabel: s.title,
           ),
           Expanded(
             child: InkWell(
               onTap: _busy ? null : () => _edit(s),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
                 child: Column(
@@ -394,15 +438,13 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
                   children: [
                     Text(s.title,
                         style: s.done
-                            ? _strong.copyWith(
-                                fontWeight: FontWeight.w500,
-                                color: AuthColors.body,
+                            ? Brand.text(14, weight: FontWeight.w500).copyWith(
                                 decoration: TextDecoration.lineThrough)
                             : _strong),
                     Text(
                         '${s.late ? 'Lewat target' : 'Target'} ${s.targetMonth.label}',
-                        style: _text.copyWith(
-                            color: s.late ? _lateColor : AuthColors.body)),
+                        style: Brand.text(13,
+                            color: s.late ? _lateColor : Brand.body)),
                   ],
                 ),
               ),
@@ -410,6 +452,48 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
           ),
         ],
       );
+}
+
+/// Satu kelompok skill. Daftar panjang dilipat supaya roadmap tetap dekat.
+class _SkillCard extends StatefulWidget {
+  const _SkillCard({super.key, required this.title, required this.rows});
+  final String title;
+  final List<Widget> rows;
+
+  @override
+  State<_SkillCard> createState() => _SkillCardState();
+}
+
+class _SkillCardState extends State<_SkillCard> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = widget.rows;
+    // Satu baris tersisa lebih baik langsung ditampilkan daripada dilipat.
+    final folded = !_all && rows.length > _skillPreview + 1;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: BrandCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.title, style: _strong),
+            const SizedBox(height: 4),
+            ...folded ? rows.take(_skillPreview) : rows,
+            if (folded)
+              TextButton(
+                onPressed: () => setState(() => _all = true),
+                style: _CareerPlanRoadmapPageState._linkStyle,
+                child:
+                    Text('Lihat ${rows.length - _skillPreview} skill lainnya'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _SkillRow extends StatelessWidget {
@@ -440,7 +524,8 @@ class _SkillRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(skill.required ? skill.name : '${skill.name} (dianjurkan)',
-                    style: _strong.copyWith(fontWeight: FontWeight.w500)),
+                    style: Brand.text(14,
+                        color: Brand.ink, weight: FontWeight.w500)),
                 if (note != null) Text(note!, style: _text),
                 if (action != null && below) action!,
               ],
@@ -455,28 +540,38 @@ class _SkillRow extends StatelessWidget {
 
 class _PeriodCard extends StatelessWidget {
   const _PeriodCard(
-      {required this.label, required this.range, required this.children});
+      {required this.label,
+      this.range = '',
+      this.current = false,
+      required this.children});
   final String label;
   final String range;
+
+  /// Bagian yang sedang berjalan menurut tanggal hari ini.
+  final bool current;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AuthColors.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: _strong.copyWith(fontSize: 15)),
-            if (range.isNotEmpty) Text(range, style: _text),
-            ...children,
-          ],
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: BrandCard(
+          padding: const EdgeInsets.fromLTRB(14, 14, 10, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(label, style: Brand.title(15)),
+                  if (current) const KdPill('Sekarang'),
+                ],
+              ),
+              if (range.isNotEmpty) Text(range, style: _text),
+              ...children,
+            ],
+          ),
         ),
       );
 }

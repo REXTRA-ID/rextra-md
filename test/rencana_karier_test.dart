@@ -264,6 +264,11 @@ void main() {
     expect(find.text('1 dari 11 langkah selesai · 1 lewat target'),
         findsOneWidget);
     expect(find.text('Lewat target Oktober 2026'), findsOneWidget);
+    // daftar panjang dilipat sampai diminta
+    expect(find.text('System Design'), findsNothing);
+    await tester.tap(find.text('Lihat 5 skill lainnya'));
+    await tester.pumpAndSettle();
+    expect(find.text('System Design'), findsOneWidget);
     expect(find.text('Di roadmap: Semester 6'), findsNWidgets(2));
     // semua skill sudah punya langkah
     expect(find.textContaining('Susun Langkah'), findsNothing);
@@ -400,6 +405,18 @@ void main() {
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(find.text('Roadmap per semester'), findsOneWidget);
+  });
+
+  testWidgets('ubah rencana: gagal dimuat bisa dicoba lagi', (tester) async {
+    final a = await _pump(
+        tester, {'GET /career-plans/$id': const FakeReply.offline()},
+        location: '/rencana-karier/$id/ubah');
+    expect(find.text('Rencana ini belum bisa dimuat'), findsOneWidget);
+    expect(find.text('Simpan Rencana'), findsNothing);
+    a.replies.addAll(planReplies());
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Simpan Rencana'), findsOneWidget);
   });
 
   testWidgets('form terisi dari Jejak Studi; skill mengikuti posisi terpilih',

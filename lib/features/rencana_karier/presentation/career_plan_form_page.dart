@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/widgets/select_fields.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../auth/presentation/widgets/form_scroll.dart';
 import '../../home/data/home_repository.dart';
 import '../../jejakstudi/presentation/providers/jejak_studi_provider.dart';
+import '../../kenalidiri/presentation/kenali_widgets.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../data/career_plan_repository.dart';
 import '../domain/roadmap_models.dart';
 import 'career_plan_options.dart';
+import 'rencana_karier_page.dart';
 
 /// Buat Rencana (tanpa [planId]) atau lihat/ubah/hapus Rencana Karier.
 class CareerPlanFormPage extends ConsumerStatefulWidget {
@@ -192,6 +195,11 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
 
   Widget _gap() => const SizedBox(height: 16);
 
+  Widget _section(String title) => Padding(
+        padding: const EdgeInsets.only(top: 28, bottom: 14),
+        child: KdSectionTitle(title),
+      );
+
   Widget _text(String label, String key, TextEditingController c, String hint,
           String requiredMsg) =>
       Column(
@@ -204,7 +212,7 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
             enabled: !saving,
             maxLength: 100,
             textInputAction: TextInputAction.next,
-            style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+            style: selectValueStyle,
             decoration: authInputDecoration(hint).copyWith(counterText: ''),
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? requiredMsg : null,
@@ -234,142 +242,146 @@ class _CareerPlanFormPageState extends ConsumerState<CareerPlanFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final title = isEdit ? 'Ubah Rencana' : 'Buat Rencana';
-    return Scaffold(
-      appBar: AuthAppBar(
-        title: title,
-        onBack: () => popOrGo(context,
-            isEdit ? '/rencana-karier/${widget.planId}' : '/rencana-karier'),
-      ),
-      body: SafeArea(
-        top: false,
-        child: loading
-            ? const Center(child: CircularProgressIndicator())
-            : loadError != null && isEdit
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text('Rencana tidak bisa dimuat: $loadError',
-                          textAlign: TextAlign.center),
-                    ),
-                  )
-                : Form(
-                    key: _formKey,
-                    child: FormScroll(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                      children: [
-                        _text('Nama', 'name', nameC, 'Masukkan nama anda',
-                            'Nama wajib diisi'),
-                        _gap(),
-                        _text(
-                            'Program Studi atau Jurusan',
-                            'study_program',
-                            programC,
-                            'Contoh: Sistem Informasi, IPA, RPL',
-                            'Program studi atau jurusan wajib diisi'),
-                        _gap(),
-                        const AuthLabel('Jenjang'),
-                        InlineSelectField<String>(
-                          fieldKey: const Key('plan-level'),
-                          options: careerPlanLevels,
-                          labelOf: (v) => v,
-                          hint: 'Pilih jenjang',
-                          initialValue: level,
-                          enabled: !saving,
-                          requiredMessage: 'Pilih jenjang',
-                          onChanged: (v) => level = v,
-                        ),
-                        _gap(),
-                        const AuthLabel('Tahun Kelulusan'),
-                        InlineSelectField<int>(
-                          fieldKey: const Key('plan-year'),
-                          options: {
-                            ...graduationYears(),
-                            if (year != null) year!,
-                          }.toList()
-                            ..sort(),
-                          labelOf: (v) => '$v',
-                          hint: 'Pilih tahun kelulusan',
-                          initialValue: year,
-                          enabled: !saving,
-                          requiredMessage: 'Pilih tahun kelulusan',
-                          onChanged: (v) => year = v,
-                        ),
-                        _gap(),
-                        const AuthLabel('Jenis Tujuan'),
-                        InlineSelectField<GoalTerm>(
-                          fieldKey: const Key('plan-term'),
-                          options: GoalTerm.values,
-                          labelOf: (v) => v.label,
-                          hint: 'Pilih jangka waktu tujuan',
-                          initialValue: term,
-                          enabled: !saving,
-                          requiredMessage: 'Pilih jenis tujuan',
-                          onChanged: (v) => term = v,
-                        ),
-                        _gap(),
-                        _multi(
-                            'Bidang Karier',
-                            'career_fields',
-                            careerFieldOptions,
-                            fields,
-                            'Pilih bidang karier',
-                            (v) => fields = v),
-                        _gap(),
-                        _multi(
-                            'Target Posisi',
-                            'target_positions',
-                            mergeOptions(professions.map((p) => p.name),
-                                targetPositionOptions),
-                            positions,
-                            'Pilih posisi yang dituju',
-                            (v) => setState(() => positions = v),
-                            requiredMessage:
-                                'Pilih minimal satu target posisi'),
-                        _gap(),
-                        _multi(
-                            'Skill yang Sudah Kamu Kuasai',
-                            'skills',
-                            _skillOptions,
-                            skills,
-                            'Pilih skill yang sudah kamu kuasai',
-                            (v) => skills = v,
-                            maxItems: maxPlanSkills),
-                        _gap(),
-                        _multi(
-                            'Industri yang Dituju',
-                            'industries',
-                            industryOptions,
-                            industries,
-                            'Pilih industri',
-                            (v) => industries = v),
-                        const SizedBox(height: 28),
-                        AuthPrimaryButton(
-                          label: 'Simpan Rencana',
-                          loading: saving,
-                          onPressed: _save,
-                        ),
-                        if (isEdit) ...[
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: saving ? null : _delete,
-                            icon: const Icon(Icons.delete_outline_rounded,
-                                size: 20),
-                            label: const Text('Hapus Rencana'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: AuthColors.error,
-                              minimumSize: const Size.fromHeight(48),
-                              textStyle: const TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600),
-                            ),
+    final failed = loadError != null && isEdit;
+    return BrandHeroPage(
+      title: 'Rencana Karier',
+      heading: isEdit ? 'Ubah Rencana' : 'Buat Rencana',
+      message: isEdit
+          ? 'Sesuaikan tujuan dan skill di rencana ini.'
+          : 'Tentukan posisi yang kamu tuju, lalu kami bandingkan skillnya.',
+      pose: RexiPose.menulis,
+      onBack: () => popOrGo(context,
+          isEdit ? '/rencana-karier/${widget.planId}' : '/rencana-karier'),
+      child: loading
+          ? const CareerPlanLoading()
+          : failed
+              ? CareerPlanLoadError(
+                  title: 'Rencana ini belum bisa dimuat',
+                  message: loadError!,
+                  onRetry: () {
+                    setState(() {
+                      loading = true;
+                      loadError = null;
+                    });
+                    _load();
+                  })
+              : Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const KdSectionTitle('Tentang kamu'),
+                      const SizedBox(height: 14),
+                      _text('Nama', 'name', nameC, 'Masukkan nama anda',
+                          'Nama wajib diisi'),
+                      _gap(),
+                      _text(
+                          'Program Studi atau Jurusan',
+                          'study_program',
+                          programC,
+                          'Contoh: Sistem Informasi, IPA, RPL',
+                          'Program studi atau jurusan wajib diisi'),
+                      _gap(),
+                      const AuthLabel('Jenjang'),
+                      InlineSelectField<String>(
+                        fieldKey: const Key('plan-level'),
+                        options: careerPlanLevels,
+                        labelOf: (v) => v,
+                        hint: 'Pilih jenjang',
+                        initialValue: level,
+                        enabled: !saving,
+                        requiredMessage: 'Pilih jenjang',
+                        onChanged: (v) => level = v,
+                      ),
+                      _gap(),
+                      const AuthLabel('Tahun Kelulusan'),
+                      InlineSelectField<int>(
+                        fieldKey: const Key('plan-year'),
+                        options: {
+                          ...graduationYears(),
+                          if (year != null) year!,
+                        }.toList()
+                          ..sort(),
+                        labelOf: (v) => '$v',
+                        hint: 'Pilih tahun kelulusan',
+                        initialValue: year,
+                        enabled: !saving,
+                        requiredMessage: 'Pilih tahun kelulusan',
+                        onChanged: (v) => year = v,
+                      ),
+                      _section('Tujuan karier'),
+                      const AuthLabel('Jenis Tujuan'),
+                      InlineSelectField<GoalTerm>(
+                        fieldKey: const Key('plan-term'),
+                        options: GoalTerm.values,
+                        labelOf: (v) => v.label,
+                        hint: 'Pilih jangka waktu tujuan',
+                        initialValue: term,
+                        enabled: !saving,
+                        requiredMessage: 'Pilih jenis tujuan',
+                        onChanged: (v) => term = v,
+                      ),
+                      _gap(),
+                      _multi(
+                          'Bidang Karier',
+                          'career_fields',
+                          careerFieldOptions,
+                          fields,
+                          'Pilih bidang karier',
+                          (v) => fields = v),
+                      _gap(),
+                      _multi(
+                          'Target Posisi',
+                          'target_positions',
+                          mergeOptions(professions.map((p) => p.name),
+                              targetPositionOptions),
+                          positions,
+                          'Pilih posisi yang dituju',
+                          (v) => setState(() => positions = v),
+                          requiredMessage: 'Pilih minimal satu target posisi'),
+                      _section('Skill dan industri'),
+                      _multi(
+                          'Skill yang Sudah Kamu Kuasai',
+                          'skills',
+                          _skillOptions,
+                          skills,
+                          'Pilih skill yang sudah kamu kuasai',
+                          (v) => skills = v,
+                          maxItems: maxPlanSkills),
+                      _gap(),
+                      _multi(
+                          'Industri yang Dituju',
+                          'industries',
+                          industryOptions,
+                          industries,
+                          'Pilih industri',
+                          (v) => industries = v),
+                      const SizedBox(height: 28),
+                      AuthPrimaryButton(
+                        label: 'Simpan Rencana',
+                        loading: saving,
+                        onPressed: _save,
+                      ),
+                      if (isEdit) ...[
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: saving ? null : _delete,
+                          icon: const Icon(Icons.delete_outline_rounded,
+                              size: 20),
+                          label: const Text('Hapus Rencana'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AuthColors.error,
+                            minimumSize: const Size(48, 48),
+                            textStyle: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600),
                           ),
-                        ],
+                        ),
                       ],
-                    ),
+                    ],
                   ),
-      ),
+                ),
     );
   }
 }
