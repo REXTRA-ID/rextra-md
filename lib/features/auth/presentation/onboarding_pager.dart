@@ -109,7 +109,7 @@ class _OnboardingPagerState extends State<OnboardingPager> {
                         Color(0xFF0468F8),
                         Color(0xFF20D4E2)
                       ],
-                      stops: [0, 0.52, 1],
+                      stops: [0, 0.56, 1],
                     ),
                   ),
                 ),
