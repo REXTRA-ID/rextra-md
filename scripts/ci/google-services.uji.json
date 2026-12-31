@@ -3,11 +3,11 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1:android:1",
+        "mobilesdk_app_id": "1:1:android:0000000000000000",
         "android_client_info": { "package_name": "id.rextra.student" }
       },
       "oauth_client": [],
-      "api_key": [{ "current_key": "uji" }],
+      "api_key": [{ "current_key": "A00000000000000000000000000000000000000" }],
       "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
     }
   ],
