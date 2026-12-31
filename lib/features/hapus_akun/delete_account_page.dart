@@ -112,8 +112,8 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                     Text('Yang tetap disimpan', style: Brand.title(16)),
                     const SizedBox(height: 8),
                     const _Point(
-                        'Catatan pembelian selama 1 bulan, tanpa nama dan '
-                        'emailmu'),
+                        'Catatan pembelian selama 10 tahun untuk pembukuan, '
+                        'tanpa nama dan emailmu'),
                     const _Point(
                         'Kode acak yang dibuat dari emailmu, selama 1 bulan. '
                         'Kalau kamu mendaftar lagi dalam waktu itu, uji coba '
