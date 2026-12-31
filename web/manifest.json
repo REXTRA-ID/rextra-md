@@ -1,11 +1,11 @@
 {
-    "name": "rextra_app",
-    "short_name": "rextra_app",
+    "name": "REXTRA",
+    "short_name": "REXTRA",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0057FF",
+    "theme_color": "#0057FF",
+    "description": "Persiapan karier digital untuk siswa dan mahasiswa.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

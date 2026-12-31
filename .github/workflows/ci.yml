@@ -32,8 +32,6 @@ jobs:
         with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub --no-fatal-infos
-      - name: Versi web terbangun
-        run: flutter build web --no-pub --release --dart-define=API_BASE_URL=https://uji.invalid/api/v1
 
   tes:
     name: Tes ${{ matrix.bagian }}
@@ -102,6 +100,22 @@ jobs:
           path: layar/
           retention-days: 7
 
+  web:
+    name: Versi browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Bangun gambar yang dipakai server
+        run: docker build -t rextra-web-hp --build-arg API_BASE_URL=https://uji.invalid/api/v1 .
+      - name: Halaman dan tautan email terbuka
+        run: |
+          docker run -d --name web -p 8099:80 rextra-web-hp
+          for _ in $(seq 20); do curl -fsS -o /dev/null http://localhost:8099/ && break; sleep 1; done
+          for h in / /login "/forgot/new?token=uji" /main.dart.js; do curl -fsS -o /dev/null "http://localhost:8099$h"; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8099/tidak-ada.js)" = 404
+
   rahasia:
     name: Rahasia
     runs-on: ubuntu-latest
@@ -128,7 +142,7 @@ jobs:
   lulus:
     name: Lulus
     if: always()
-    needs: [periksa, tes, rilis, buka, rahasia]
+    needs: [periksa, tes, rilis, buka, web, rahasia]
     runs-on: ubuntu-latest
     steps:
       - name: Semua pemeriksaan wajib harus hijau

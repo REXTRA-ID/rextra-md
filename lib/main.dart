@@ -11,6 +11,7 @@ import 'package:rextra_app/core/theme/app_theme.dart';
 import 'core/crash_report.dart';
 import 'core/firebase/firebase_setup.dart';
 import 'core/phone_back.dart';
+import 'core/phone_frame.dart';
 import 'core/router.dart';
 import 'features/auth/presentation/session_host.dart';
 import 'features/notifikasi/push_host.dart';
@@ -50,7 +51,7 @@ void main() {
     }
     runApp(
       const ProviderScope(
-        child: RextraApp(),
+        child: PhoneFrame(child: RextraApp()),
       ),
     );
   }, (e, st) {

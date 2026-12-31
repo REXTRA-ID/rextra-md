@@ -21,7 +21,8 @@ class ApiClient {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'User-Agent': 'rextra-app/1.0',
+        // Browser menolak halaman web mengganti header ini.
+        if (!kIsWeb) 'User-Agent': 'rextra-app/1.0',
       },
     ),
   )

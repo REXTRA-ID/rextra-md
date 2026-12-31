@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/live/live_updates.dart';
@@ -116,6 +116,8 @@ class AuthService {
 
   /// False kalau pengguna batal memilih akun.
   Future<bool> loginWithGoogle({String? serverClientId}) async {
+    if (kIsWeb) return _loginWithGooglePopup();
+
     // 1) Google Sign-In
     final google = GoogleSignIn(
       // optional: kalau kamu punya serverClientId OAUTH di Firebase
@@ -133,6 +135,26 @@ class AuthService {
     );
     final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
 
+    await _loginWithFirebase(userCred);
+    return true;
+  }
+
+  /// Di browser, jendela Google dibuka oleh Firebase.
+  Future<bool> _loginWithGooglePopup() async {
+    try {
+      await _loginWithFirebase(
+          await FirebaseAuth.instance.signInWithPopup(GoogleAuthProvider()));
+      return true;
+    } on FirebaseAuthException catch (e) {
+      if (const {'popup-closed-by-user', 'cancelled-popup-request'}
+          .contains(e.code)) {
+        return false;
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _loginWithFirebase(UserCredential userCred) async {
     // 3) Ambil Firebase ID Token
     final firebaseIdToken = await userCred.user!.getIdToken(true);
 
@@ -154,7 +176,6 @@ class AuthService {
       // Jika backend hanya set cookie, minimal biarkan interceptor mengirim cookie.
       // Namun untuk mobile, sebaiknya backend tetap kirim bearer.
     }
-    return true;
   }
 
   Future<Map<String, dynamic>> me() async {
