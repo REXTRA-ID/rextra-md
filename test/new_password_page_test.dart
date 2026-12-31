@@ -2,9 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/core/router.dart' as app;
 import 'package:rextra_app/features/auth/data/auth_service.dart';
 import 'package:rextra_app/features/auth/presentation/forgot_password_pages.dart';
+import 'package:rextra_app/features/auth/presentation/verification_result_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_adapter.dart';
 
@@ -117,5 +121,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Konfirmasi kata sandi tidak sama'), findsOneWidget);
     expect(adapter.requests, isEmpty);
+  });
+
+  testWidgets('tautan lain saat halamannya masih terbuka: mulai dari awal',
+      (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MaterialApp.router(routerConfig: app.router));
+    Future<void> open(String link) async {
+      app.router.go(link);
+      await tester.pumpAndSettle();
+    }
+
+    await open('/forgot/new?token=lama');
+    await tester.enterText(find.byType(TextFormField).at(0), 'RahasiaBaru1');
+    await open('/forgot/new?token=baru');
+    expect(find.text('RahasiaBaru1'), findsNothing);
+    await open('/forgot/new');
+    expect(find.byType(ForgotPasswordRequestPage), findsOneWidget);
+
+    await open('/verifikasi-akun');
+    final before = tester.state(find.byType(VerificationResultPage));
+    app.router.go('/verifikasi-akun?token=baru');
+    await tester.pump();
+    await tester.pump();
+    expect(tester.state(find.byType(VerificationResultPage)), isNot(before));
+    await open('/login');
   });
 }

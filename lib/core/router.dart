@@ -120,6 +120,7 @@ final router = GoRouter(
     GoRoute(
       path: '/verifikasi-akun',
       builder: (ctx, s) => VerificationResultPage(
+        key: ValueKey(s.uri.query),
         token: s.uri.queryParameters['token'] ?? '',
       ),
     ),
@@ -140,7 +141,10 @@ final router = GoRouter(
     GoRoute(
       path: '/forgot/new',
       builder: (_, s) =>
-          NewPasswordPage(token: s.uri.queryParameters['token'] ?? ''),
+          // Kunci: tautan lain selagi halaman ini terbuka memuatnya ulang.
+          NewPasswordPage(
+              key: ValueKey(s.uri.query),
+              token: s.uri.queryParameters['token'] ?? ''),
     ),
     GoRoute(
         path: '/forgot/success',
