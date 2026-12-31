@@ -8,6 +8,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:rextra_app/core/theme/app_theme.dart';
 
+import 'core/crash_report.dart';
 import 'core/firebase/firebase_setup.dart';
 import 'core/phone_back.dart';
 import 'core/router.dart';
@@ -41,6 +42,11 @@ void main() {
     ]);
 
     await startFirebase();
+    try {
+      await startCrashReports();
+    } catch (e) {
+      debugPrint('Laporan error tidak aktif: $e');
+    }
     runApp(
       const ProviderScope(
         child: RextraApp(),
@@ -48,6 +54,7 @@ void main() {
     );
   }, (e, st) {
     debugPrint('Uncaught error: $e\n$st');
+    reportCrash(e, st);
   });
 }
 

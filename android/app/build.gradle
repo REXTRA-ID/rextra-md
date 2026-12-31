@@ -2,6 +2,7 @@ plugins {
     id "com.android.application"
     // START: FlutterFire Configuration
     id 'com.google.gms.google-services'
+    id 'com.google.firebase.crashlytics'
     // END: FlutterFire Configuration
     id "kotlin-android"
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -29,14 +30,15 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId "id.rextra.student"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdkVersion = flutter.minSdkVersion
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        // Dari baris version di pubspec.yaml, misalnya 1.0.3+4. Angka setelah +
+        // harus naik setiap kali mengunggah ke Google Play.
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        // Alamat http hanya untuk mencoba dengan backend di komputer sendiri.
+        manifestPlaceholders["izinkanHttp"] = "true"
     }
     signingConfigs {
         release {
@@ -50,9 +52,14 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.release
+            manifestPlaceholders["izinkanHttp"] = "false"
+            // Berkas pemetaan membuat laporan error di Crashlytics bisa dibaca.
+            // Build uji di CI tidak mengirim apa pun ke Firebase.
+            firebaseCrashlytics {
+                mappingFileUploadEnabled = System.getenv("REXTRA_BUILD_UJI") == null
+            }
             minifyEnabled true
             shrinkResources true
-            // Gunakan konfigurasi proguard default
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
@@ -64,4 +71,25 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// Versi rilis yang lupa diberi alamat server atau kunci tanda tangan tetap bisa
+// terbangun, tetapi tidak bisa dipakai. Hentikan di sini dengan pesan yang jelas.
+def alamatServer = (project.findProperty("dart-defines") ?: "").toString().split(",")
+        .findAll { it }
+        .collect { new String(it.decodeBase64(), "UTF-8") }
+        .find { it.startsWith("API_BASE_URL=") }
+        ?.substring("API_BASE_URL=".length())
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        if (!alamatServer?.startsWith("https://")) {
+            throw new GradleException("Versi rilis butuh alamat server https: tambahkan " +
+                    "--dart-define=API_BASE_URL=https://.../api/v1")
+        }
+        if (!keystorePropertiesFile.exists()) {
+            throw new GradleException("Versi rilis butuh kunci tanda tangan di " +
+                    "android/key.properties. Caranya ada di docs/rilis-android.md")
+        }
+    }
 }
