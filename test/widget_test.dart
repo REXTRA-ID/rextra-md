@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rextra_app/core/router.dart';
 import 'package:rextra_app/core/storage/secure_storage.dart';
@@ -25,6 +26,7 @@ void main() {
     tester.view.padding = const FakeViewPadding(top: 64);
     addTearDown(tester.view.reset);
     FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({});
     await AppSecureStorage.saveToken('token');
     await tester.pumpWidget(const ProviderScope(child: RextraApp()));
 
