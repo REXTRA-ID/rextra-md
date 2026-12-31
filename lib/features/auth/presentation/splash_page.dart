@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/storage/secure_storage.dart';
+
 /// Lama splash tampil sebelum lanjut ke onboarding: logogram terisi, tulisan
 /// REXTRA terbuka, lalu logo utuh ditahan sebentar.
 const splashDuration = Duration(milliseconds: 2600);
@@ -73,7 +75,14 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     _waitTimer?.cancel();
     if (!_draw.isCompleted) _draw.forward();
     _splashTimer = Timer(splashDuration, () {
-      if (mounted) context.go('/onboarding');
+      if (!mounted) return;
+      if (!AppSecureStorage.idleEnded) return context.go('/onboarding');
+      final messenger = ScaffoldMessenger.of(context);
+      context.go('/login');
+      messenger.showSnackBar(const SnackBar(
+          duration: Duration(seconds: 8),
+          content: Text('Kamu keluar otomatis karena REXTRA tidak dipakai '
+              'selama 1 jam 30 menit. Masuk lagi, ya.')));
     });
   }
 

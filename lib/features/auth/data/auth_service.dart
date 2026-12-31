@@ -185,6 +185,19 @@ class AuthService {
     }
   }
 
+  /// Mengakhiri satu login di server saja. HP ini tetap terdaftar untuk
+  /// pengingat, dan gagal (mis. tanpa internet) tidak menahan apa pun.
+  Future<void> endServerSession(String token) async {
+    try {
+      await _dio.delete('/auth/logout',
+          options: Options(
+              headers: {'Authorization': 'Bearer $token'},
+              validateStatus: (s) => s != null && s < 600));
+    } catch (_) {
+      // Tokennya habis sendiri paling lama 7 hari sejak login.
+    }
+  }
+
   /// Membuang sesi di HP ini tanpa memberi tahu server.
   Future<void> endLocalSession() async {
     await AppSecureStorage.deleteToken();

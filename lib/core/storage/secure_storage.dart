@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,6 +13,16 @@ class AppSecureStorage {
   /// sama dengan `SessionDuration` di backend (masa berlaku tokennya).
   static const sessionDuration = Duration(days: 7);
 
+  /// Tidak dipakai selama ini: harus masuk lagi, walau belum 7 hari.
+  static const idleLimit = Duration(hours: 1, minutes: 30);
+  static const _lastUsedKey = 'auth_last_used';
+
+  /// Sesi terakhir di HP ini berakhir karena [idleLimit]; dibaca splash.
+  static bool idleEnded = false;
+
+  @visibleForTesting
+  static DateTime Function() now = DateTime.now;
+
   static const _secure = FlutterSecureStorage(
     aOptions: AndroidOptions(
       encryptedSharedPreferences: true, // pake EncryptedSharedPreferences
@@ -23,7 +33,9 @@ class AppSecureStorage {
   );
 
   static Future<void> saveToken(String token) async {
-    final loginAt = DateTime.now().toIso8601String();
+    final loginAt = now().toIso8601String();
+    idleEnded = false;
+    await markUsed();
     if (kIsWeb) {
       final sp = await SharedPreferences.getInstance();
       await sp.setString(_tokenKey, token);
@@ -56,9 +68,33 @@ class AppSecureStorage {
       await sp.remove(_loginAtKey);
     }
     await sp.remove(personaKey);
+    await sp.remove(_lastUsedKey);
   }
 
-  /// True kalau ada token DAN belum lebih dari [sessionDuration] sejak login.
+  /// Mencatat bahwa aplikasi sedang dipakai.
+  static Future<void> markUsed() async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(_lastUsedKey, now().toIso8601String());
+  }
+
+  /// True kalau masih ada token tetapi aplikasi sudah tidak dipakai selama
+  /// [idleLimit]. Tokennya dibiarkan, supaya sesi di server bisa diakhiri juga.
+  static Future<bool> isIdle() async {
+    final token = await readToken();
+    if (token == null || token.isEmpty) return false;
+    final sp = await SharedPreferences.getInstance();
+    await sp.reload(); // tab browser lain mungkin sedang dipakai
+    final last = DateTime.tryParse(sp.getString(_lastUsedKey) ?? '');
+    if (last == null) {
+      // Login dari versi sebelum batas ini ada: hitung mulai sekarang.
+      await markUsed();
+      return false;
+    }
+    return now().difference(last) > idleLimit;
+  }
+
+  /// True kalau ada token, belum lebih dari [sessionDuration] sejak login, dan
+  /// belum ditinggal selama [idleLimit].
   /// Kalau sudah lewat, token otomatis dihapus supaya status "logged out"
   /// konsisten di seluruh app pada pengecekan berikutnya.
   static Future<bool> hasValidSession() async {
@@ -75,19 +111,19 @@ class AppSecureStorage {
       // valid sekali ini, supaya tidak langsung ke-logout paksa tanpa
       // pernah login ulang. Timestamp-nya diisi sekarang untuk ke depannya.
       final sp = kIsWeb ? await SharedPreferences.getInstance() : null;
-      final now = DateTime.now().toIso8601String();
+      final since = now().toIso8601String();
       if (kIsWeb) {
-        await sp!.setString(_loginAtKey, now);
+        await sp!.setString(_loginAtKey, since);
       } else {
-        await _secure.write(key: _loginAtKey, value: now);
+        await _secure.write(key: _loginAtKey, value: since);
       }
-      return true;
+      return !await isIdle();
     }
 
-    if (DateTime.now().difference(loginAt) > sessionDuration) {
+    if (now().difference(loginAt) > sessionDuration) {
       await deleteToken();
       return false;
     }
-    return true;
+    return !await isIdle();
   }
 }
