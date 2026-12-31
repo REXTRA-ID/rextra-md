@@ -1,0 +1,15 @@
+{
+  "project_info": { "project_number": "1", "project_id": "uji", "storage_bucket": "uji.invalid" },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1:android:1",
+        "android_client_info": { "package_name": "id.rextra.student" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "uji" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,33 @@
+# Sudah diperiksa 2026-12-31: kunci Firebase aplikasi (memang publik), token contoh, dan id sesi tes.
+# Jangan menambah baris tanpa memastikan nilainya bukan rahasia; rahasia yang bocor harus diganti.
+16708f131afe8994a3c82e5d67788a8beb61c27f:lib/firebase_options.dart:gcp-api-key:44
+16708f131afe8994a3c82e5d67788a8beb61c27f:lib/firebase_options.dart:gcp-api-key:54
+16708f131afe8994a3c82e5d67788a8beb61c27f:lib/firebase_options.dart:gcp-api-key:62
+16708f131afe8994a3c82e5d67788a8beb61c27f:lib/firebase_options.dart:gcp-api-key:72
+16708f131afe8994a3c82e5d67788a8beb61c27f:lib/firebase_options.dart:gcp-api-key:82
+204781cfc03f9adeb3afe3867df1ac3375e38c34:test/fixtures/checkout_invoice_link.json:generic-api-key:5
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/career_profile_api_test.dart:generic-api-key:6
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/error_409_active.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/fit_check.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/history.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/history_completed.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/ikigai_completion.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/ikigai_content.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/ikigai_start.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/ikigai_submit_dimension.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/personality.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/recommendation.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/riasec_result.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/riasec_submit.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/session_state.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/start_fit_check.json:generic-api-key:1
+36648ec619cb0ab5c4587673598e20ff2364f2e6:test/fixtures/start_recommendation.json:generic-api-key:1
+4223842e18272cec401f910a29aa7df3c68b6702:android/app/google-services.json:gcp-api-key:119
+4223842e18272cec401f910a29aa7df3c68b6702:android/app/google-services.json:gcp-api-key:155
+4223842e18272cec401f910a29aa7df3c68b6702:android/app/google-services.json:gcp-api-key:67
+526405bedcb955d20e6135ad538c4d1a729407cd:test/fixtures/session_state.json:generic-api-key:1
+7749d04ff8387ccecc9bafe4fada61f693bcb45a:lib/firebase_options.dart:gcp-api-key:54
+823fc9bda762ad6f03cb65199d33e2fd657866fa:test/fixtures/checkout_repeat.json:generic-api-key:8
+b9cc3b850e55851db5c24da9c0210925a87fbef0:lib/core/live/live_updates.dart:gcp-api-key:55
+d112a5b7659c3c81399ba8fc53fd940dca1d0854:android/app/google-services.json:gcp-api-key:31
+f0bed74fa22b2cfe83dafd6b430130c9ee658c17:lib/firebase_options.dart:gcp-api-key:44
