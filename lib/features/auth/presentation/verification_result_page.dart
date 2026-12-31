@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -5,13 +7,16 @@ import '../../../core/brand/brand_widgets.dart';
 import '../data/auth_service.dart';
 import 'widgets/auth_kit.dart';
 
-/// Halaman yang dibuka dari link verifikasi di email
-/// (contoh: https://rextra.io/verifikasi-akun?token=...).
+/// Dibuka oleh tombol "Buka aplikasi REXTRA" di halaman verifikasi backend
+/// (rextra://app/verifikasi-akun?token=...).
 /// Memanggil endpoint verify ke backend lalu menampilkan hasilnya.
 class VerificationResultPage extends StatefulWidget {
   final String token;
 
-  const VerificationResultPage({super.key, required this.token});
+  /// Untuk tes; tanpa ini memakai [AuthService] biasa.
+  final AuthService? auth;
+
+  const VerificationResultPage({super.key, required this.token, this.auth});
 
   @override
   State<VerificationResultPage> createState() => _VerificationResultPageState();
@@ -20,9 +25,10 @@ class VerificationResultPage extends StatefulWidget {
 enum _VerifyState { loading, success, failed }
 
 class _VerificationResultPageState extends State<VerificationResultPage> {
-  final _auth = AuthService();
+  late final _auth = widget.auth ?? AuthService();
   _VerifyState _state = _VerifyState.loading;
   String? _errorMessage;
+  bool _expired = false;
 
   @override
   void initState() {
@@ -34,6 +40,7 @@ class _VerificationResultPageState extends State<VerificationResultPage> {
     if (widget.token.isEmpty) {
       setState(() {
         _state = _VerifyState.failed;
+        _expired = true;
         _errorMessage = 'Tautan verifikasi tidak valid.';
       });
       return;
@@ -46,14 +53,30 @@ class _VerificationResultPageState extends State<VerificationResultPage> {
       if (!mounted) return;
       setState(() {
         _state = _VerifyState.failed;
+        _expired = e is ExpiredLinkException;
         _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
+    }
+  }
+
+  /// Email pemilik tautan, supaya bisa langsung minta yang baru. Isi token
+  /// hanya dibaca, tidak dipercaya; server yang memutuskan.
+  String? get _email {
+    try {
+      final claims = jsonDecode(utf8.decode(
+          base64Url.decode(base64Url.normalize(widget.token.split('.')[1]))));
+      final email = claims is Map ? claims['email'] : null;
+      return email is String && email.isNotEmpty ? email : null;
+    } catch (_) {
+      return null;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final ok = _state == _VerifyState.success;
+    final email = _expired ? _email : null;
+    final retry = !ok && !_expired;
     return Scaffold(
       appBar: const BrandAppBar(),
       body: SafeArea(
@@ -74,10 +97,32 @@ class _VerificationResultPageState extends State<VerificationResultPage> {
                     : (_errorMessage ??
                         'Tautan verifikasi sudah tidak berlaku.')),
                 actions: [
-                  AuthPrimaryButton(
-                    label: ok ? 'Masuk Sekarang' : 'Kembali ke Login',
-                    onPressed: () => context.go('/login'),
-                  ),
+                  if (email != null || retry) ...[
+                    if (retry)
+                      AuthPrimaryButton(
+                        label: 'Coba Lagi',
+                        onPressed: () {
+                          setState(() => _state = _VerifyState.loading);
+                          _verify();
+                        },
+                      )
+                    else
+                      AuthPrimaryButton(
+                        label: 'Minta Tautan Baru',
+                        onPressed: () =>
+                            context.go('/verify?mode=expired&email='
+                                '${Uri.encodeQueryComponent(email!)}'),
+                      ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => context.go('/login'),
+                      child: const Text('Kembali ke Login'),
+                    ),
+                  ] else
+                    AuthPrimaryButton(
+                      label: ok ? 'Masuk Sekarang' : 'Kembali ke Login',
+                      onPressed: () => context.go('/login'),
+                    ),
                 ],
               ),
       ),

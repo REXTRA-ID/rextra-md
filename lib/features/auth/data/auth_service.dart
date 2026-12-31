@@ -25,6 +25,13 @@ class DeleteAccountFailure implements Exception {
   String toString() => message;
 }
 
+/// Tautan verifikasi kedaluwarsa atau tidak utuh; perlu minta yang baru.
+class ExpiredLinkException implements Exception {
+  const ExpiredLinkException();
+  @override
+  String toString() => 'Tautan verifikasi sudah tidak berlaku.';
+}
+
 class AuthService {
   /// [dio] hanya untuk tes; aplikasi memakai klien bersama [ApiClient.dio].
   AuthService({Dio? dio}) : _dio = dio ?? ApiClient.dio {
@@ -221,15 +228,22 @@ class AuthService {
   }
 
   Future<String> verifyEmail({required String token}) async {
-    final res = await _dio.get(
-      '/auth/verify',
-      queryParameters: {'token': token},
-      options: Options(validateStatus: (s) => s != null && s < 600),
-    );
-    if ((res.statusCode ?? 0) >= 400 || (res.data is Map && res.data['success'] == false)) {
-      throw Exception(_serverMessage(res.data) ?? 'Verifikasi gagal (HTTP ${res.statusCode})');
+    try {
+      final res = await _dio.get(
+        '/auth/verify',
+        queryParameters: {'token': token},
+        options: Options(validateStatus: (s) => s != null && s < 600),
+      );
+      if (res.statusCode == 401) {
+        throw const ExpiredLinkException();
+      }
+      if ((res.statusCode ?? 0) >= 400 || (res.data is Map && res.data['success'] == false)) {
+        throw Exception(_serverMessage(res.data) ?? 'Verifikasi gagal (HTTP ${res.statusCode})');
+      }
+      return _serverMessage(res.data) ?? res.data.toString();
+    } on DioException {
+      throw Exception('Tidak bisa terhubung ke server');
     }
-    return _serverMessage(res.data) ?? res.data.toString();
   }
   Future<void> resendVerification(String email) async {
     try {
