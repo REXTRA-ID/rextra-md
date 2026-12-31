@@ -27,6 +27,7 @@ class _FreeTrialOfferPageState extends ConsumerState<FreeTrialOfferPage> {
   _Phase _phase = _Phase.loading;
   bool _failed = false;
   DateTime? _until;
+  int _days = 30;
 
   String get _next => widget.next.startsWith('/') ? widget.next : '/home';
 
@@ -43,7 +44,10 @@ class _FreeTrialOfferPageState extends ConsumerState<FreeTrialOfferPage> {
       context.go(_next);
       return;
     }
-    setState(() => _phase = _Phase.offer);
+    setState(() {
+      _days = status.trialDays;
+      _phase = _Phase.offer;
+    });
   }
 
   Future<void> _claim() async {
@@ -78,9 +82,12 @@ class _FreeTrialOfferPageState extends ConsumerState<FreeTrialOfferPage> {
         body: SafeArea(
           child: switch (_phase) {
             _Phase.loading => const Center(child: CircularProgressIndicator()),
-            _Phase.claimed =>
-              _Claimed(until: _until, onContinue: () => context.go(_next)),
+            _Phase.claimed => _Claimed(
+                until: _until,
+                days: _days,
+                onContinue: () => context.go(_next)),
             _ => _Offer(
+                days: _days,
                 claiming: _phase == _Phase.claiming,
                 failed: _failed,
                 onClaim: _claim,
@@ -98,12 +105,14 @@ const _text = TextStyle(fontFamily: 'Poppins', color: _ink);
 
 class _Offer extends StatelessWidget {
   const _Offer({
+    required this.days,
     required this.claiming,
     required this.failed,
     required this.onClaim,
     required this.onSkip,
   });
 
+  final int days;
   final bool claiming, failed;
   final VoidCallback onClaim, onSkip;
 
@@ -115,22 +124,28 @@ class _Offer extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
             children: [
-              const _Banner(),
+              _Banner(days: days),
               const SizedBox(height: 24),
-              const _Point(
+              _Point(
                 icon: Icons.explore_outlined,
                 text:
-                    'Jelajahi fitur unggulan REXTRA dengan akses terbatas selama 30 hari.',
+                    'Jelajahi fitur unggulan REXTRA dengan akses terbatas selama $days hari.',
               ),
               const _Point(
                 icon: Icons.redeem_outlined,
                 text:
                     'Hanya bisa diklaim sekali per akun dan tidak termasuk token.',
               ),
-              const _Point(
+              if (days < 30)
+                _Point(
+                  icon: Icons.info_outline_rounded,
+                  text: 'Uji cobanya $days hari karena akun dengan email ini '
+                      'dihapus kurang dari 1 bulan yang lalu.',
+                ),
+              _Point(
                 icon: Icons.update_rounded,
                 text:
-                    'Setelah 30 hari, status kembali ke Standard secara otomatis. Kamu bisa berlangganan Rextra Club kapan saja.',
+                    'Setelah $days hari, status kembali ke Standard secara otomatis. Kamu bisa berlangganan Rextra Club kapan saja.',
               ),
               if (failed)
                 Padding(
@@ -174,7 +189,8 @@ class _Offer extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner();
+  const _Banner({required this.days});
+  final int days;
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +225,7 @@ class _Banner extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                   color: Colors.white.withValues(alpha: .9))),
           const SizedBox(height: 4),
-          Text('Coba Starter Plan gratis 30\u00A0hari',
+          Text('Coba Starter Plan gratis $days\u00A0hari',
               style: _text.copyWith(
                   fontSize: 21,
                   height: 1.3,
@@ -263,7 +279,9 @@ class _Point extends StatelessWidget {
 }
 
 class _Claimed extends StatelessWidget {
-  const _Claimed({required this.until, required this.onContinue});
+  const _Claimed(
+      {required this.until, required this.days, required this.onContinue});
+  final int days;
   final DateTime? until;
   final VoidCallback onContinue;
 
@@ -271,7 +289,7 @@ class _Claimed extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = until;
     final validity = d == null
-        ? 'Berlaku 30 hari mulai hari ini'
+        ? 'Berlaku $days hari mulai hari ini'
         : 'Berlaku sampai ${d.day} ${MonthYear.monthNames[d.month - 1]} ${d.year}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),

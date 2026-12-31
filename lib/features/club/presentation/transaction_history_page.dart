@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/indo_date.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../../core/utils/rupiah.dart';
+import '../../../core/widgets/date_input_field.dart';
 import '../../../core/widgets/option_chip.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/checkout_repository.dart';
@@ -14,8 +16,28 @@ import 'transaction_widgets.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
+/// Rentang tanggal terpanjang di Riwayat Transaksi; server memakai batas yang
+/// sama.
+const historyDays = 31;
+
+/// "1 Des 2026"
+String _short(DateTime d) =>
+    '${d.day} ${indoMonth(d.month).substring(0, 3)} ${d.year}';
+
+typedef _Period = ({DateTime from, DateTime until});
+
+_Period _latest() {
+  final now = DateTime.now();
+  return (
+    from: DateTime(now.year, now.month, now.day - (historyDays - 1)),
+    until: DateTime(now.year, now.month, now.day),
+  );
+}
+
 /// Riwayat Transaksi Rextra Club dan token (UX Rextra Club 23): cari lewat
-/// ID atau nama item, pilah Semua / Club / Token, lalu buka detailnya.
+/// ID atau nama item, pilah Semua / Club / Token, lalu buka detailnya. Yang
+/// tampil selalu satu rentang tanggal, paling lama [historyDays] hari
+/// (keputusan pengguna, 2026-12-31).
 class TransactionHistoryPage extends ConsumerStatefulWidget {
   const TransactionHistoryPage(
       {super.key, this.initial = TransactionCategory.all});
@@ -34,6 +56,7 @@ class _TransactionHistoryPageState
 
   /// Filter status; null = semua status.
   TransactionStatus? _status;
+  _Period _period = _latest();
   final _search = TextEditingController();
   Timer? _debounce;
 
@@ -67,7 +90,11 @@ class _TransactionHistoryPageState
       _moreFailed = false;
     });
     final page = await ref.read(checkoutRepositoryProvider).transactions(
-        category: _category, search: _search.text, status: _status);
+        category: _category,
+        search: _search.text,
+        status: _status,
+        from: _period.from,
+        until: _period.until);
     if (!mounted || request != _request) return;
     setState(() {
       if (page == null) {
@@ -94,6 +121,8 @@ class _TransactionHistoryPageState
         category: _category,
         search: _search.text,
         status: _status,
+        from: _period.from,
+        until: _period.until,
         page: _page + 1);
     if (!mounted || request != _request) return;
     setState(() {
@@ -129,6 +158,20 @@ class _TransactionHistoryPageState
     );
     if (picked == null || picked.$1 == _status || !mounted) return;
     setState(() => _status = picked.$1);
+    _reload();
+  }
+
+  Future<void> _pickPeriod() async {
+    final picked = await showModalBottomSheet<_Period>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _PeriodSheet(initial: _period),
+    );
+    if (picked == null || picked == _period || !mounted) return;
+    setState(() => _period = picked);
     _reload();
   }
 
@@ -171,6 +214,21 @@ class _TransactionHistoryPageState
                     ),
                   ),
                   const SizedBox(height: 10),
+                  ActionChip(
+                    onPressed: _pickPeriod,
+                    tooltip: 'Ubah rentang tanggal',
+                    avatar: const Icon(Icons.calendar_month_rounded,
+                        size: 18, color: AuthColors.blue),
+                    label: Text(
+                        '${_short(_period.from)} – ${_short(_period.until)}'),
+                    labelStyle: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AuthColors.blue),
+                    backgroundColor: const Color(0xFFE8F0FF),
+                    side: const BorderSide(color: AuthColors.blue),
+                  ),
                   Wrap(
                     spacing: 8,
                     runSpacing: 4,
@@ -257,45 +315,36 @@ class _TransactionHistoryPageState
 
   Widget _empty() {
     if (_status != null) {
-      return const HistoryMessage(
+      return HistoryMessage(
         icon: Icons.search_off_rounded,
         title: 'Transaksi tidak ditemukan',
-        body: 'Coba ubah filter status atau kata kunci.',
+        body: 'Coba ubah tanggal, filter status, atau kata kunci.',
+        action: 'Ubah Tanggal',
+        onAction: _pickPeriod,
       );
     }
     if (_search.text.trim().isNotEmpty) {
-      return const HistoryMessage(
+      return HistoryMessage(
         icon: Icons.search_off_rounded,
         title: 'Transaksi tidak ditemukan',
-        body: 'Coba kata kunci lain atau periksa ID transaksi.',
+        body: 'Coba ubah tanggal, kata kunci lain, atau periksa ID transaksi.',
+        action: 'Ubah Tanggal',
+        onAction: _pickPeriod,
       );
     }
-    return switch (_category) {
-      TransactionCategory.club => HistoryMessage(
-          icon: Icons.receipt_long_rounded,
-          title: 'Belum ada transaksi membership',
-          body: 'Transaksi membership akan muncul setelah kamu '
-              'berlangganan REXTRA Club.',
-          action: 'Lihat Paket Membership',
-          onAction: () => context.push('/club/plans'),
-        ),
-      TransactionCategory.token => HistoryMessage(
-          icon: Icons.receipt_long_rounded,
-          title: 'Belum ada transaksi token',
-          body: 'Transaksi top up token akan muncul setelah kamu '
-              'membeli token.',
-          action: 'Top up Token',
-          onAction: () => context.push('/token'),
-        ),
-      TransactionCategory.all => HistoryMessage(
-          icon: Icons.receipt_long_rounded,
-          title: 'Belum ada transaksi',
-          body: 'Transaksi akan muncul setelah kamu membeli membership '
-              'atau top up token.',
-          action: 'Lihat Paket Membership',
-          onAction: () => context.push('/club/plans'),
-        ),
-    };
+    return HistoryMessage(
+      icon: Icons.receipt_long_rounded,
+      title: switch (_category) {
+        TransactionCategory.club => 'Tidak ada transaksi membership',
+        TransactionCategory.token => 'Tidak ada transaksi token',
+        TransactionCategory.all => 'Tidak ada transaksi',
+      },
+      body: 'Belum ada transaksi dari ${indoDate(_period.from)} sampai '
+          '${indoDate(_period.until)}. Pilih tanggal lain untuk melihat '
+          'transaksi sebelumnya.',
+      action: 'Ubah Tanggal',
+      onAction: _pickPeriod,
+    );
   }
 }
 
@@ -464,6 +513,92 @@ class _StatusSheet extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Memilih rentang tanggal. Memindah satu tanggal ikut menggeser yang lain
+/// bila rentangnya terbalik atau terlalu panjang, jadi pilihannya selalu sah.
+class _PeriodSheet extends StatefulWidget {
+  const _PeriodSheet({required this.initial});
+  final _Period initial;
+
+  @override
+  State<_PeriodSheet> createState() => _PeriodSheetState();
+}
+
+class _PeriodSheetState extends State<_PeriodSheet> {
+  late DateTime _from = widget.initial.from;
+  late DateTime _until = widget.initial.until;
+
+  void _setFrom(DateTime d) => setState(() {
+        _from = d;
+        final today = _latest().until;
+        var last = DateTime(d.year, d.month, d.day + historyDays - 1);
+        if (last.isAfter(today)) last = today;
+        if (_until.isBefore(d) || _until.isAfter(last)) _until = last;
+      });
+
+  void _setUntil(DateTime d) => setState(() {
+        _until = d;
+        final first = DateTime(d.year, d.month, d.day - (historyDays - 1));
+        if (_from.isAfter(d) || _from.isBefore(first)) _from = first;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final today = _latest().until;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Rentang tanggal',
+                style:
+                    _text.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('Paling lama 1 bulan ($historyDays hari).',
+                style: _text.copyWith(fontSize: 13.5, color: AuthColors.body)),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: DateInputField(
+                    fieldKey: const Key('period-from'),
+                    label: 'Dari',
+                    value: _from,
+                    lastDate: today,
+                    enabled: true,
+                    onChanged: _setFrom,
+                    validator: (_) => null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DateInputField(
+                    fieldKey: const Key('period-until'),
+                    label: 'Sampai',
+                    value: _until,
+                    lastDate: today,
+                    enabled: true,
+                    onChanged: _setUntil,
+                    validator: (_) => null,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            AuthPrimaryButton(
+                label: 'Tampilkan',
+                loading: false,
+                onPressed: () =>
+                    Navigator.of(context).pop((from: _from, until: _until))),
           ],
         ),
       ),

@@ -94,6 +94,8 @@ void main() {
         tester, const FakeReply(409, {'success': false, 'error': _bill}));
     await submit(tester);
     expect(find.text(_bill), findsOneWidget);
+    expect(adapter.requests.where((r) => r.path == '/my/membership'),
+        hasLength(2));
     expect(auth.ended, 0);
     await tester.tap(find.text('Buka Riwayat Transaksi'));
     await tester.pumpAndSettle();
@@ -136,7 +138,8 @@ void main() {
       'expired_at': '2090-03-05T05:00:00Z',
     });
     expect(
-        find.text('Paket Plus yang aktif sampai 5 Maret 2090, token, dan poin'),
+        find.text('Paket Plus yang aktif sampai 5 Maret 2090, token, dan poin, '
+            'tanpa pengembalian dana'),
         findsOneWidget);
   });
 

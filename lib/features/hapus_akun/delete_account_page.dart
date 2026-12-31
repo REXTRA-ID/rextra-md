@@ -54,6 +54,8 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
     } on DeleteAccountFailure catch (e) {
       if (!mounted) return;
       if (!e.sessionEnded) {
+        // Pembayaran yang baru masuk mengubah paket yang disebut di atas.
+        if (e.unpaidBill) ref.invalidate(membershipStatusProvider);
         setState(() {
           _deleting = false;
           _failure = e;
@@ -102,14 +104,20 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                     const _Point('Kegiatan, portofolio, dan CV'),
                     _Point(running
                         ? 'Paket ${plan!.planName} yang aktif sampai '
-                            '${indoDate(until.toLocal())}, token, dan poin'
-                        : 'Token dan poin yang tersisa'),
+                            '${indoDate(until.toLocal())}, token, dan poin, tanpa '
+                            'pengembalian dana'
+                        : 'Token dan poin yang tersisa, tanpa pengembalian '
+                            'dana'),
                     const SizedBox(height: 16),
                     Text('Yang tetap disimpan', style: Brand.title(16)),
                     const SizedBox(height: 8),
                     const _Point(
-                        'Catatan pembelian untuk pembukuan, tanpa nama dan '
+                        'Catatan pembelian selama 1 bulan, tanpa nama dan '
                         'emailmu'),
+                    const _Point(
+                        'Kode acak yang dibuat dari emailmu, selama 1 bulan. '
+                        'Kalau kamu mendaftar lagi dalam waktu itu, uji coba '
+                        'gratismu 7 hari, bukan 30 hari'),
                   ],
                 ),
               ),

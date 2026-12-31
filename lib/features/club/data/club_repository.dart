@@ -21,6 +21,11 @@ class MembershipStatus {
 
   /// Batas memperpanjang paket yang sudah berakhir (masa tenggang 7 hari).
   final DateTime? graceUntil;
+  final DateTime? startedAt;
+
+  /// Lama Free Trial bila diklaim sekarang: 30 hari, atau 7 hari bila akun
+  /// dengan email ini baru dihapus (keputusan pengguna, 2026-12-31).
+  final int trialDays;
 
   const MembershipStatus({
     required this.planName,
@@ -29,6 +34,8 @@ class MembershipStatus {
     this.expiredAt,
     this.durationMonths,
     this.graceUntil,
+    this.startedAt,
+    this.trialDays = 30,
   });
 
   /// Aturan RFS Rextra Club 1.2: Starter hanya sekali per akun, untuk user
@@ -55,7 +62,13 @@ class MembershipStatus {
     if (graceUntil != null || !until.isAfter(now)) {
       return MembershipExpiry.ended;
     }
-    return daysLeft(now)! <= 7
+    // Uji coba 7 hari baru diingatkan 3 hari sebelum habis, bukan sejak
+    // hari pertama.
+    final start = startedAt;
+    final short = planName == 'Starter' &&
+        start != null &&
+        until.difference(start).inDays <= 7;
+    return daysLeft(now)! <= (short ? 3 : 7)
         ? MembershipExpiry.ending
         : MembershipExpiry.active;
   }
@@ -65,6 +78,8 @@ class MembershipStatus {
     final paid = json['paid_cycle_count'];
     final months = json['duration_months'];
     final grace = json['grace_until'];
+    final started = json['started_at'];
+    final trial = json['starter_trial_days'];
     return MembershipStatus(
       planName: json['plan_name'] as String? ?? 'Standard',
       hasClaimedStarter: json['has_claimed_starter'] == true,
@@ -72,6 +87,8 @@ class MembershipStatus {
       expiredAt: expired is String ? DateTime.tryParse(expired) : null,
       durationMonths: months is num ? months.toInt() : null,
       graceUntil: grace is String ? DateTime.tryParse(grace) : null,
+      startedAt: started is String ? DateTime.tryParse(started) : null,
+      trialDays: trial is num && trial > 0 ? trial.toInt() : 30,
     );
   }
 }

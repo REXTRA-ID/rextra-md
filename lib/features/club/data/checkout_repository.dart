@@ -918,11 +918,14 @@ class CheckoutRepository {
     }
   }
 
-  /// Riwayat Transaksi, terbaru dulu. Null bila gagal dimuat.
+  /// Riwayat Transaksi, terbaru dulu, dari tanggal [from] sampai akhir hari
+  /// [until]. Null bila gagal dimuat.
   Future<TransactionPage?> transactions(
       {TransactionCategory category = TransactionCategory.all,
       String search = '',
       TransactionStatus? status,
+      DateTime? from,
+      DateTime? until,
       int page = 0}) async {
     try {
       final q = search.trim();
@@ -932,6 +935,14 @@ class CheckoutRepository {
         if (category.code != null) 'category': category.code,
         if (q.isNotEmpty) 'search': q,
         if (status != null) 'state': status.code,
+        if (from != null && until != null) ...{
+          'from': DateTime(from.year, from.month, from.day)
+              .toUtc()
+              .toIso8601String(),
+          'to': DateTime(until.year, until.month, until.day + 1)
+              .toUtc()
+              .toIso8601String(),
+        },
       });
       if (res.statusCode != 200 || res.data is! Map) return null;
       final data = _data(res);

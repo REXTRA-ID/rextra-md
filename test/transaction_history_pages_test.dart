@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/utils/external_link.dart';
+import 'package:rextra_app/core/widgets/date_input_field.dart';
 import 'package:rextra_app/features/club/data/checkout_repository.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/checkout_page.dart';
@@ -162,7 +163,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(_lastQuery(a)['search'], 'ZZZ');
     expect(find.text('Transaksi tidak ditemukan'), findsOneWidget);
-    expect(find.text('Coba kata kunci lain atau periksa ID transaksi.'),
+    expect(
+        find.text(
+            'Coba ubah tanggal, kata kunci lain, atau periksa ID transaksi.'),
         findsOneWidget);
   });
 
@@ -172,15 +175,15 @@ void main() {
       'GET /checkout/transactions':
           FakeReply(200, fixture('checkout_transactions_empty.json')),
     });
-    expect(find.text('Belum ada transaksi'), findsOneWidget);
+    expect(find.text('Tidak ada transaksi'), findsOneWidget);
     expect(
-        find.text('Transaksi akan muncul setelah kamu membeli membership '
-            'atau top up token.'),
+        find.textContaining('Pilih tanggal lain untuk melihat transaksi '
+            'sebelumnya.'),
         findsOneWidget);
     await _tap(tester, find.text('Club'));
-    expect(find.text('Belum ada transaksi membership'), findsOneWidget);
+    expect(find.text('Tidak ada transaksi membership'), findsOneWidget);
     await _tap(tester, find.text('Token'));
-    expect(find.text('Belum ada transaksi token'), findsOneWidget);
+    expect(find.text('Tidak ada transaksi token'), findsOneWidget);
   });
 
   testWidgets('gagal dimuat lalu Coba Lagi', (tester) async {
@@ -337,11 +340,53 @@ void main() {
     expect(_lastQuery(a)['state'], 'failed');
     expect(find.text('Status: Gagal'), findsOneWidget);
     expect(find.text('Transaksi tidak ditemukan'), findsOneWidget);
-    expect(
-        find.text('Coba ubah filter status atau kata kunci.'), findsOneWidget);
+    expect(find.text('Coba ubah tanggal, filter status, atau kata kunci.'),
+        findsOneWidget);
     await _tap(tester, find.text('Status: Gagal'));
     await _tap(tester, find.text('Semua status'));
     expect(_lastQuery(a).containsKey('state'), isFalse);
+  });
+
+  testWidgets('selalu satu rentang tanggal, paling lama 31 hari',
+      (tester) async {
+    final a = await _pump(tester, _replies());
+    final now = DateTime.now();
+    DateTime sent(String k) => DateTime.parse(_lastQuery(a)[k]).toLocal();
+    expect(sent('from'), DateTime(now.year, now.month, now.day - 30));
+    expect(sent('to'), DateTime(now.year, now.month, now.day + 1));
+
+    // Tanggal awal jauh ke belakang: tanggal akhir ikut, tetap 31 hari.
+    await _tap(tester, find.byIcon(Icons.calendar_month_rounded));
+    tester
+        .widget<DateInputField>(find.byType(DateInputField).first)
+        .onChanged(DateTime(2026, 1, 1));
+    await tester.pump();
+    expect(find.text('31-01-2026'), findsOneWidget);
+    await _tap(tester, find.text('Tampilkan'));
+    expect(find.text('1 Jan 2026 – 31 Jan 2026'), findsOneWidget);
+    expect(sent('from'), DateTime(2026, 1, 1));
+    expect(sent('to'), DateTime(2026, 2, 1));
+
+    // Tanggal akhir sebelum tanggal awal: tanggal awal ikut mundur.
+    await _tap(tester, find.byIcon(Icons.calendar_month_rounded));
+    tester
+        .widget<DateInputField>(find.byType(DateInputField).last)
+        .onChanged(DateTime(2025, 12, 31));
+    await tester.pump();
+    expect(find.text('01-12-2025'), findsOneWidget);
+    await _tap(tester, find.text('Tampilkan'));
+
+    // Pencarian dan kategori tetap memakai rentang itu.
+    await _tap(tester, find.text('Token'));
+    expect(sent('from'), DateTime(2025, 12, 1));
+    expect(_lastQuery(a)['category'], 'token');
+  });
+
+  testWidgets('memilih tanggal muat di lebar 320', (tester) async {
+    await _pump(tester, _replies(), width: 320);
+    await _tap(tester, find.byIcon(Icons.calendar_month_rounded));
+    expect(find.text('Rentang tanggal'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('berhasil: unduh faktur PDF lewat tautan', (tester) async {

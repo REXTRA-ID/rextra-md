@@ -97,6 +97,25 @@ void main() {
       expect(membershipLabel(s('Max')), 'Max - REXTRA CLUB');
     });
 
+    test('uji coba 7 hari baru diingatkan 3 hari sebelum habis', () {
+      final start = DateTime(2026, 12, 1, 10);
+      MembershipExpiry at(int trial, int left) {
+        final end = start.add(Duration(days: trial));
+        return MembershipStatus(
+                planName: 'Starter',
+                hasClaimedStarter: true,
+                paidCycleCount: 0,
+                startedAt: start,
+                expiredAt: end)
+            .expiryAt(end.subtract(Duration(days: left)));
+      }
+
+      expect(at(7, 7), MembershipExpiry.active);
+      expect(at(7, 4), MembershipExpiry.active);
+      expect(at(7, 3), MembershipExpiry.ending);
+      expect(at(30, 7), MembershipExpiry.ending);
+    });
+
     test('Club yang pernah dibeli tidak bisa klaim Starter', () {
       const m = MembershipStatus(
           planName: 'Standard', hasClaimedStarter: false, paidCycleCount: 1);
@@ -112,6 +131,20 @@ void main() {
       expect(find.textContaining('tidak termasuk token'), findsOneWidget);
       expect(find.text('Klaim Free Trial'), findsOneWidget);
       expect(find.text('Nanti saja'), findsOneWidget);
+    });
+
+    testWidgets('akun yang baru dihapus: 7 hari, dan disebut alasannya',
+        (tester) async {
+      await _pump(
+          tester,
+          _replies(
+              membership: const FakeReply(200, {
+            'data': {'plan_name': 'Standard', 'starter_trial_days': 7}
+          })));
+      expect(find.text('Coba Starter Plan gratis 7\u00A0hari'), findsOneWidget);
+      expect(
+          find.textContaining('dihapus kurang dari 1 bulan'), findsOneWidget);
+      expect(find.textContaining('30'), findsNothing);
     });
 
     testWidgets('klaim lalu lanjut ke tujuan', (tester) async {
