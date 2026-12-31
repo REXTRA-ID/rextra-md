@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../data/auth_service.dart';
+import '../data/link_token.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
@@ -200,7 +201,8 @@ class _ForgotPasswordExpiredPageState extends State<ForgotPasswordExpiredPage> {
           art: const Rexi(RexiPose.gagal, height: 190),
           title: 'Reset Kata Sandi Gagal',
           titleColor: AuthColors.error,
-          body: const Text('Maaf, tautan telah kedaluwarsa. Kamu masih dapat '
+          body: const Text(
+              'Maaf, tautan ini sudah dipakai atau kedaluwarsa. Kamu masih dapat '
               'memperoleh tautan baru dengan mengklik tombol di bawah ini.'),
           actions: [
             AuthPrimaryButton(
@@ -215,7 +217,8 @@ class _ForgotPasswordExpiredPageState extends State<ForgotPasswordExpiredPage> {
   }
 }
 
-/// 4) Buat kata sandi baru.
+/// 4) Buat kata sandi baru. Dibuka oleh halaman tautan reset milik backend
+/// (rextra://app/forgot/new?token=...).
 class NewPasswordPage extends StatefulWidget {
   final String token;
 
@@ -237,6 +240,16 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
   bool show1 = false;
   bool show2 = false;
   bool loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.token.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go('/forgot');
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -261,6 +274,12 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
       await _auth.changePassword(token: widget.token, newPassword: passC.text);
       if (!mounted) return;
       context.go('/forgot/success');
+    } on ExpiredLinkException {
+      if (!mounted) return;
+      final email = emailInToken(widget.token);
+      context.go(email == null
+          ? '/forgot'
+          : '/forgot/expired?email=${Uri.encodeQueryComponent(email)}');
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

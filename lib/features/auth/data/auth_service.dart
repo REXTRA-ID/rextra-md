@@ -25,11 +25,12 @@ class DeleteAccountFailure implements Exception {
   String toString() => message;
 }
 
-/// Tautan verifikasi kedaluwarsa atau tidak utuh; perlu minta yang baru.
+/// Tautan dari email kedaluwarsa, sudah dipakai, atau tidak utuh; perlu minta
+/// yang baru.
 class ExpiredLinkException implements Exception {
   const ExpiredLinkException();
   @override
-  String toString() => 'Tautan verifikasi sudah tidak berlaku.';
+  String toString() => 'Tautan ini sudah tidak berlaku.';
 }
 
 class AuthService {
@@ -291,11 +292,14 @@ class AuthService {
         data: {'new_password': newPassword},
         options: Options(validateStatus: (s) => s != null && s < 600),
       );
+      if (res.statusCode == 401) {
+        throw const ExpiredLinkException();
+      }
       if ((res.statusCode ?? 0) >= 400 || (res.data is Map && res.data['success'] == false)) {
         throw Exception(_serverMessage(res.data) ?? 'Gagal mengganti password');
       }
-    } on DioException catch (e) {
-      throw Exception(_errorMessage(e));
+    } on DioException {
+      throw Exception('Tidak bisa terhubung ke server');
     }
   }
 

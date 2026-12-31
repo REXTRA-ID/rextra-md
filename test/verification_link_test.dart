@@ -96,15 +96,17 @@ void main() {
     expect(find.text('LOGIN'), findsOneWidget);
   });
 
-  test('Android hanya membuka halaman verifikasi dari luar', () {
+  test('Android hanya membuka halaman verifikasi dan sandi baru dari luar', () {
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     final data = RegExp(r'<data[^>]*android:scheme="rextra"[^>]*>')
         .allMatches(manifest)
         .map((m) => m[0]!)
         .toList();
-    expect(data, hasLength(1));
-    expect(data.single, contains('android:host="app"'));
-    expect(data.single, contains('android:path="/verifikasi-akun"'));
+    expect(data, hasLength(2));
+    for (final (i, path) in ['/verifikasi-akun', '/forgot/new'].indexed) {
+      expect(data[i], contains('android:host="app"'));
+      expect(data[i], contains('android:path="$path"'));
+    }
   });
 }

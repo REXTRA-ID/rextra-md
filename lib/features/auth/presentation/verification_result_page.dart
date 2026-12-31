@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/brand/brand_widgets.dart';
 import '../data/auth_service.dart';
+import '../data/link_token.dart';
 import 'widgets/auth_kit.dart';
 
 /// Dibuka oleh tombol "Buka aplikasi REXTRA" di halaman verifikasi backend
@@ -59,23 +58,10 @@ class _VerificationResultPageState extends State<VerificationResultPage> {
     }
   }
 
-  /// Email pemilik tautan, supaya bisa langsung minta yang baru. Isi token
-  /// hanya dibaca, tidak dipercaya; server yang memutuskan.
-  String? get _email {
-    try {
-      final claims = jsonDecode(utf8.decode(
-          base64Url.decode(base64Url.normalize(widget.token.split('.')[1]))));
-      final email = claims is Map ? claims['email'] : null;
-      return email is String && email.isNotEmpty ? email : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final ok = _state == _VerifyState.success;
-    final email = _expired ? _email : null;
+    final email = _expired ? emailInToken(widget.token) : null;
     final retry = !ok && !_expired;
     return Scaffold(
       appBar: const BrandAppBar(),
