@@ -12,6 +12,7 @@ import 'core/crash_report.dart';
 import 'core/firebase/firebase_setup.dart';
 import 'core/phone_back.dart';
 import 'core/router.dart';
+import 'features/auth/presentation/session_host.dart';
 import 'features/notifikasi/push_host.dart';
 import 'features/persona/presentation/persona_missions.dart';
 import 'core/storage/secure_storage.dart';
@@ -80,7 +81,9 @@ class RextraApp extends ConsumerWidget {
             value: SystemUiOverlayStyle.dark,
             child: PersonaUpgradeListener(
                 navigatorKey: rootNavigatorKey,
-                child: PushHost(router: router, child: child!)),
+                child: SessionHost(
+                    router: router,
+                    child: PushHost(router: router, child: child!))),
           ),
           scrollBehavior: const _NoGlowScrollBehavior(),
           theme: rextraTheme(),

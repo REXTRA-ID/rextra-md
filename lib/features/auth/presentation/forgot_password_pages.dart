@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../data/auth_service.dart';
 import '../data/link_token.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
+import '../../kenalidiri/kenalidiri_controller.dart' show forgetAccount;
 import 'widgets/auth_kit.dart';
 
 /// 1) Lupa kata sandi: minta email.
@@ -219,7 +221,7 @@ class _ForgotPasswordExpiredPageState extends State<ForgotPasswordExpiredPage> {
 
 /// 4) Buat kata sandi baru. Dibuka oleh halaman tautan reset milik backend
 /// (rextra://app/forgot/new?token=...).
-class NewPasswordPage extends StatefulWidget {
+class NewPasswordPage extends ConsumerStatefulWidget {
   final String token;
 
   /// Untuk tes; tanpa ini memakai [AuthService] biasa.
@@ -227,11 +229,11 @@ class NewPasswordPage extends StatefulWidget {
   const NewPasswordPage({super.key, required this.token, this.auth});
 
   @override
-  State<NewPasswordPage> createState() => _NewPasswordPageState();
+  ConsumerState<NewPasswordPage> createState() => _NewPasswordPageState();
 }
 
 /// Buat Kata Sandi Baru, desain "Verifikasi Email + Registrasi".
-class _NewPasswordPageState extends State<NewPasswordPage> {
+class _NewPasswordPageState extends ConsumerState<NewPasswordPage> {
   final _formKey = GlobalKey<FormState>();
   final passC = TextEditingController();
   final confirmC = TextEditingController();
@@ -271,8 +273,10 @@ class _NewPasswordPageState extends State<NewPasswordPage> {
 
     setState(() => loading = true);
     try {
-      await _auth.changePassword(token: widget.token, newPassword: passC.text);
+      final signedOut = await _auth.changePassword(
+          token: widget.token, newPassword: passC.text);
       if (!mounted) return;
+      if (signedOut) forgetAccount(ref);
       context.go('/forgot/success');
     } on ExpiredLinkException {
       if (!mounted) return;
@@ -366,8 +370,8 @@ class PasswordResetSuccessPage extends StatelessWidget {
         child: AuthStatusView(
           art: const Rexi(RexiPose.kunci, height: 170),
           title: 'Kata Sandi Berhasil Diperbarui',
-          body: const Text('Kata sandi kamu berhasil diperbarui. Silakan '
-              'kembali ke halaman login untuk masuk.'),
+          body: const Text('Demi keamanan, akunmu keluar dari semua '
+              'perangkat. Masuk lagi dengan kata sandi yang baru.'),
           actions: [
             AuthPrimaryButton(
               label: 'Kembali',

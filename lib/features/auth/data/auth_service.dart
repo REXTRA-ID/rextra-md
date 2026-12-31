@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show protected;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/live/live_updates.dart';
@@ -9,6 +9,7 @@ import '../../../core/storage/secure_storage.dart';
 import '../../notifikasi/push.dart';
 import '../../profil_studi/study_profile.dart';
 import '../../umur/age_info.dart';
+import 'link_token.dart';
 
 class DeleteAccountFailure implements Exception {
   const DeleteAccountFailure(this.message,
@@ -185,7 +186,6 @@ class AuthService {
   }
 
   /// Membuang sesi di HP ini tanpa memberi tahu server.
-  @protected
   Future<void> endLocalSession() async {
     await AppSecureStorage.deleteToken();
     ApiClient.detachBearer();
@@ -281,7 +281,9 @@ class AuthService {
     }
   }
 
-  Future<void> changePassword({
+  /// Server mengeluarkan akunnya dari semua perangkat. True kalau sesi di HP
+  /// ini milik akun itu, jadi ikut berakhir.
+  Future<bool> changePassword({
     required String token,
     required String newPassword,
   }) async {
@@ -301,6 +303,18 @@ class AuthService {
     } on DioException {
       throw Exception('Tidak bisa terhubung ke server');
     }
+    // Kata sandinya sudah berganti; masalah di HP ini tidak mengubahnya.
+    try {
+      final stored = emailInToken(await AppSecureStorage.readToken() ?? '');
+      if (stored == null ||
+          stored.toLowerCase() != emailInToken(token)?.toLowerCase()) {
+        return false;
+      }
+      await endLocalSession();
+    } catch (e) {
+      debugPrint('Mengakhiri sesi: $e');
+    }
+    return true;
   }
 
   // ---------------- helpers ----------------

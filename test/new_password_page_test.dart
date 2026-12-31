@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,27 @@ import 'package:rextra_app/features/auth/presentation/verification_result_page.d
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_adapter.dart';
+
+/// Token palsu yang isinya menyebut [email].
+String _tokenOf(String email) {
+  final claims = base64Url
+      .encode(utf8.encode(jsonEncode({'email': email})))
+      .replaceAll('=', '');
+  return 'a.$claims.b';
+}
+
+/// Tanpa Firebase dan Google, yang tidak ada di tes.
+class _Auth extends AuthService {
+  _Auth(FakeAdapter adapter) : super(dio: fakeDio(adapter));
+  static var ended = 0;
+  static var fails = false;
+
+  @override
+  Future<void> endLocalSession() async {
+    ended++;
+    if (fails) throw StateError('penyimpanan rusak');
+  }
+}
 
 Future<FakeAdapter> _pump(WidgetTester tester,
     {String token = 'tok',
@@ -24,8 +46,8 @@ Future<FakeAdapter> _pump(WidgetTester tester,
   final router = GoRouter(initialLocation: '/forgot/new', routes: [
     GoRoute(
         path: '/forgot/new',
-        builder: (_, __) => NewPasswordPage(
-            token: token, auth: AuthService(dio: fakeDio(adapter)))),
+        builder: (_, __) =>
+            NewPasswordPage(token: token, auth: _Auth(adapter))),
     GoRoute(
         path: '/forgot',
         builder: (_, __) => const Scaffold(body: Text('MINTA'))),
@@ -40,7 +62,8 @@ Future<FakeAdapter> _pump(WidgetTester tester,
         path: '/login',
         builder: (_, __) => const Scaffold(body: Text('LOGIN'))),
   ]);
-  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+  await tester.pumpWidget(
+      ProviderScope(child: MaterialApp.router(routerConfig: router)));
   await tester.pumpAndSettle();
   return adapter;
 }
@@ -59,12 +82,46 @@ const _expired = FakeReply(401, {
 });
 
 void main() {
+  setUp(() {
+    _Auth.ended = 0;
+    _Auth.fails = false;
+    FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  for (final (name, stored, reply, ended) in [
+    ('akun yang sama: sesi di HP ini ikut berakhir', 'Rara@contoh.id', 200, 1),
+    ('akun lain yang sedang masuk dibiarkan', 'budi@contoh.id', 200, 0),
+    ('gagal mengganti: sesi dibiarkan', 'rara@contoh.id', 500, 0),
+  ]) {
+    testWidgets(name, (tester) async {
+      FlutterSecureStorage.setMockInitialValues(
+          {'auth_token': _tokenOf(stored)});
+      await _pump(tester,
+          token: _tokenOf('rara@contoh.id'),
+          reply: FakeReply(reply, {'success': reply == 200}));
+      await _submit(tester);
+      expect(_Auth.ended, ended);
+      expect(find.text('Kata Sandi Berhasil Diperbarui'),
+          reply == 200 ? findsOneWidget : findsNothing);
+    });
+  }
+
+  testWidgets('gagal membersihkan HP: kata sandi tetap dilaporkan berhasil',
+      (tester) async {
+    _Auth.fails = true;
+    FlutterSecureStorage.setMockInitialValues(
+        {'auth_token': _tokenOf('rara@contoh.id')});
+    await _pump(tester, token: _tokenOf('rara@contoh.id'));
+    await _submit(tester);
+    expect(_Auth.ended, 1);
+    expect(find.text('Kata Sandi Berhasil Diperbarui'), findsOneWidget);
+    expect(find.textContaining('semua perangkat'), findsOneWidget);
+  });
+
   testWidgets('tautan sudah dipakai: halaman kedaluwarsa dengan email pemilik',
       (tester) async {
-    final claims = base64Url
-        .encode(utf8.encode(jsonEncode({'email': 'rara+uji@contoh.id'})))
-        .replaceAll('=', '');
-    await _pump(tester, token: 'a.$claims.b', reply: _expired);
+    await _pump(tester, token: _tokenOf('rara+uji@contoh.id'), reply: _expired);
     await _submit(tester);
     expect(find.text('Reset Kata Sandi Gagal'), findsOneWidget);
     expect(find.text('Kirim Ulang'), findsOneWidget);
@@ -127,7 +184,8 @@ void main() {
       (tester) async {
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(MaterialApp.router(routerConfig: app.router));
+    await tester.pumpWidget(
+        ProviderScope(child: MaterialApp.router(routerConfig: app.router)));
     Future<void> open(String link) async {
       app.router.go(link);
       await tester.pumpAndSettle();
