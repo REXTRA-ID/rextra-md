@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show protected;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/live/live_updates.dart';
@@ -8,6 +9,21 @@ import '../../../core/storage/secure_storage.dart';
 import '../../notifikasi/push.dart';
 import '../../profil_studi/study_profile.dart';
 import '../../umur/age_info.dart';
+
+class DeleteAccountFailure implements Exception {
+  const DeleteAccountFailure(this.message,
+      {this.unpaidBill = false, this.sessionEnded = false});
+  final String message;
+
+  /// Ada tagihan yang harus dibatalkan dulu.
+  final bool unpaidBill;
+
+  /// Server menolak token: sesi di HP ini sudah dibuang.
+  final bool sessionEnded;
+
+  @override
+  String toString() => message;
+}
 
 class AuthService {
   /// [dio] hanya untuk tes; aplikasi memakai klien bersama [ApiClient.dio].
@@ -156,13 +172,52 @@ class AuthService {
     } catch (_) {
       // noop
     } finally {
-      await AppSecureStorage.deleteToken();
-      ApiClient.detachBearer();
-      // bersihin Firebase & Google
-      try { await closeLiveSession(); } catch (_) {}
-      try { await FirebaseAuth.instance.signOut(); } catch (_) {}
-      try { await GoogleSignIn().signOut(); } catch (_) {}
+      await endLocalSession();
     }
+  }
+
+  /// Membuang sesi di HP ini tanpa memberi tahu server.
+  @protected
+  Future<void> endLocalSession() async {
+    await AppSecureStorage.deleteToken();
+    ApiClient.detachBearer();
+    // bersihin Firebase & Google
+    try { await closeLiveSession(); } catch (_) {}
+    try { await FirebaseAuth.instance.signOut(); } catch (_) {}
+    try { await GoogleSignIn().signOut(); } catch (_) {}
+  }
+
+  /// Menghapus akun secara permanen di server, lalu sesi di HP ini. Melempar
+  /// [DeleteAccountFailure] bila akun belum terhapus.
+  Future<void> deleteAccount() async {
+    final Response res;
+    try {
+      res = await _dio.delete(
+        '/auth/me',
+        data: {'confirm': 'HAPUS'},
+        options: Options(validateStatus: (s) => s != null && s < 600),
+      );
+    } on DioException {
+      throw const DeleteAccountFailure(
+          'Belum ada jawaban dari server. Cek koneksimu, lalu coba lagi.');
+    }
+    final status = res.statusCode ?? 0;
+    if (status == 401) {
+      await endLocalSession();
+      throw const DeleteAccountFailure(
+          'Sesimu sudah berakhir. Masuk lagi untuk memeriksa akunmu.',
+          sessionEnded: true);
+    }
+    if (status == 409 || status == 403) {
+      throw DeleteAccountFailure(
+          _serverMessage(res.data) ?? 'Akun ini belum bisa dihapus.',
+          unpaidBill: status == 409);
+    }
+    if (status != 200) {
+      throw const DeleteAccountFailure(
+          'Akun belum terhapus. Coba lagi sebentar.');
+    }
+    await endLocalSession();
   }
 
   Future<String> verifyEmail({required String token}) async {

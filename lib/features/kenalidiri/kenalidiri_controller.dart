@@ -79,6 +79,13 @@ final kenaliDiriProvider =
   return controller;
 });
 
+/// Membuang data akun yang masih ada di memori, supaya tidak terlihat oleh
+/// akun yang masuk berikutnya di perangkat yang sama.
+void forgetAccount(WidgetRef ref) {
+  ref.invalidate(personaProvider);
+  ref.invalidate(kenaliDiriProvider);
+}
+
 /// The history tab an entry belongs to, from its session status when known
 /// (else its history status).
 HistoryTabType historyTabOf(HistoryEntry e) =>

@@ -13,7 +13,7 @@ import '../../foto_profil/profile_photo.dart';
 import '../../notifikasi/push_widgets.dart';
 import '../../persona/data/persona_repository.dart';
 import '../../persona/domain/persona_models.dart';
-import '../../persona/presentation/providers/persona_provider.dart';
+import '../../kenalidiri/kenalidiri_controller.dart';
 import '../../profil_studi/study_profile.dart';
 
 /// Konten tab "Profil" di halaman Home — menampilkan info akun
@@ -81,9 +81,7 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
 
   Future<void> _logout() async {
     setState(() => _loggingOut = true);
-    // Persona dan status misi akun ini tidak boleh terbawa ke akun yang
-    // masuk berikutnya di perangkat yang sama.
-    ref.invalidate(personaProvider);
+    forgetAccount(ref);
     try {
       await _auth.logout();
     } catch (_) {
@@ -206,6 +204,21 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
                   )
                 : const Icon(Icons.logout_rounded, size: 20),
             label: const Text('Keluar'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed:
+                _loggingOut ? null : () => context.push('/profil/hapus-akun'),
+            style: TextButton.styleFrom(
+                foregroundColor: Brand.body,
+                minimumSize: const Size(48, 48),
+                textStyle: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500)),
+            child: const Text('Hapus Akun'),
           ),
         ),
       ],

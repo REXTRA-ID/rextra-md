@@ -7,6 +7,8 @@ import 'package:rextra_app/features/auth/data/auth_service.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
 import 'package:rextra_app/features/home/presentation/profile_tab_view.dart';
+import 'package:rextra_app/features/kenalidiri/data/career_profile_api.dart';
+import 'package:rextra_app/features/kenalidiri/kenalidiri_controller.dart';
 import 'package:rextra_app/features/persona/data/persona_repository.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
@@ -48,6 +50,9 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
         path: '/profil/tautan',
         builder: (_, __) => const Scaffold(body: Text('TAUTAN'))),
     GoRoute(
+        path: '/profil/hapus-akun',
+        builder: (_, __) => const Scaffold(body: Text('HAPUS AKUN'))),
+    GoRoute(
         path: '/club/status',
         builder: (_, __) => const Scaffold(body: Text('CLUB'))),
   ]);
@@ -61,10 +66,18 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
   await tester.pumpAndSettle();
 }
 
+class _KenaliDiri extends KenaliDiriController {
+  _KenaliDiri(KenaliDiriState initial)
+      : super(CareerProfileApi(fakeDio(FakeAdapter({}))), PersonaState()) {
+    state = initial;
+  }
+}
+
 void main() {
   testWidgets('keluar: status misi akun ini tidak terbawa ke akun berikutnya',
       (tester) async {
     var created = 0;
+    var kenali = 0;
     await _pump(tester, {
       'username': 'Budi'
     }, extra: [
@@ -74,16 +87,21 @@ void main() {
               finalPersona: PersonaType.pathfinder,
               missionStatus: const {'career_plan_created': true})
           : PersonaState())),
+      kenaliDiriProvider.overrideWith((_) => _KenaliDiri(kenali++ == 0
+          ? const KenaliDiriState(balance: 7)
+          : const KenaliDiriState())),
     ]);
     final container =
         ProviderScope.containerOf(tester.element(find.byType(ProfileTabView)));
     expect(container.read(personaProvider).missionStatus, isNotEmpty);
+    expect(container.read(kenaliDiriProvider).balance, 7);
     await tester.ensureVisible(find.text('Keluar'));
     await tester.tap(find.text('Keluar'));
     // Keluar dari Firebase/Google tidak selesai di tes; yang dicek hanya
     // persona di memori dibuang begitu pengguna keluar.
     await tester.pump();
     expect(container.read(personaProvider).missionStatus, isEmpty);
+    expect(container.read(kenaliDiriProvider).balance, isNull);
     await tester.pump(const Duration(seconds: 1));
   });
 
@@ -132,6 +150,14 @@ void main() {
     await tester.tap(find.text('Tautan Profesional'));
     await tester.pumpAndSettle();
     expect(find.text('TAUTAN'), findsOneWidget);
+  });
+
+  testWidgets('Hapus Akun membuka halamannya', (tester) async {
+    await _pump(tester, {'username': 'Budi', 'email': 'b@x.id'});
+    await tester.ensureVisible(find.text('Hapus Akun'));
+    await tester.tap(find.text('Hapus Akun'));
+    await tester.pumpAndSettle();
+    expect(find.text('HAPUS AKUN'), findsOneWidget);
   });
 
   testWidgets('menu Rextra Club menampilkan status dan membuka halaman status',
