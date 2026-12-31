@@ -133,7 +133,7 @@ const guideSteps = <GuideId, List<GuideStep>>{
         'Jalur karier dan wawasan pasar kerjanya dikumpulkan di sini.',
         target: 'profesi.isi'),
     GuideStep('profesi.rencana', RexiPose.menulis, 'Suka dengan profesi ini?',
-        'Tombol ini memasukkannya ke Rencana Karier, lengkap dengan posisi tujuannya.'),
+        'Tombol ini membuka formulir Rencana Karier. Posisi tujuannya sudah terisi.'),
     GuideStep('profesi.kecocokan', RexiPose.cari, 'Cocok tidak denganmu?',
         'Ini bagian yang paling seru. Ketuk Cek Kecocokan, ayo kita cari tahu.',
         tap: GuideTap.away),

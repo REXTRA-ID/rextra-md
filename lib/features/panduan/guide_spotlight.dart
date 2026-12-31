@@ -122,7 +122,12 @@ class _GuideHostState extends ConsumerState<GuideHost> {
   @override
   void didUpdateWidget(GuideHost old) {
     super.didUpdateWidget(old);
-    if (!old.ready && widget.ready) _attempt();
+    if (!old.ready && widget.ready) {
+      // Beranda tetap hidup saat pindah tab: kembali ke sini berarti dibuka
+      // lagi.
+      _dismissed = false;
+      _attempt();
+    }
   }
 
   @override
@@ -402,6 +407,9 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
                 ),
               ),
               if (!_moving && hole != null) ...[
+                // Teks besar: kartu bisa menutupi sorotan yang harus diketuk,
+                // jadi area ketuknya di atas kartu.
+                if (_action != null) _placeCard(size, hole),
                 Positioned.fromRect(
                   rect: hole,
                   child: _action == null
@@ -422,7 +430,7 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
                               onTap: _tap),
                         ),
                 ),
-                _placeCard(size, hole),
+                if (_action == null) _placeCard(size, hole),
               ],
             ]);
           }),

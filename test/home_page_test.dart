@@ -637,6 +637,28 @@ void main() {
     });
   });
 
+  testWidgets('panduan Beranda ditutup dengan kembali, lanjut saat dibuka lagi',
+      (tester) async {
+    signInForGuide();
+    await _pump(tester, {'GET /auth/me': _me}, persona: PersonaType.pathfinder);
+    await waitGuide(tester);
+    await tester.tap(find.byKey(const Key('panduan-sorotan')));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await waitGuide(tester);
+    expect(guideCard, findsNothing);
+    void go(int i) => tester
+        .widget<HomeNavBar>(find.byKey(const Key('home-navbar')))
+        .onSelected(i);
+    go(4);
+    await tester.pumpAndSettle();
+    go(0);
+    await tester.pumpAndSettle();
+    await waitGuide(tester);
+    expect(find.text('Empat pintu favoritku'), findsOneWidget);
+  });
+
   for (final size in const [Size(393, 852), Size(320, 640)]) {
     testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
       signInForGuide();

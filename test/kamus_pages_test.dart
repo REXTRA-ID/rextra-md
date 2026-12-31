@@ -297,4 +297,31 @@ void main() {
           ['kecocokan.tes']);
     });
   }
+
+  testWidgets('teks 1,6x di layar 320: bagian wajib ketuk tetap bisa diketuk',
+      (tester) async {
+    signInForGuide();
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(
+        tester,
+        {
+          _detail: FakeReply(200, fixture('kamus_detail_full.json')),
+          '$_detail/fit': FakeReply(200, fixture('kamus_fit_medium.json')),
+        },
+        width: 320,
+        height: 640);
+    await waitGuide(tester);
+    // Kamus, detail, lalu kecocokan: hanya dengan mengetuk sorotan.
+    for (var i = 0;
+        i < 20 && find.text('Dua kode, kita bandingkan').evaluate().isEmpty;
+        i++) {
+      await tester.tap(find.byKey(const Key('panduan-sorotan')),
+          warnIfMissed: false);
+      await tester.pumpAndSettle();
+      await waitGuide(tester);
+    }
+    expect(find.text('Dua kode, kita bandingkan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
