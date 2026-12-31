@@ -31,6 +31,7 @@ class _PhoneBack extends RootBackButtonDispatcher {
   /// Bagian dari tes persona pertama.
   static const _personaSteps = {
     '/persona/info',
+    '/persona/perkenalan',
     '/persona/intro',
     '/persona/quistionnaire',
   };

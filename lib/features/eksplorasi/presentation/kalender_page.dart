@@ -8,6 +8,8 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/exploration_repository.dart';
 import 'eksplorasi_widgets.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 const _weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const _weekdayNames = [
@@ -68,7 +70,8 @@ class _KalenderPageState extends ConsumerState<KalenderPage> {
                 onRetry: _reload,
               );
             }
-            return _body(stagesByDay(snap.data!));
+            return GuideHost(GuideId.kalender,
+                child: _body(stagesByDay(snap.data!)));
           },
         ),
       ),
@@ -95,13 +98,14 @@ class _KalenderPageState extends ConsumerState<KalenderPage> {
             onNext: () => _shiftMonth(1),
           ),
           const SizedBox(height: 8),
-          _MonthGrid(
-            month: _month,
-            today: today,
-            selected: _selected,
-            counts: {for (final e in days.entries) e.key: e.value.length},
-            onSelect: (d) => setState(() => _selected = d),
-          ),
+          GuideTarget('kalender.bulan',
+              child: _MonthGrid(
+                month: _month,
+                today: today,
+                selected: _selected,
+                counts: {for (final e in days.entries) e.key: e.value.length},
+                onSelect: (d) => setState(() => _selected = d),
+              )),
           const SizedBox(height: 20),
           if (days.isEmpty)
             const _NoDeadlines()

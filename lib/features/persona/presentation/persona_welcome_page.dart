@@ -1,17 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../auth/presentation/widgets/brand_sky.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_store.dart';
 
 /// Perkenalan Rexi sesudah akun jadi, satu suasana dengan onboarding.
-class PersonaWelcomePage extends StatelessWidget {
+class PersonaWelcomePage extends ConsumerWidget {
   const PersonaWelcomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Gambaran singkat cukup sekali per akun.
+    Future<void> next() async {
+      final seen = await ref.read(guideStoreProvider).load();
+      if (!context.mounted) return;
+      context.push(seen?.contains(introSeenId) ?? false
+          ? '/persona/intro'
+          : '/persona/perkenalan');
+    }
+
     final size = MediaQuery.sizeOf(context);
     final rexi = size.height * (brandRoomy(context) ? 0.3 : 0.2);
     return Scaffold(
@@ -79,7 +91,7 @@ class PersonaWelcomePage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
                 child: Pressable(
                   child: ElevatedButton(
-                    onPressed: () => context.push('/persona/intro'),
+                    onPressed: next,
                     style: ElevatedButton.styleFrom(
                       elevation: 0,
                       backgroundColor: Colors.white,

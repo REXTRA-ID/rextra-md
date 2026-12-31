@@ -9,6 +9,8 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../kenalidiri/presentation/kenali_widgets.dart';
 import '../../persona/presentation/persona_missions.dart';
 import '../data/career_plan_repository.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 /// Pintu masuk Rencana Karier: intro bila belum ada rencana, daftar bila
 /// sudah ada.
@@ -29,38 +31,42 @@ class RencanaKarierPage extends ConsumerWidget {
     final list = loading || plans.hasError ? null : plans.value!;
     final intro = list != null && list.isEmpty;
 
-    return BrandHeroPage(
-      heading: intro
-          ? 'Halo, Selamat Datang di Rencana Karier!'
-          : 'Rencana Karier Saya',
-      message: intro
-          ? 'Susun tujuan kariermu dan langkah untuk mencapainya.'
-          : 'Ketuk rencana untuk melihat skill dan roadmapnya.',
-      pose: RexiPose.peta,
-      onBack: () => popOrGo(context, '/home'),
-      bottom: list == null
-          ? null
-          : AuthPrimaryButton(
-              label: intro ? 'Buat Sekarang' : 'Buat Rencana Baru',
-              onPressed: () => context.push('/rencana-karier/buat'),
-            ),
-      child: loading
-          ? const CareerPlanLoading()
-          : plans.hasError
-              ? CareerPlanLoadError(
-                  title: 'Rencana karier belum bisa dimuat',
-                  message: careerPlanError(plans.error!),
-                  onRetry: () => ref.invalidate(careerPlansProvider))
-              : intro
-                  ? const _Intro()
-                  : Column(children: [
-                      for (final (i, p) in list!.indexed)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: Reveal(order: i, child: _PlanCard(plan: p)),
-                        ),
-                    ]),
-    );
+    return GuideHost(GuideId.rencana,
+        ready: list != null,
+        child: BrandHeroPage(
+          heading: intro
+              ? 'Halo, Selamat Datang di Rencana Karier!'
+              : 'Rencana Karier Saya',
+          message: intro
+              ? 'Susun tujuan kariermu dan langkah untuk mencapainya.'
+              : 'Ketuk rencana untuk melihat skill dan roadmapnya.',
+          pose: RexiPose.peta,
+          onBack: () => popOrGo(context, '/home'),
+          bottom: list == null
+              ? null
+              : GuideTarget('rencana.buat',
+                  child: AuthPrimaryButton(
+                    label: intro ? 'Buat Sekarang' : 'Buat Rencana Baru',
+                    onPressed: () => context.push('/rencana-karier/buat'),
+                  )),
+          child: loading
+              ? const CareerPlanLoading()
+              : plans.hasError
+                  ? CareerPlanLoadError(
+                      title: 'Rencana karier belum bisa dimuat',
+                      message: careerPlanError(plans.error!),
+                      onRetry: () => ref.invalidate(careerPlansProvider))
+                  : intro
+                      ? const _Intro()
+                      : Column(children: [
+                          for (final (i, p) in list!.indexed)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child:
+                                  Reveal(order: i, child: _PlanCard(plan: p)),
+                            ),
+                        ]),
+        ));
   }
 }
 

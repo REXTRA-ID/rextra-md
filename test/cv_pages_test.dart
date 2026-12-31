@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/utils/external_link.dart';
 import 'package:rextra_app/features/club/data/checkout_repository.dart';
@@ -18,6 +19,7 @@ import 'support/fake_adapter.dart';
 import 'support/open_plans.dart';
 import 'support/fixed_persona.dart';
 import 'support/phone_form.dart';
+import 'support/guide.dart';
 
 class _Education extends EducationRepository {
   _Education(this.data);
@@ -515,4 +517,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester,
+          {'GET /cv-documents': FakeReply(200, fixture('cv_list.json'))},
+          location: '/cv');
+      expect(await walkGuide(tester, GuideId.cv, size: size),
+          ['cv.buat', 'cv.foto', 'cv.riwayat']);
+    });
+  }
 }

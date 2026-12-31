@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,8 @@ import 'cancel_payment_sheet.dart';
 import 'membership_status_page.dart';
 import 'service_fee.dart';
 import 'payment_method_widgets.dart' show dangerRed;
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -105,42 +108,48 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
                   : popOrGo(context, home);
             }),
         body: switch (async) {
-          AsyncData(value: final ClubPayment p) => RefreshIndicator(
-              onRefresh: () =>
-                  ref.refresh(clubPaymentProvider(widget.transactionId).future),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-                children: [
-                  _Header(payment: p),
-                  const SizedBox(height: 20),
-                  // Hanya QRIS: QR dari e-wallet (mis. ShopeePay) tidak bisa
-                  // dipindai dari ponsel yang sama; e-wallet memakai tombol.
-                  if (p.state == PaymentState.pending &&
-                      p.method == 'QRIS' &&
-                      p.qrString.isNotEmpty) ...[
-                    _Qr(data: p.qrString),
-                    const SizedBox(height: 16),
+          AsyncData(value: final ClubPayment p) => GuideHost(GuideId.pembayaran,
+              ready: p.state == PaymentState.pending,
+              child: RefreshIndicator(
+                onRefresh: () => ref
+                    .refresh(clubPaymentProvider(widget.transactionId).future),
+                child: ListView(
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+                  children: [
+                    _Header(payment: p),
+                    const SizedBox(height: 20),
+                    // Hanya QRIS: QR dari e-wallet (mis. ShopeePay) tidak bisa
+                    // dipindai dari ponsel yang sama; e-wallet memakai tombol.
+                    if (p.state == PaymentState.pending &&
+                        p.method == 'QRIS' &&
+                        p.qrString.isNotEmpty) ...[
+                      _Qr(data: p.qrString),
+                      const SizedBox(height: 16),
+                    ],
+                    GuideTarget('pembayaran.rincian',
+                        child: _Details(payment: p)),
+                    const SizedBox(height: 20),
+                    // OVO tidak punya halaman bayar: tagihan masuk ke aplikasi
+                    // OVO, dan status dicek ulang saat aplikasi ini dibuka lagi.
+                    if (p.state == PaymentState.pending &&
+                        p.method == 'OVO' &&
+                        p.paymentUrl.isEmpty) ...[
+                      Text(
+                          'Buka aplikasi OVO dan setujui tagihan REXTRA dari notifikasinya.',
+                          style: _text.copyWith(
+                              fontSize: 14,
+                              height: 1.5,
+                              color: AuthColors.body)),
+                      const SizedBox(height: 16),
+                    ],
+                    ..._actions(p),
+                    if (p.state == PaymentState.pending)
+                      const PushPrompt(
+                          message: 'Mau dikabari saat pembayaranmu masuk?'),
                   ],
-                  _Details(payment: p),
-                  const SizedBox(height: 20),
-                  // OVO tidak punya halaman bayar: tagihan masuk ke aplikasi
-                  // OVO, dan status dicek ulang saat aplikasi ini dibuka lagi.
-                  if (p.state == PaymentState.pending &&
-                      p.method == 'OVO' &&
-                      p.paymentUrl.isEmpty) ...[
-                    Text(
-                        'Buka aplikasi OVO dan setujui tagihan REXTRA dari notifikasinya.',
-                        style: _text.copyWith(
-                            fontSize: 14, height: 1.5, color: AuthColors.body)),
-                    const SizedBox(height: 16),
-                  ],
-                  ..._actions(p),
-                  if (p.state == PaymentState.pending)
-                    const PushPrompt(
-                        message: 'Mau dikabari saat pembayaranmu masuk?'),
-                ],
-              ),
-            ),
+                ),
+              )),
           AsyncLoading() => const Center(child: CircularProgressIndicator()),
           _ => Center(
               child: Column(
@@ -178,11 +187,12 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
                 () => _openPayment(p.paymentUrl)),
             const SizedBox(height: 10),
           ],
-          OutlinedButton(
-            onPressed: _recheck,
-            style: _outlined,
-            child: const Text('Cek status pembayaran'),
-          ),
+          GuideTarget('pembayaran.cek',
+              child: OutlinedButton(
+                onPressed: _recheck,
+                style: _outlined,
+                child: const Text('Cek status pembayaran'),
+              )),
           if (p.cancellable) ...[
             const SizedBox(height: 6),
             TextButton(

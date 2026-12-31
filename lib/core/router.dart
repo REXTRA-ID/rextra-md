@@ -57,6 +57,9 @@ import '../features/jejakstudi/presentation/education_detail_page.dart';
 import '../features/jejakstudi/presentation/education_form_pages.dart';
 import '../features/jejakstudi/presentation/jejak_studi_home_page.dart';
 import '../features/jejakstudi/presentation/jejak_studi_success_page.dart';
+import '../features/panduan/guide_content.dart';
+import '../features/panduan/guide_pages.dart';
+import '../features/persona/domain/persona_models.dart';
 
 // Halaman yang tidak boleh diakses lagi kalau sesi login masih aktif —
 // mencegah user "kembali" ke sini lewat tombol back browser setelah login.
@@ -352,6 +355,22 @@ final router = GoRouter(
         path: '/profil/hapus-akun',
         builder: (_, __) => const DeleteAccountPage()),
     GoRoute(path: '/profil/ai', builder: (_, __) => const AiDataPage()),
+    GoRoute(path: '/profil/panduan', builder: (_, __) => const GuideListPage()),
+    GoRoute(
+      path: '/persona/perkenalan',
+      builder: (_, s) =>
+          GuideIntroPage(replay: s.uri.queryParameters['ulang'] == '1'),
+    ),
+    GoRoute(
+      path: '/persona/naik/:to',
+      redirect: (_, s) => upgradeGuide(
+                  PersonaType.values.asNameMap()[s.pathParameters['to']]) ==
+              null
+          ? '/persona/result'
+          : null,
+      builder: (_, s) => GuideUpgradePage(
+          to: PersonaType.values.byName(s.pathParameters['to']!)),
+    ),
     GoRoute(
       path: '/jejak-studi/berhasil',
       builder: (_, s) => JejakStudiSuccessPage(

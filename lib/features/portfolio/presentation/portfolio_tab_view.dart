@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,6 +13,8 @@ import '../../persona/presentation/providers/persona_provider.dart';
 import '../data/portfolio_repository.dart';
 import 'activity_skills.dart';
 import 'portfolio_widgets.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 /// Tab Portofolio di Beranda: kartu CV Generator dan daftar
 /// portofolio per semester.
@@ -69,69 +72,78 @@ class _PortfolioTabViewState extends ConsumerState<PortfolioTabView> {
           );
         }
         final semesters = snap.data!;
-        return RefreshIndicator(
-          onRefresh: _reload,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-            children: [
-              const _CvAtsCard(),
-              const SizedBox(height: 28),
-              Text('Portofolio Saya', style: Brand.title(18)),
-              const SizedBox(height: 4),
-              Text('Catat kegiatan ekstrakurikulermu per semester.',
-                  style: poppins.copyWith(
-                      fontSize: 13, height: 1.4, color: AuthColors.body)),
-              const SizedBox(height: 16),
-              if (semesters.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: PortfolioEmpty(
-                    body: 'Tambahkan kegiatan ekstrakurikuler yang kamu ikuti '
-                        'untuk karier masa depan.',
-                    action: AuthPrimaryButton(
-                      label: 'Tambah Portofolio',
-                      onPressed: () => _open('/portofolio/tambah'),
-                    ),
-                  ),
-                )
-              else ...[
-                for (final s in semesters) ...[
-                  _SemesterCard(
-                    semester: s,
-                    onTap: () => _open('/portofolio/semester/${s.id}'),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                const SizedBox(height: 8),
-                AuthPrimaryButton(
-                  label: 'Tambah Portofolio',
-                  onPressed: () => _open('/portofolio/tambah'),
-                ),
-                if (totalActivities(semesters) > 0) ...[
-                  const PortfolioSkillSection(),
-                  const SizedBox(height: 32),
-                  Text('Profil publik', style: Brand.title(18)),
+        return GuideHost(GuideId.portofolio,
+            child: RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                // Profil publik di ujung ikut dibangun, untuk Panduan Rexi.
+                scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                children: [
+                  const GuideTarget('portofolio.cv', child: _CvAtsCard()),
+                  const SizedBox(height: 28),
+                  Text('Portofolio Saya', style: Brand.title(18)),
                   const SizedBox(height: 4),
-                  Text(
-                      'Bagikan kegiatan pilihanmu ke recruiter lewat satu tautan. '
-                      'Kamu yang menentukan isinya.',
+                  Text('Catat kegiatan ekstrakurikulermu per semester.',
                       style: poppins.copyWith(
-                          fontSize: 13, height: 1.5, color: AuthColors.body)),
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: PortfolioOutlineButton(
-                      key: const Key('open-public'),
-                      icon: Icons.link_rounded,
-                      label: 'Atur profil publik',
-                      onPressed: () => _open('/portofolio/publik'),
-                    ),
-                  ),
+                          fontSize: 13, height: 1.4, color: AuthColors.body)),
+                  const SizedBox(height: 16),
+                  if (semesters.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: PortfolioEmpty(
+                        body:
+                            'Tambahkan kegiatan ekstrakurikuler yang kamu ikuti '
+                            'untuk karier masa depan.',
+                        action: GuideTarget('portofolio.tambah',
+                            child: AuthPrimaryButton(
+                              label: 'Tambah Portofolio',
+                              onPressed: () => _open('/portofolio/tambah'),
+                            )),
+                      ),
+                    )
+                  else ...[
+                    for (final s in semesters) ...[
+                      _SemesterCard(
+                        semester: s,
+                        onTap: () => _open('/portofolio/semester/${s.id}'),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    const SizedBox(height: 8),
+                    GuideTarget('portofolio.tambah',
+                        child: AuthPrimaryButton(
+                          label: 'Tambah Portofolio',
+                          onPressed: () => _open('/portofolio/tambah'),
+                        )),
+                    if (totalActivities(semesters) > 0) ...[
+                      const PortfolioSkillSection(),
+                      const SizedBox(height: 32),
+                      Text('Profil publik', style: Brand.title(18)),
+                      const SizedBox(height: 4),
+                      Text(
+                          'Bagikan kegiatan pilihanmu ke recruiter lewat satu tautan. '
+                          'Kamu yang menentukan isinya.',
+                          style: poppins.copyWith(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: AuthColors.body)),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: GuideTarget('portofolio.publik',
+                            child: PortfolioOutlineButton(
+                              key: const Key('open-public'),
+                              icon: Icons.link_rounded,
+                              label: 'Atur profil publik',
+                              onPressed: () => _open('/portofolio/publik'),
+                            )),
+                      ),
+                    ],
+                  ],
                 ],
-              ],
-            ],
-          ),
-        );
+              ),
+            ));
       },
     );
   }
@@ -208,7 +220,8 @@ class _SemesterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final roomy = brandRoomy(context);
+    // Di layar 320 chip status turun ke bawah teks.
+    final roomy = brandWidth(context) >= 350;
     final status = SemesterStatusChip(semester.status);
     return BrandCard(
       onTap: onTap,

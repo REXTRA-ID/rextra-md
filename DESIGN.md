@@ -75,6 +75,7 @@ direction:
 - `PushPrompt` (`lib/features/notifikasi/`): ajakan menyalakan notifikasi, kartu `ice` datar dengan dua tombol teks, hanya di tempat yang membutuhkannya. Sakelar tetapnya di Profil.
 - `PhotoCrop`, `PhotoCropFrame`, `PhotoErrorBox` (`core/photo/photo_crop.dart`): pilih dan potong foto; dipakai foto CV (3:4) dan foto profil (persegi, dengan panduan lingkaran).
 - `MembershipAvatar`: foto profil berbingkai warna paket; ikon orang bila belum ada foto. Emblem paket menempati sudut kanan bawah, jadi ajakan mengubah foto ditulis di bawahnya, bukan lencana kamera.
+- Panduan Rexi (`lib/features/panduan/`): `GuideHost` membungkus halaman, `GuideTarget` menandai bagian yang disorot, teksnya di `guide_content.dart`. Rexi bercerita sebagai teman jalan ("kita", "yuk"), satu perjalanan dari Jejak Studi sampai CV; bukan keterangan tombol. Setiap langkah tetap menyebut kegunaan nyata, paling banyak dua atau tiga kalimat pendek; langkah membayar tanpa kiasan dan harga tidak ditulis di teks. Halaman baru dengan fitur utama ikut diberi panduan.
 - `BrandIconTile`, `RexiMessage` (kosong/gagal), `Rexi`, `Reveal`, `Pressable`.
 
 ## Status

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,8 @@ import '../data/checkout_repository.dart';
 import 'membership_widgets.dart';
 import 'payment_method_widgets.dart';
 import 'promo_page.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -180,61 +183,65 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage>
     final credit = q?.credit ?? 0;
     final query =
         PromoQuery(planId: plan.id, durationId: price.id, bundleId: bundle?.id);
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              _Summary(plan: plan, price: price, current: current),
-              const SizedBox(height: 22),
-              _TokenAddOn(bundle: bundle, onTap: _pickBundle),
-              const SizedBox(height: 22),
-              PaymentMethodPicker(
-                total: total,
-                selected: c,
-                onSelect: selectChannel,
-                phone: phone,
-                phoneError: phoneError,
-                onPhoneChanged: onPhoneChanged,
+    return GuideHost(GuideId.ringkasan,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  _Summary(plan: plan, price: price, current: current),
+                  const SizedBox(height: 22),
+                  _TokenAddOn(bundle: bundle, onTap: _pickBundle),
+                  const SizedBox(height: 22),
+                  GuideTarget('ringkasan.metode',
+                      child: PaymentMethodPicker(
+                        total: total,
+                        selected: c,
+                        onSelect: selectChannel,
+                        phone: phone,
+                        phoneError: phoneError,
+                        onPhoneChanged: onPhoneChanged,
+                      )),
+                  const SizedBox(height: 22),
+                  PromoRow(
+                    query: query,
+                    code: _promo,
+                    discount: discount,
+                    error: busy ? '' : q?.promoError ?? '',
+                    onPick: () => _pickPromo(query),
+                    onRemove: () => setState(() => _promo = null),
+                  ),
+                ],
               ),
-              const SizedBox(height: 22),
-              PromoRow(
-                query: query,
-                code: _promo,
-                discount: discount,
-                error: busy ? '' : q?.promoError ?? '',
-                onPick: () => _pickPromo(query),
-                onRemove: () => setState(() => _promo = null),
-              ),
-            ],
-          ),
-        ),
-        PaymentTotalBar(
-          lines: [
-            ('Harga paket', rupiah(q?.price ?? price.finalPrice)),
-            if (bundle != null)
-              (
-                'Top up ${thousands(bundle.tokens)} token',
-                rupiah(q?.tokenPrice ?? bundle.price)
-              ),
-            if (discount > 0)
-              ('Diskon (${q!.promoCode})', '−${rupiah(discount)}'),
-            if (credit > 0)
-              (
-                'Kredit sisa paket (${q?.remainingDays ?? 0} hari)',
-                '−${rupiah(credit)}'
-              ),
+            ),
+            GuideTarget('ringkasan.total',
+                child: PaymentTotalBar(
+                  lines: [
+                    ('Harga paket', rupiah(q?.price ?? price.finalPrice)),
+                    if (bundle != null)
+                      (
+                        'Top up ${thousands(bundle.tokens)} token',
+                        rupiah(q?.tokenPrice ?? bundle.price)
+                      ),
+                    if (discount > 0)
+                      ('Diskon (${q!.promoCode})', '−${rupiah(discount)}'),
+                    if (credit > 0)
+                      (
+                        'Kredit sisa paket (${q?.remainingDays ?? 0} hari)',
+                        '−${rupiah(credit)}'
+                      ),
+                  ],
+                  total: total,
+                  fee: fee,
+                  saving: discount + credit,
+                  busy: busy,
+                  paying: _paying,
+                  onPay: usable && !_paying ? () => _pay(plan, price, q) : null,
+                )),
           ],
-          total: total,
-          fee: fee,
-          saving: discount + credit,
-          busy: busy,
-          paying: _paying,
-          onPay: usable && !_paying ? () => _pay(plan, price, q) : null,
-        ),
-      ],
-    );
+        ));
   }
 }
 

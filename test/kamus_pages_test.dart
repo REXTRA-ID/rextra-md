@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/kamus_karier/data/kamus_repository.dart';
 import 'package:rextra_app/features/kamus_karier/presentation/kamus_routes.dart';
@@ -8,6 +9,7 @@ import 'package:rextra_app/features/kamus_karier/presentation/kamus_tab_view.dar
 
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
+import 'support/guide.dart';
 
 const _list = 'GET /jelajah-profesi/professions';
 const _detail = 'GET /jelajah-profesi/professions/backend-engineer';
@@ -254,4 +256,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, {});
+      expect(await walkGuide(tester, GuideId.kamus, size: size),
+          ['kamus.cari', 'kamus.kategori', 'kamus.profesi']);
+    });
+  }
 }

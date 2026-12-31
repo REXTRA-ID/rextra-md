@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'dart:ui' show SemanticsAction, Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
+import 'package:rextra_app/features/panduan/guide_pages.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/brand/brand.dart';
 import 'package:rextra_app/core/brand/brand_widgets.dart';
@@ -19,6 +21,7 @@ import 'package:rextra_app/features/persona/presentation/providers/persona_provi
 
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
+import 'support/guide.dart';
 
 Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
     {PersonaType? persona, double width = 393}) async {
@@ -42,6 +45,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
         builder: (_, __) => const Scaffold(body: Text('HADIAH'))),
     GoRoute(
         path: '/persona/result', builder: (_, __) => const PersonaResultPage()),
+    GoRoute(path: '/profil/panduan', builder: (_, __) => const GuideListPage()),
     GoRoute(
         path: '/kalender',
         builder: (_, __) => const Scaffold(body: Text('KALENDER'))),
@@ -603,5 +607,57 @@ void main() {
               .selectedIndex,
           2);
     });
+  });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, {'GET /auth/me': _me},
+          persona: PersonaType.pathfinder);
+      expect(await walkGuide(tester, GuideId.beranda, size: size), [
+        'beranda.profil',
+        'beranda.menu',
+        'beranda.navigasi',
+        'beranda.tab_profil'
+      ]);
+    });
+  }
+
+  testWidgets('Panduan Rexi dibuka dari Profil: Beranda pindah ke tabnya',
+      (tester) async {
+    signInForGuide(seen: {
+      for (final steps in guideSteps.values)
+        for (final s in steps) s.id
+    });
+    await _pump(tester, {'GET /auth/me': _me}, persona: PersonaType.pathfinder);
+    HomeNavBar bar() => tester.widget(find.byKey(const Key('home-navbar')));
+    for (final (title, tab) in [
+      ('Portofolio', 1),
+      ('Kamus Karier', 2),
+      ('Pantau Kegiatan', 3),
+      ('Beranda', 0),
+    ]) {
+      bar().onSelected(4);
+      await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.byType(HomePage)))
+          .push('/profil/panduan')
+          .ignore();
+      await tester.pumpAndSettle();
+      final row = find.descendant(
+          of: find.byType(GuideListPage), matching: find.text(title));
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.byType(GuideListPage), findsNothing);
+      expect(bar().selectedIndex, tab, reason: title);
+      await waitGuide(tester);
+      if (tab == 0) {
+        expect(find.text(guideSteps[GuideId.beranda]!.first.title),
+            findsOneWidget);
+      } else if (guideCard.evaluate().isNotEmpty) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+    }
   });
 }

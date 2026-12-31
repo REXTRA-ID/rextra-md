@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/club/data/checkout_repository.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
@@ -8,6 +9,7 @@ import 'package:rextra_app/features/club/presentation/payment_status_page.dart';
 import 'package:rextra_app/features/club/presentation/token_page.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/guide.dart';
 
 /// Token REXTRA (RFS Rextra Club G.2): paket token, jumlah kustom dengan
 /// harga bertingkat, bayar lewat Xendit, dan riwayat token.
@@ -288,4 +290,13 @@ void main() {
       expect(find.text('Lihat status membership'), findsNothing);
     });
   });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, _replies());
+      expect(await walkGuide(tester, GuideId.token, size: size),
+          ['token.saldo', 'token.paket', 'token.riwayat']);
+    });
+  }
 }

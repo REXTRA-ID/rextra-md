@@ -124,6 +124,8 @@ void main() {
     expect(find.text('Semester 3'), findsOneWidget);
     expect(find.text('Builder'), findsOneWidget);
     expect(find.text('USER'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Keluar'), 200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Keluar'), findsOneWidget);
   });
 

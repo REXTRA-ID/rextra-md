@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/eksplorasi/data/exploration_repository.dart';
 import 'package:rextra_app/features/eksplorasi/presentation/eksplorasi_routes.dart';
@@ -10,6 +11,7 @@ import 'package:rextra_app/features/portfolio/data/portfolio_repository.dart';
 import 'support/fake_adapter.dart';
 import 'support/open_plans.dart';
 import 'support/phone_form.dart';
+import 'support/guide.dart';
 
 const _created = '117c8dc8-62e9-4778-8bea-56699ffb7235';
 const _magang = '00000000-0000-4000-8000-000000000001';
@@ -399,4 +401,16 @@ void main() {
     expect(a.requests.where((r) => r.method == 'PUT'), isEmpty);
     expectOnScreen(tester, 'Nama kegiatan wajib diisi');
   });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, {
+        'GET /exploration/activities':
+            FakeReply(200, fixture('exploration_activities.json')),
+      });
+      expect(await walkGuide(tester, GuideId.kegiatan, size: size),
+          ['kegiatan.jelajah', 'kegiatan.tambah', 'kegiatan.saringan']);
+    });
+  }
 }

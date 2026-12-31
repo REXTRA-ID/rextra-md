@@ -13,6 +13,8 @@ import '../data/career_plan_repository.dart';
 import '../domain/roadmap_models.dart';
 import 'rencana_karier_page.dart';
 import 'step_sheet.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 final _strong = Brand.text(14, color: Brand.ink, weight: FontWeight.w600);
 final _text = Brand.text(13);
@@ -167,31 +169,34 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
   @override
   Widget build(BuildContext context) {
     final plan = _plan, road = _road;
-    return BrandHeroPage(
-      title: 'Rencana Karier',
-      heading: plan?.title ?? 'Rencanamu',
-      message: plan == null ? null : planStudyLine(plan),
-      pose: RexiPose.tangga,
-      onBack: () => popOrGo(context, '/rencana-karier'),
-      child: plan == null || road == null
-          ? _error == null
-              ? const CareerPlanLoading()
-              : CareerPlanLoadError(
-                  title: 'Rencana ini belum bisa dimuat',
-                  message: _error!,
-                  onRetry: () {
-                    setState(() => _error = null);
-                    _load();
-                  })
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _progress(plan, road),
-                ..._skills(road),
-                ..._roadmap(road),
-              ],
-            ),
-    );
+    return GuideHost(GuideId.roadmap,
+        ready: plan != null && road != null,
+        child: BrandHeroPage(
+          title: 'Rencana Karier',
+          heading: plan?.title ?? 'Rencanamu',
+          message: plan == null ? null : planStudyLine(plan),
+          pose: RexiPose.tangga,
+          onBack: () => popOrGo(context, '/rencana-karier'),
+          child: plan == null || road == null
+              ? _error == null
+                  ? const CareerPlanLoading()
+                  : CareerPlanLoadError(
+                      title: 'Rencana ini belum bisa dimuat',
+                      message: _error!,
+                      onRetry: () {
+                        setState(() => _error = null);
+                        _load();
+                      })
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    GuideTarget('roadmap.kemajuan',
+                        child: _progress(plan, road)),
+                    ..._skills(road),
+                    ..._roadmap(road),
+                  ],
+                ),
+        ));
   }
 
   /// Kemajuan rencana, dan ajakan menyusun langkah selama masih ada skill
@@ -348,6 +353,19 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
     ];
   }
 
+  Widget _addStep(RoadmapPeriod p, {required bool guided}) {
+    final button = TextButton.icon(
+      onPressed: _busy
+          ? null
+          : () => _edit(PlanStep(title: '', targetMonth: p.end ?? p.start)),
+      icon: const Icon(Icons.add_rounded, size: 18),
+      label:
+          Text('Tambah langkah', semanticsLabel: 'Tambah langkah ${p.label}'),
+      style: _linkStyle,
+    );
+    return guided ? GuideTarget('roadmap.tambah', child: button) : button;
+  }
+
   List<Widget> _roadmap(Roadmap road) {
     final now = MonthYear.now();
     bool allDone(List<PlanStep> steps) =>
@@ -373,16 +391,7 @@ class _CareerPlanRoadmapPageState extends ConsumerState<CareerPlanRoadmapPage> {
             current: identical(p, current),
             children: [
               for (final s in p.steps) _step(s),
-              TextButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _edit(
-                        PlanStep(title: '', targetMonth: p.end ?? p.start)),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text('Tambah langkah',
-                    semanticsLabel: 'Tambah langkah ${p.label}'),
-                style: _linkStyle,
-              ),
+              _addStep(p, guided: identical(p, current ?? road.periods.first)),
             ],
           )
         ),

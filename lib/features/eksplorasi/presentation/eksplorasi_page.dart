@@ -10,6 +10,8 @@ import '../../notifikasi/push_widgets.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/exploration_repository.dart';
 import 'eksplorasi_widgets.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 enum _Filter {
   active('Aktif'),
@@ -63,38 +65,40 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
   @override
   Widget build(BuildContext context) {
     ref.listen(explorationRevisionProvider, (_, __) => _reload());
-    return Scaffold(
-      appBar: widget.embedded
-          ? null
-          : AuthAppBar(
-              title: 'Eksplorasi', onBack: () => popOrGo(context, '/home')),
-      body: SafeArea(
-        top: false,
-        child: FutureBuilder<List<ExplorationActivity>>(
-          future: _list,
-          builder: (context, snap) {
-            if (snap.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snap.hasError) {
-              return PortfolioLoadError(
-                title: 'Kegiatan belum bisa dimuat',
-                message: '${snap.error}',
-                onRetry: _reload,
-              );
-            }
-            return _body(snap.data!);
-          },
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: AuthPrimaryButton(
-          label: 'Tambah Kegiatan',
-          onPressed: () => context.push('/eksplorasi/tambah'),
-        ),
-      ),
-    );
+    return GuideHost(GuideId.kegiatan,
+        child: Scaffold(
+          appBar: widget.embedded
+              ? null
+              : AuthAppBar(
+                  title: 'Eksplorasi', onBack: () => popOrGo(context, '/home')),
+          body: SafeArea(
+            top: false,
+            child: FutureBuilder<List<ExplorationActivity>>(
+              future: _list,
+              builder: (context, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snap.hasError) {
+                  return PortfolioLoadError(
+                    title: 'Kegiatan belum bisa dimuat',
+                    message: '${snap.error}',
+                    onRetry: _reload,
+                  );
+                }
+                return _body(snap.data!);
+              },
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: GuideTarget('kegiatan.tambah',
+                child: AuthPrimaryButton(
+                  label: 'Tambah Kegiatan',
+                  onPressed: () => context.push('/eksplorasi/tambah'),
+                )),
+          ),
+        ));
   }
 
   Widget _body(List<ExplorationActivity> all) {
@@ -114,7 +118,9 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
               'seleksinya, lalu simpan ke Portofolio setelah selesai.',
               style: Brand.text(14)),
           const SizedBox(height: 16),
-          _JelajahEntry(onTap: () => context.push('/eksplorasi/jelajah')),
+          GuideTarget('kegiatan.jelajah',
+              child: _JelajahEntry(
+                  onTap: () => context.push('/eksplorasi/jelajah'))),
           if (all.isEmpty) ...[
             const SizedBox(height: 32),
             const RexiMessage(
@@ -131,20 +137,21 @@ class _EksplorasiPageState extends ConsumerState<EksplorasiPage> {
                   message: 'Mau diingatkan sehari sebelum dan pada harinya?'),
             ],
             const SizedBox(height: 20),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final f in _Filter.values)
-                  OptionChip(
-                    key: Key('filter-${f.name}'),
-                    label:
-                        '${f.label} (${all.where((a) => f.has(a.status)).length})',
-                    selected: filter == f,
-                    onSelected: () => setState(() => filter = f),
-                  ),
-              ],
-            ),
+            GuideTarget('kegiatan.saringan',
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final f in _Filter.values)
+                      OptionChip(
+                        key: Key('filter-${f.name}'),
+                        label:
+                            '${f.label} (${all.where((a) => f.has(a.status)).length})',
+                        selected: filter == f,
+                        onSelected: () => setState(() => filter = f),
+                      ),
+                  ],
+                )),
             const SizedBox(height: 12),
             if (shown.isEmpty)
               Padding(

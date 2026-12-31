@@ -184,6 +184,13 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
               subtitle: 'Lihat data yang dikirim dan atur persetujuanmu',
               onTap: () => context.push('/profil/ai'),
             ),
+            const _RowDivider(),
+            _Row(
+              icon: Icons.menu_book_rounded,
+              title: 'Panduan Rexi',
+              subtitle: 'Penjelasan tiap fitur, paket, dan token',
+              onTap: () => context.push('/profil/panduan'),
+            ),
           ]),
         ),
         const PushSwitchCard(),

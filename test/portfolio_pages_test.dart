@@ -2,6 +2,7 @@ import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/cv/data/cv_repository.dart';
 import 'package:rextra_app/features/persona/presentation/persona_missions.dart';
@@ -15,6 +16,7 @@ import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
 import 'support/phone_form.dart';
+import 'support/guide.dart';
 
 const _semId = '99ecd1eb-0abc-47f6-8dea-7880e87b30ea';
 const _actId = '1ab40a24-ed73-45ee-b9e2-4c466b22c141';
@@ -631,4 +633,16 @@ void main() {
     expect(adapter.requests.where((r) => r.method == 'PUT'), isEmpty);
     expectOnScreen(tester, 'Nama kegiatan wajib diisi');
   });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, {
+        'GET /portfolio/semesters':
+            FakeReply(200, fixture('portfolio_semesters.json')),
+      });
+      expect(await walkGuide(tester, GuideId.portofolio, size: size),
+          ['portofolio.tambah', 'portofolio.cv', 'portofolio.publik']);
+    });
+  }
 }

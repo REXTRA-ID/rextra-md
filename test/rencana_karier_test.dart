@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/home/data/home_repository.dart';
 import 'package:rextra_app/features/jejakstudi/data/education_repository.dart';
@@ -13,6 +14,7 @@ import 'support/fake_adapter.dart';
 import 'support/open_plans.dart';
 import 'support/fixed_persona.dart';
 import 'support/phone_form.dart';
+import 'support/guide.dart';
 
 /// Jawaban roadmap asli dari backend: Backend Engineer Intern (ada di Kamus
 /// Karier) dan Data Scientist (belum ada).
@@ -40,8 +42,8 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
       GoRouter(navigatorKey: navigatorKey, initialLocation: location, routes: [
     ...rencanaKarierRoutes,
     GoRoute(
-        path: '/persona/result',
-        builder: (_, __) => const Scaffold(body: Text('MISI'))),
+        path: '/persona/naik/builder',
+        builder: (_, __) => const Scaffold(body: Text('PANDUAN'))),
     GoRoute(
         path: '/home', builder: (_, __) => const Scaffold(body: Text('HOME'))),
   ]);
@@ -159,9 +161,9 @@ void main() {
     expect(sentMissions(a), ['career_plan_created']);
     expect(find.textContaining('Rencana Berhasil Dibuat'), findsOneWidget);
     expect(find.text('Kamu naik ke Builder'), findsOneWidget);
-    await tester.tap(find.text('Lihat Misi Baru'));
+    await tester.tap(find.text('Lihat yang Baru'));
     await tester.pumpAndSettle();
-    expect(find.text('MISI'), findsOneWidget);
+    expect(find.text('PANDUAN'), findsOneWidget);
   });
 
   testWidgets('sudah punya rencana: misi Rencana Karier tercatat',
@@ -483,4 +485,31 @@ void main() {
     expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
     expectOnScreen(tester, 'Nama wajib diisi');
   });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, {
+        'GET /career-plans': const FakeReply(200, {'data': []})
+      });
+      expect(await walkGuide(tester, GuideId.rencana, size: size),
+          ['rencana.buat']);
+    });
+  }
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di roadmap, layar ${size.width.toInt()}',
+        (tester) async {
+      signInForGuide();
+      await _pump(
+          tester,
+          {
+            'GET /career-plans/${_plan()['id']}':
+                FakeReply(200, {'success': true, 'data': _plan()}),
+          },
+          location: '/rencana-karier/${_plan()['id']}');
+      expect(await walkGuide(tester, GuideId.roadmap, size: size),
+          ['roadmap.kemajuan', 'roadmap.tambah']);
+    });
+  }
 }

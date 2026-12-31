@@ -15,6 +15,8 @@ import '../../auth/presentation/widgets/brand_sky.dart';
 import 'access_code_sheet.dart';
 import 'kenali_hero.dart';
 import 'kenali_widgets.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 class KenaliDiriHomePage extends ConsumerStatefulWidget {
   const KenaliDiriHomePage({super.key});
@@ -98,71 +100,79 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
       ),
     ];
 
-    return _page(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MembershipStatusCard(
-            status: ref.watch(membershipStatusProvider).valueOrNull,
-            tokenOwned: state.balance,
-            onAddToken: () => showAccessCodeSheet(context),
-          ),
-          if (state.error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                children: [
-                  const Icon(Icons.error_outline, color: kdError, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Saldo token dan riwayat belum bisa dimuat.',
-                      style: Brand.text(13, color: kdError),
-                    ),
+    return GuideHost(GuideId.kenaliDiri,
+        ready: !state.loading,
+        child: _page(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GuideTarget('kenali.token',
+                  child: MembershipStatusCard(
+                    status: ref.watch(membershipStatusProvider).valueOrNull,
+                    tokenOwned: state.balance,
+                    onAddToken: () => showAccessCodeSheet(context),
+                  )),
+              if (state.error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline, color: kdError, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Saldo token dan riwayat belum bisa dimuat.',
+                          style: Brand.text(13, color: kdError),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: state.loading ? null : _refresh,
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
                   ),
-                  TextButton(
-                    onPressed: state.loading ? null : _refresh,
-                    child: const Text('Coba lagi'),
+                ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(children: [
+                      const Flexible(child: KdSectionTitle('Asesmen Karier')),
+                      const SizedBox(width: 8),
+                      Semantics(
+                        label: '${cards.length} tes',
+                        excludeSemantics: true,
+                        child: KdPill('${cards.length}'),
+                      ),
+                    ]),
+                  ),
+                  IconButton(
+                    tooltip: 'Informasi kategori tes',
+                    onPressed: () => _showInfoSheet(context),
+                    icon: const Icon(Icons.info_outline_rounded,
+                        color: Brand.blue),
                   ),
                 ],
               ),
-            ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: Row(children: [
-                  const Flexible(child: KdSectionTitle('Asesmen Karier')),
-                  const SizedBox(width: 8),
-                  Semantics(
-                    label: '${cards.length} tes',
-                    excludeSemantics: true,
-                    child: KdPill('${cards.length}'),
-                  ),
-                ]),
-              ),
-              IconButton(
-                tooltip: 'Informasi kategori tes',
-                onPressed: () => _showInfoSheet(context),
-                icon: const Icon(Icons.info_outline_rounded, color: Brand.blue),
+              const SizedBox(height: 6),
+              for (final (i, c) in cards.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Reveal(
+                      order: i + 1,
+                      child: i == 0 ? GuideTarget('kenali.tes', child: c) : c),
+                ),
+              const SizedBox(height: 6),
+              Reveal(
+                order: 3,
+                child: GuideTarget('kenali.riwayat',
+                    child: _HistoryTile(
+                        onTap: () => context.push('/kenali/history'))),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          for (final (i, c) in cards.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Reveal(order: i + 1, child: c),
-            ),
-          const SizedBox(height: 6),
-          Reveal(
-            order: 3,
-            child: _HistoryTile(onTap: () => context.push('/kenali/history')),
-          ),
-        ],
-      ),
-      onRefresh: _refresh,
-    );
+          onRefresh: _refresh,
+        ));
   }
 
   Widget _page(Widget child, {RefreshCallback? onRefresh}) => BrandHeroPage(

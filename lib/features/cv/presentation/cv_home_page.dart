@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,6 +12,8 @@ import '../data/cv_repository.dart';
 import '../domain/cv_models.dart';
 import '../domain/cv_tailor.dart';
 import 'cv_format.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 /// CV Generator: terbuka untuk Achiever (K1). Berisi tombol buat CV dan
 /// riwayat CV. Draf lama bisa dibuka dan diunduh ulang tanpa biaya.
@@ -92,98 +95,106 @@ class _CvHomePageState extends ConsumerState<CvHomePage> {
 
   Widget _achiever() {
     _list ??= ref.read(cvRepositoryProvider).list();
-    return RefreshIndicator(
-      onRefresh: _reload,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
-        children: [
-          Text('CV dari datamu sendiri',
-              style:
-                  poppins.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text(
-            'REXTRA AI menyusun draf dari Portofolio, Jejak Studi, dan '
-            'Tautan Profesional. Kamu memeriksa dan mengedit drafnya, lalu '
-            'mengunduhnya sebagai CV ATS atau CV Profesional dengan foto.',
-            style: poppins.copyWith(
-                fontSize: 13, height: 1.5, color: AuthColors.body),
-          ),
-          const SizedBox(height: 10),
-          Text(
-              'Biaya $cvDraftCost token per draf, atau $cvTailorCost token untuk versi yang disesuaikan dengan satu lowongan. Mengedit dan mengunduh ulang gratis.',
-              style: poppins.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AuthColors.ink)),
-          const SizedBox(height: 16),
-          AuthPrimaryButton(
-              label: 'Buat CV Baru', onPressed: () => _open('/cv/buat')),
-          const SizedBox(height: 12),
-          Material(
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: Color(0xFFE3E6EB)),
-            ),
-            child: ListTile(
-              key: const Key('cv-photo-entry'),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              leading:
-                  const Icon(Icons.portrait_outlined, color: AuthColors.blue),
-              title: Text('Foto untuk CV Profesional',
+    return GuideHost(GuideId.cv,
+        child: RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
+            scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+            children: [
+              Text('CV dari datamu sendiri',
                   style: poppins.copyWith(
-                      fontSize: 14, fontWeight: FontWeight.w600)),
-              subtitle: Text(
-                  'Foto formal dengan jas, dipakai di setiap CV Profesional.',
+                      fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Text(
+                'REXTRA AI menyusun draf dari Portofolio, Jejak Studi, dan '
+                'Tautan Profesional. Kamu memeriksa dan mengedit drafnya, lalu '
+                'mengunduhnya sebagai CV ATS atau CV Profesional dengan foto.',
+                style: poppins.copyWith(
+                    fontSize: 13, height: 1.5, color: AuthColors.body),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                  'Biaya $cvDraftCost token per draf, atau $cvTailorCost token untuk versi yang disesuaikan dengan satu lowongan. Mengedit dan mengunduh ulang gratis.',
                   style: poppins.copyWith(
-                      fontSize: 12, height: 1.4, color: AuthColors.body)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/cv/foto'),
-            ),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AuthColors.ink)),
+              const SizedBox(height: 16),
+              GuideTarget('cv.buat',
+                  child: AuthPrimaryButton(
+                      label: 'Buat CV Baru',
+                      onPressed: () => _open('/cv/buat'))),
+              const SizedBox(height: 12),
+              GuideTarget('cv.foto',
+                  child: Material(
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: Color(0xFFE3E6EB)),
+                    ),
+                    child: ListTile(
+                      key: const Key('cv-photo-entry'),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                      leading: const Icon(Icons.portrait_outlined,
+                          color: AuthColors.blue),
+                      title: Text('Foto untuk CV Profesional',
+                          style: poppins.copyWith(
+                              fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                          'Foto formal dengan jas, dipakai di setiap CV Profesional.',
+                          style: poppins.copyWith(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: AuthColors.body)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/cv/foto'),
+                    ),
+                  )),
+              const SizedBox(height: 28),
+              GuideTarget('cv.riwayat',
+                  child: Text('Riwayat CV',
+                      style: poppins.copyWith(
+                          fontSize: 16, fontWeight: FontWeight.w700))),
+              const SizedBox(height: 10),
+              FutureBuilder<List<CvSummary>>(
+                future: _list,
+                builder: (context, snap) {
+                  if (snap.connectionState != ConnectionState.done) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snap.hasError) {
+                    return PortfolioLoadError(
+                        title: 'Riwayat CV belum bisa dimuat',
+                        message: '${snap.error}',
+                        onRetry: _reload);
+                  }
+                  final list = snap.data!;
+                  if (list.isEmpty) {
+                    return Text(
+                        'Belum ada CV. Draf yang kamu buat akan muncul di sini.',
+                        style: poppins.copyWith(
+                            fontSize: 13, height: 1.5, color: AuthColors.body));
+                  }
+                  return Column(children: [
+                    for (final cv in list) ...[
+                      _CvTile(
+                        cv: cv,
+                        onTap: () => _open('/cv/${cv.id}'),
+                        onDelete: () => _delete(cv),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ]);
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 28),
-          Text('Riwayat CV',
-              style:
-                  poppins.copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 10),
-          FutureBuilder<List<CvSummary>>(
-            future: _list,
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snap.hasError) {
-                return PortfolioLoadError(
-                    title: 'Riwayat CV belum bisa dimuat',
-                    message: '${snap.error}',
-                    onRetry: _reload);
-              }
-              final list = snap.data!;
-              if (list.isEmpty) {
-                return Text(
-                    'Belum ada CV. Draf yang kamu buat akan muncul di sini.',
-                    style: poppins.copyWith(
-                        fontSize: 13, height: 1.5, color: AuthColors.body));
-              }
-              return Column(children: [
-                for (final cv in list) ...[
-                  _CvTile(
-                    cv: cv,
-                    onTap: () => _open('/cv/${cv.id}'),
-                    onDelete: () => _delete(cv),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ]);
-            },
-          ),
-        ],
-      ),
-    );
+        ));
   }
 }
 

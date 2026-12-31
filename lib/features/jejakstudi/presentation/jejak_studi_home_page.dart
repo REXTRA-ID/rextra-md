@@ -18,6 +18,8 @@ import 'providers/jejak_studi_provider.dart';
 import 'semester_transition_dialog.dart';
 import 'widgets/js_load.dart';
 import 'widgets/js_widgets.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 const _img = 'assets/images/jejak_studi';
 
@@ -45,72 +47,77 @@ class JejakStudiHomePage extends ConsumerWidget {
       }
     });
 
-    return JsPage(
-      heading: 'Pendidikan tercatat, karier terarah',
-      fallback: '/persona/result',
-      bottom: data == null
-          ? null
-          : AuthSecondaryButton(
-              label: 'Tambah Data', onPressed: () => _showAdd(context, data)),
-      child: data == null
-          ? const JsLoadState()
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MembershipStatusCard(
-                    status: ref.watch(membershipStatusProvider).valueOrNull,
-                    tokenOwned: balance),
-                if (data.local.isNotEmpty) _LocalNotice(data.local),
-                const JsSection('Status Pendidikan'),
-                Reveal(
-                  order: 1,
-                  child: data.ongoing == null
-                      ? const _EmptyStatusCard()
-                      : _OngoingCard(education: data.ongoing!),
-                ),
-                if (data.completed.isNotEmpty) ...[
-                  if (data.completed.length > _historyPreview)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 18, bottom: 4),
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const KdSectionTitle('Riwayat Studi'),
-                          TextButton(
-                            onPressed: () =>
-                                context.push('/jejak-studi/riwayat'),
-                            style: _linkStyle,
-                            child: const Text('Lihat Semua'),
+    return GuideHost(GuideId.jejakStudi,
+        ready: data != null,
+        child: JsPage(
+          heading: 'Pendidikan tercatat, karier terarah',
+          fallback: '/persona/result',
+          bottom: data == null
+              ? null
+              : GuideTarget('studi.tambah',
+                  child: AuthSecondaryButton(
+                      label: 'Tambah Data',
+                      onPressed: () => _showAdd(context, data))),
+          child: data == null
+              ? const JsLoadState()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    MembershipStatusCard(
+                        status: ref.watch(membershipStatusProvider).valueOrNull,
+                        tokenOwned: balance),
+                    if (data.local.isNotEmpty) _LocalNotice(data.local),
+                    const JsSection('Status Pendidikan'),
+                    Reveal(
+                      order: 1,
+                      child: GuideTarget('studi.status',
+                          child: data.ongoing == null
+                              ? const _EmptyStatusCard()
+                              : _OngoingCard(education: data.ongoing!)),
+                    ),
+                    if (data.completed.isNotEmpty) ...[
+                      if (data.completed.length > _historyPreview)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 18, bottom: 4),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const KdSectionTitle('Riwayat Studi'),
+                              TextButton(
+                                onPressed: () =>
+                                    context.push('/jejak-studi/riwayat'),
+                                style: _linkStyle,
+                                child: const Text('Lihat Semua'),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    )
-                  else
-                    const JsSection('Riwayat Studi'),
-                  for (final c in data.completed.take(_historyPreview))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: HistoryCard(education: c),
-                    ),
-                ],
-                if (data.planned.isNotEmpty) ...[
-                  JsSection('Rencana Pendidikan',
-                      top: data.completed.isEmpty ? 28 : 16),
-                  for (final p in data.planned)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _PlanCard(
-                        plan: p,
-                        onStart: () => startPlannedStudy(context, data, p),
-                      ),
-                    ),
-                ],
-                const SizedBox(height: 24),
-                const _ScholarshipCard(),
-              ],
-            ),
-    );
+                        )
+                      else
+                        const JsSection('Riwayat Studi'),
+                      for (final c in data.completed.take(_historyPreview))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: HistoryCard(education: c),
+                        ),
+                    ],
+                    if (data.planned.isNotEmpty) ...[
+                      JsSection('Rencana Pendidikan',
+                          top: data.completed.isEmpty ? 28 : 16),
+                      for (final p in data.planned)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _PlanCard(
+                            plan: p,
+                            onStart: () => startPlannedStudy(context, data, p),
+                          ),
+                        ),
+                    ],
+                    const SizedBox(height: 24),
+                    const _ScholarshipCard(),
+                  ],
+                ),
+        ));
   }
 
   void _showAdd(BuildContext context, EducationData data) {

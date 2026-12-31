@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/eksplorasi/data/exploration_repository.dart';
 import 'package:rextra_app/features/eksplorasi/presentation/eksplorasi_widgets.dart';
 import 'package:rextra_app/features/eksplorasi/presentation/kalender_page.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/guide.dart';
 
 /// Kalender (menu Beranda): tenggat tahap seleksi dari Pantau Kegiatan.
 /// Fixture: Magang Data Analyst (aktif) punya Pendaftaran 5 Jan (lolos) dan
@@ -124,6 +126,15 @@ void main() {
       await _pump(tester, _list, width: w, textScale: scale);
       await _tap(tester, find.bySemanticsLabel('11 Januari, 1 tenggat'));
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, _list);
+      expect(await walkGuide(tester, GuideId.kalender, size: size),
+          ['kalender.bulan']);
     });
   }
 }

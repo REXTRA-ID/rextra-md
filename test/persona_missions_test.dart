@@ -95,8 +95,8 @@ void main() {
             path: '/',
             builder: (_, __) => const Scaffold(body: Text('HALAMAN'))),
         GoRoute(
-            path: '/persona/result',
-            builder: (_, __) => const Scaffold(body: Text('MISI'))),
+            path: '/persona/naik/builder',
+            builder: (_, __) => const Scaffold(body: Text('PANDUAN'))),
       ]);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: c,
@@ -115,7 +115,7 @@ void main() {
         message: 'Selamat! Kamu sekarang adalah Builder. Saatnya membangun '
             'portofolio profesional!');
 
-    testWidgets('pesan dari server tampil, Lihat Misi Baru membuka misi',
+    testWidgets('pesan dari server tampil, Lihat yang Baru membuka panduan',
         (tester) async {
       final semantics = tester.ensureSemantics();
       final c = await pump(tester);
@@ -139,9 +139,9 @@ void main() {
       expect(labels.join('|'), isNot(contains('HALAMAN')));
       expect(labels.join('|'), contains('Kamu naik ke Builder'));
       semantics.dispose();
-      await tester.tap(find.text('Lihat Misi Baru'));
+      await tester.tap(find.text('Lihat yang Baru'));
       await tester.pumpAndSettle();
-      expect(find.text('MISI'), findsOneWidget);
+      expect(find.text('PANDUAN'), findsOneWidget);
       expect(c.read(personaTransitionProvider), isNull);
     });
 

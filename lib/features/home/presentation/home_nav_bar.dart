@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/brand/brand.dart';
+import '../../panduan/guide_spotlight.dart';
 
 typedef _NavItem = ({IconData icon, IconData activeIcon, String label});
 
@@ -52,15 +53,17 @@ class HomeNavBar extends StatelessWidget {
             children: [
               for (final (i, item) in _navItems.indexed)
                 Expanded(
-                  child: _NavButton(
-                    item: item,
-                    selected: i == selectedIndex,
-                    onTap: () {
-                      if (i == selectedIndex) return;
-                      HapticFeedback.selectionClick();
-                      onSelected(i);
-                    },
-                  ),
+                  child: _guided(
+                      item.label,
+                      _NavButton(
+                        item: item,
+                        selected: i == selectedIndex,
+                        onTap: () {
+                          if (i == selectedIndex) return;
+                          HapticFeedback.selectionClick();
+                          onSelected(i);
+                        },
+                      )),
                 ),
             ],
           ),
@@ -69,6 +72,10 @@ class HomeNavBar extends StatelessWidget {
     );
   }
 }
+
+/// Tab Profil punya langkah sendiri di Panduan Rexi.
+Widget _guided(String label, Widget tab) =>
+    label == 'Profil' ? GuideTarget('beranda.tab_profil', child: tab) : tab;
 
 class _NavButton extends StatelessWidget {
   const _NavButton(

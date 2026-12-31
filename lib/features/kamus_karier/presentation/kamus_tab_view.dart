@@ -11,6 +11,8 @@ import '../../portfolio/presentation/portfolio_widgets.dart'
     show PortfolioLoadError;
 import '../data/kamus_repository.dart';
 import 'kamus_widgets.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 /// Tab Cari di Beranda: Kamus Karier Digital. Cari profesi, saring per
 /// kategori, lalu buka detailnya.
@@ -27,6 +29,7 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
   Timer? _debounce;
 
   List<KamusCategory> _categories = const [];
+  bool _categoriesDone = false;
   int? _categoryId;
   String _query = '';
 
@@ -67,6 +70,8 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
       if (mounted) setState(() => _categories = cats);
     } on Object {
       // Tanpa kategori daftar profesi tetap bisa dipakai lewat pencarian.
+    } finally {
+      if (mounted) setState(() => _categoriesDone = true);
     }
   }
 
@@ -154,24 +159,26 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
   @override
   Widget build(BuildContext context) {
     ref.listen(kamusRevisionProvider, (_, __) => _reload());
-    return BrandTabPage(
-      title: 'Kamus Karier Digital',
-      subtitle: 'Kenali profesi incaranmu.',
-      pose: RexiPose.cari,
-      below: _searchField(),
-      child: RefreshIndicator(
-        onRefresh: _reload,
-        child: CustomScrollView(
-          controller: _scroll,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(child: _header()),
-            ..._body(),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
-          ],
-        ),
-      ),
-    );
+    return GuideHost(GuideId.kamus,
+        ready: !_loading && _error == null && _categoriesDone,
+        child: BrandTabPage(
+          title: 'Kamus Karier Digital',
+          subtitle: 'Kenali profesi incaranmu.',
+          pose: RexiPose.cari,
+          below: GuideTarget('kamus.cari', child: _searchField()),
+          child: RefreshIndicator(
+            onRefresh: _reload,
+            child: CustomScrollView(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: _header()),
+                ..._body(),
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
+            ),
+          ),
+        ));
   }
 
   Widget _searchField() => TextField(
@@ -210,29 +217,30 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
           if (_categories.isNotEmpty) ...[
             _sectionTitle('Kategori'),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 104,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                children: [
-                  _CategoryChip(
-                    label: 'Semua',
-                    art: null,
-                    selected: _categoryId == null,
-                    onTap: () => _pickCategory(null),
+            GuideTarget('kamus.kategori',
+                child: SizedBox(
+                  height: 104,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    children: [
+                      _CategoryChip(
+                        label: 'Semua',
+                        art: null,
+                        selected: _categoryId == null,
+                        onTap: () => _pickCategory(null),
+                      ),
+                      for (final c in _categories)
+                        _CategoryChip(
+                          label: c.name,
+                          art: kamusCategoryArt(c.code),
+                          icon: kamusCategoryIcon(c.code),
+                          selected: _categoryId == c.id,
+                          onTap: () => _pickCategory(c.id),
+                        ),
+                    ],
                   ),
-                  for (final c in _categories)
-                    _CategoryChip(
-                      label: c.name,
-                      art: kamusCategoryArt(c.code),
-                      icon: kamusCategoryIcon(c.code),
-                      selected: _categoryId == c.id,
-                      onTap: () => _pickCategory(c.id),
-                    ),
-                ],
-              ),
-            ),
+                )),
             ..._categoryBanner(),
             const SizedBox(height: 24),
           ],
@@ -302,10 +310,13 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
         sliver: SliverList.separated(
           itemCount: _items.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
-          itemBuilder: (_, i) => _ProfessionCard(
-            item: _items[i],
-            onTap: () => context.push('/kamus-karier/${_items[i].slug}'),
-          ),
+          itemBuilder: (_, i) {
+            final card = _ProfessionCard(
+              item: _items[i],
+              onTap: () => context.push('/kamus-karier/${_items[i].slug}'),
+            );
+            return i == 0 ? GuideTarget('kamus.profesi', child: card) : card;
+          },
         ),
       ),
       if (_loadingMore)

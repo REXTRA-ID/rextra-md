@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,8 @@ import '../../auth/presentation/widgets/auth_kit.dart';
 import '../data/checkout_repository.dart';
 import 'payment_method_widgets.dart';
 import 'promo_page.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
@@ -161,120 +164,134 @@ class _TokenPageState extends ConsumerState<TokenPage>
     final usable = pick != null && c != null && c.allows(total + fee) && !busy;
     final n = _customTokens;
     final query = PromoQuery(bundleId: bundleId, tokens: tokens);
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              const _Balance(),
-              const SizedBox(height: 22),
-              _heading('Pilih paket'),
-              const SizedBox(height: 10),
-              _Bundles(
-                  bundles: o.bundles, selected: _bundle, onPick: _pickBundle),
-              const SizedBox(height: 18),
-              _heading('Atau jumlah lain'),
-              const SizedBox(height: 8),
-              TextField(
-                key: const Key('custom-tokens'),
-                controller: _custom,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(5),
-                ],
-                onChanged: (_) => setState(() => _bundle = null),
-                style: _text.copyWith(fontSize: 15),
-                decoration: authInputDecoration('Mis. 30').copyWith(
-                  suffixText: 'token',
-                  errorText: _customError(o),
-                  helperText: '${thousands(o.minTokens)} sampai '
-                      '${thousands(o.maxTokens)} token. Makin banyak, '
-                      'makin murah per token.',
-                  helperMaxLines: 2,
-                  helperStyle: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      color: AuthColors.body),
-                ),
-              ),
-              if (_bundle == null && n != null && _customError(o) == null) ...[
-                const SizedBox(height: 8),
-                Text('${thousands(n)} token × ${rupiah(o.pricePerToken(n))}',
-                    style: _text.copyWith(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
-              ],
-              if (o.tiers.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                _TierScheme(
-                    tiers: o.tiers,
-                    active:
-                        _bundle == null && _customError(o) == null ? n : null),
-              ],
-              const SizedBox(height: 22),
-              PaymentMethodPicker(
-                total: total,
-                selected: c,
-                onSelect: selectChannel,
-                phone: phone,
-                phoneError: phoneError,
-                onPhoneChanged: onPhoneChanged,
-              ),
-              if (pick != null) ...[
-                const SizedBox(height: 22),
-                PromoRow(
-                  query: query,
-                  code: promo,
-                  discount: discount,
-                  error: busy ? '' : q?.promoError ?? '',
-                  onPick: () async {
-                    final code = await openPromoPage(context,
-                        query: query, selected: promo);
-                    if (code != null && mounted) setState(() => _promo = code);
-                  },
-                  onRemove: () => setState(() => _promo = null),
-                ),
-              ],
-              const SizedBox(height: 22),
-              _heading('Riwayat token'),
-              const SizedBox(height: 10),
-              const _History(),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () =>
-                      context.push('/club/transactions?category=token'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AuthColors.blue,
-                    minimumSize: const Size(0, 44),
-                    textStyle: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600),
+    return GuideHost(GuideId.token,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                // Riwayat di ujung ikut dibangun, untuk Panduan Rexi.
+                scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  const GuideTarget('token.saldo', child: _Balance()),
+                  const SizedBox(height: 22),
+                  _heading('Pilih paket'),
+                  const SizedBox(height: 10),
+                  GuideTarget('token.paket',
+                      child: _Bundles(
+                          bundles: o.bundles,
+                          selected: _bundle,
+                          onPick: _pickBundle)),
+                  const SizedBox(height: 18),
+                  _heading('Atau jumlah lain'),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const Key('custom-tokens'),
+                    controller: _custom,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(5),
+                    ],
+                    onChanged: (_) => setState(() => _bundle = null),
+                    style: _text.copyWith(fontSize: 15),
+                    decoration: authInputDecoration('Mis. 30').copyWith(
+                      suffixText: 'token',
+                      errorText: _customError(o),
+                      helperText: '${thousands(o.minTokens)} sampai '
+                          '${thousands(o.maxTokens)} token. Makin banyak, '
+                          'makin murah per token.',
+                      helperMaxLines: 2,
+                      helperStyle: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12,
+                          color: AuthColors.body),
+                    ),
                   ),
-                  icon: const Icon(Icons.receipt_long_rounded, size: 20),
-                  label: const Text('Lihat riwayat transaksi'),
-                ),
+                  if (_bundle == null &&
+                      n != null &&
+                      _customError(o) == null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                        '${thousands(n)} token × ${rupiah(o.pricePerToken(n))}',
+                        style: _text.copyWith(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                  ],
+                  if (o.tiers.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    _TierScheme(
+                        tiers: o.tiers,
+                        active: _bundle == null && _customError(o) == null
+                            ? n
+                            : null),
+                  ],
+                  const SizedBox(height: 22),
+                  PaymentMethodPicker(
+                    total: total,
+                    selected: c,
+                    onSelect: selectChannel,
+                    phone: phone,
+                    phoneError: phoneError,
+                    onPhoneChanged: onPhoneChanged,
+                  ),
+                  if (pick != null) ...[
+                    const SizedBox(height: 22),
+                    PromoRow(
+                      query: query,
+                      code: promo,
+                      discount: discount,
+                      error: busy ? '' : q?.promoError ?? '',
+                      onPick: () async {
+                        final code = await openPromoPage(context,
+                            query: query, selected: promo);
+                        if (code != null && mounted)
+                          setState(() => _promo = code);
+                      },
+                      onRemove: () => setState(() => _promo = null),
+                    ),
+                  ],
+                  const SizedBox(height: 22),
+                  _heading('Riwayat token'),
+                  const SizedBox(height: 10),
+                  const _History(),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: GuideTarget('token.riwayat',
+                        child: TextButton.icon(
+                          onPressed: () =>
+                              context.push('/club/transactions?category=token'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AuthColors.blue,
+                            minimumSize: const Size(0, 44),
+                            textStyle: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600),
+                          ),
+                          icon:
+                              const Icon(Icons.receipt_long_rounded, size: 20),
+                          label: const Text('Lihat riwayat transaksi'),
+                        )),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-        PaymentTotalBar(
-          lines: [
-            if (pick != null) ('${thousands(pick.$1)} token', rupiah(pick.$2)),
-            if (discount > 0)
-              ('Diskon (${q!.promoCode})', '−${rupiah(discount)}'),
+            ),
+            PaymentTotalBar(
+              lines: [
+                if (pick != null)
+                  ('${thousands(pick.$1)} token', rupiah(pick.$2)),
+                if (discount > 0)
+                  ('Diskon (${q!.promoCode})', '−${rupiah(discount)}'),
+              ],
+              total: total,
+              fee: pick == null ? 0 : fee,
+              saving: discount,
+              busy: busy,
+              paying: _paying,
+              onPay: usable && !_paying ? () => _pay(o, q) : null,
+            ),
           ],
-          total: total,
-          fee: pick == null ? 0 : fee,
-          saving: discount,
-          busy: busy,
-          paying: _paying,
-          onPay: usable && !_paying ? () => _pay(o, q) : null,
-        ),
-      ],
-    );
+        ));
   }
 
   static Widget _heading(String s) =>

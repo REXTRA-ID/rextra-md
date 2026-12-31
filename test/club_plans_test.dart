@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/utils/rupiah.dart';
 import 'package:rextra_app/features/club/data/checkout_repository.dart';
@@ -10,6 +11,7 @@ import 'package:rextra_app/features/club/presentation/payment_status_page.dart';
 import 'package:rextra_app/features/club/presentation/plan_picker_page.dart';
 
 import 'support/fake_adapter.dart';
+import 'support/guide.dart';
 
 Map<String, FakeReply> _replies({String catalog = 'club_catalog.json'}) => {
       'GET /membership/plan': FakeReply(200, fixture(catalog)),
@@ -387,4 +389,36 @@ void main() {
       expect(tester.takeException(), isNull, reason: at);
     }
   });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, _replies());
+      expect(await walkGuide(tester, GuideId.paket, size: size),
+          ['paket.durasi', 'paket.kartu', 'paket.pilih']);
+    });
+  }
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets(
+        'Panduan Rexi di ringkasan dan pembayaran, layar ${size.width.toInt()}',
+        (tester) async {
+      signInForGuide();
+      const c = 'club_catalog.json';
+      await _pump(tester, _replies(),
+          at: '/club/checkout?plan=${_planId(c, 'Plus')}'
+              '&duration=${_durationId(c, 'Plus', 1)}');
+      expect(await walkGuide(tester, GuideId.ringkasan, size: size),
+          ['ringkasan.metode', 'ringkasan.total']);
+      await _pump(
+          tester,
+          {
+            'GET /checkout/transaction/t1':
+                FakeReply(200, fixture('club_transaction_pending.json')),
+          },
+          at: '/club/payment/t1');
+      expect(await walkGuide(tester, GuideId.pembayaran, size: size),
+          ['pembayaran.rincian', 'pembayaran.cek']);
+    });
+  }
 }

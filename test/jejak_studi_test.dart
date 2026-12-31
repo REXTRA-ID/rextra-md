@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/jejakstudi/data/education_repository.dart';
 import 'package:rextra_app/features/jejakstudi/domain/education_models.dart';
@@ -15,6 +16,7 @@ import 'package:rextra_app/features/persona/presentation/providers/persona_provi
 import 'package:rextra_app/features/profil_studi/study_profile.dart';
 
 import 'support/phone_form.dart';
+import 'support/guide.dart';
 
 class _MemoryRepo extends EducationRepository {
   EducationData data;
@@ -237,6 +239,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tambah Studi Ditempuh'), findsOneWidget);
     });
+
+    for (final size in const [Size(393, 852), Size(320, 640)]) {
+      testWidgets('Panduan Rexi di layar ${size.width.toInt()}',
+          (tester) async {
+        signInForGuide();
+        await pump(tester, '/jejak-studi');
+        expect(await walkGuide(tester, GuideId.jejakStudi, size: size),
+            ['studi.status', 'studi.tambah']);
+      });
+    }
 
     testWidgets('status normal + riwayat tampil, pengingat semester muncul',
         (tester) async {

@@ -17,6 +17,9 @@ import 'home_hero.dart';
 import 'home_nav_bar.dart';
 import 'latest_catalog.dart';
 import 'profile_tab_view.dart';
+import '../../panduan/guide_pages.dart';
+import '../../panduan/guide_spotlight.dart';
+import '../../panduan/guide_content.dart';
 
 export 'home_nav_bar.dart';
 
@@ -90,61 +93,72 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(homeTabRequestProvider, (_, tab) {
+      if (tab == null) return;
+      ref.read(homeTabRequestProvider.notifier).state = null;
+      _goTab(tab);
+    });
     return PopScope(
         // Back HP dari tab lain ke Beranda dulu, bukan keluar aplikasi.
         canPop: navIndex == 0,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _goTab(0);
         },
-        child: Scaffold(
-          backgroundColor: Brand.canvas,
-          body: Stack(children: [
-            Positioned.fill(
-                child: switch (navIndex) {
-              1 => const BrandTabPage(
-                  title: 'Portofolio',
-                  subtitle: 'Dari kegiatan menjadi CV.',
-                  pose: RexiPose.dokumen,
-                  child: PortfolioTabView(),
-                ),
-              2 => const KamusTabView(),
-              3 => const BrandTabPage(
-                  title: 'Pantau Kegiatan',
-                  subtitle: 'Tenggat dan hasil seleksimu.',
-                  pose: RexiPose.peta,
-                  child: EksplorasiPage(embedded: true),
-                ),
-              4 => BrandTabPage(
-                  title: 'Profil',
-                  subtitle: 'Akun, paket, dan data studimu.',
-                  pose: RexiPose.ide,
-                  child: ProfileTabView(onStudyChanged: _load),
-                ),
-              _ => _home(context),
-            }),
-            // Isi memudar sebelum navigasi, bukan terpotong garis.
-            // Tab Kegiatan punya tombol tetap di sana.
-            if (navIndex != 3)
-              const Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 20,
-                child: IgnorePointer(
-                    child: DecoratedBox(
-                        decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                                begin: Alignment.bottomCenter,
-                                end: Alignment.topCenter,
-                                colors: [Brand.canvas, Color(0x00F2F7FF)])))),
-              ),
-          ]),
-          bottomNavigationBar: HomeNavBar(
-            key: const Key('home-navbar'),
-            selectedIndex: navIndex,
-            onSelected: _goTab,
-          ),
-        ));
+        child: GuideHost(GuideId.beranda,
+            ready: navIndex == 0 && !_loading,
+            child: Scaffold(
+              backgroundColor: Brand.canvas,
+              body: Stack(children: [
+                Positioned.fill(
+                    child: switch (navIndex) {
+                  1 => const BrandTabPage(
+                      title: 'Portofolio',
+                      subtitle: 'Dari kegiatan menjadi CV.',
+                      pose: RexiPose.dokumen,
+                      child: PortfolioTabView(),
+                    ),
+                  2 => const KamusTabView(),
+                  3 => const BrandTabPage(
+                      title: 'Pantau Kegiatan',
+                      subtitle: 'Tenggat dan hasil seleksimu.',
+                      pose: RexiPose.peta,
+                      child: EksplorasiPage(embedded: true),
+                    ),
+                  4 => BrandTabPage(
+                      title: 'Profil',
+                      subtitle: 'Akun, paket, dan data studimu.',
+                      pose: RexiPose.ide,
+                      child: ProfileTabView(onStudyChanged: _load),
+                    ),
+                  _ => _home(context),
+                }),
+                // Isi memudar sebelum navigasi, bukan terpotong garis.
+                // Tab Kegiatan punya tombol tetap di sana.
+                if (navIndex != 3)
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 20,
+                    child: IgnorePointer(
+                        child: DecoratedBox(
+                            decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                    begin: Alignment.bottomCenter,
+                                    end: Alignment.topCenter,
+                                    colors: [
+                          Brand.canvas,
+                          Color(0x00F2F7FF)
+                        ])))),
+                  ),
+              ]),
+              bottomNavigationBar: GuideTarget('beranda.navigasi',
+                  child: HomeNavBar(
+                    key: const Key('home-navbar'),
+                    selectedIndex: navIndex,
+                    onSelected: _goTab,
+                  )),
+            )));
   }
 
   Widget _home(BuildContext context) {
@@ -185,42 +199,44 @@ class _HomePageState extends ConsumerState<HomePage> {
                   order: 2,
                   child: Padding(
                     padding: side,
-                    child: HomeProfileCard(
-                      membership:
-                          ref.watch(membershipStatusProvider).valueOrNull,
-                      photo: ref.watch(profilePhotoProvider).photo,
-                      persona: ref.watch(personaProvider).finalPersona,
-                      onTap: () => _goTab(4),
-                    ),
+                    child: GuideTarget('beranda.profil',
+                        child: HomeProfileCard(
+                          membership:
+                              ref.watch(membershipStatusProvider).valueOrNull,
+                          photo: ref.watch(profilePhotoProvider).photo,
+                          persona: ref.watch(personaProvider).finalPersona,
+                          onTap: () => _goTab(4),
+                        )),
                   ),
                 ),
                 const SizedBox(height: 20),
                 Reveal(
                   order: 3,
-                  child: HomeMenu(items: [
-                    (
-                      label: 'Kenali Diri',
-                      image: '$_art/ikon_kenali.webp',
-                      onTap: () => context.push('/kenali')
-                    ),
-                    (
-                      label: 'Eksplorasi',
-                      image: '$_art/ikon_eksplorasi.webp',
-                      // Sama dengan tab Kegiatan di navbar, bukan halaman
-                      // kedua.
-                      onTap: () => _goTab(3)
-                    ),
-                    (
-                      label: 'Kalender',
-                      image: '$_art/ikon_kalender.webp',
-                      onTap: () => context.push('/kalender')
-                    ),
-                    (
-                      label: 'Hadiah',
-                      image: '$_art/koin.webp',
-                      onTap: () => context.push('/hadiah')
-                    ),
-                  ]),
+                  child: GuideTarget('beranda.menu',
+                      child: HomeMenu(items: [
+                        (
+                          label: 'Kenali Diri',
+                          image: '$_art/ikon_kenali.webp',
+                          onTap: () => context.push('/kenali')
+                        ),
+                        (
+                          label: 'Eksplorasi',
+                          image: '$_art/ikon_eksplorasi.webp',
+                          // Sama dengan tab Kegiatan di navbar, bukan halaman
+                          // kedua.
+                          onTap: () => _goTab(3)
+                        ),
+                        (
+                          label: 'Kalender',
+                          image: '$_art/ikon_kalender.webp',
+                          onTap: () => context.push('/kalender')
+                        ),
+                        (
+                          label: 'Hadiah',
+                          image: '$_art/koin.webp',
+                          onTap: () => context.push('/hadiah')
+                        ),
+                      ])),
                 ),
                 if (_summary.study.complete != null)
                   Reveal(

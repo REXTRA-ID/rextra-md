@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rextra_app/features/panduan/guide_content.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/kenalidiri/data/career_profile_api.dart';
@@ -10,6 +11,7 @@ import 'package:rextra_app/features/persona/presentation/providers/persona_provi
 
 import 'support/fake_adapter.dart';
 import 'support/fixed_persona.dart';
+import 'support/guide.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -145,4 +147,13 @@ void main() {
     expect(find.text('TOKEN PAGE'), findsOneWidget);
     expect(find.text('Pakai Kode'), findsNothing);
   });
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    testWidgets('Panduan Rexi di layar ${size.width.toInt()}', (tester) async {
+      signInForGuide();
+      await _pump(tester, personaState(PersonaType.builder, education: true));
+      expect(await walkGuide(tester, GuideId.kenaliDiri, size: size),
+          ['kenali.tes', 'kenali.kecocokan', 'kenali.token', 'kenali.riwayat']);
+    });
+  }
 }

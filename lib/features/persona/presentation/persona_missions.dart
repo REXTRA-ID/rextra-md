@@ -24,6 +24,9 @@ const portfolioActivitiesForMission = 5;
 final personaTransitionProvider =
     StateProvider<PersonaTransition?>((_) => null);
 
+/// True selama pengumuman naik persona tampil, supaya Panduan Rexi menunggu.
+final personaUpgradeOpenProvider = StateProvider<bool>((_) => false);
+
 final personaMissionsProvider =
     Provider<PersonaMissions>((ref) => PersonaMissions(ref));
 
@@ -85,12 +88,16 @@ class _PersonaUpgradeListenerState
     extends ConsumerState<PersonaUpgradeListener> {
   PersonaTransition? _shown;
 
-  void _close() => setState(() => _shown = null);
+  void _close() {
+    ref.read(personaUpgradeOpenProvider.notifier).state = false;
+    setState(() => _shown = null);
+  }
 
-  void _openMissions() {
+  /// Rexi menjelaskan fitur yang baru terbuka, lalu misi barunya.
+  void _openGuide(PersonaType to) {
     _close();
     final ctx = widget.navigatorKey.currentContext;
-    if (ctx != null) GoRouter.of(ctx).go('/persona/result');
+    if (ctx != null) GoRouter.of(ctx).go('/persona/naik/${to.name}');
   }
 
   @override
@@ -98,6 +105,7 @@ class _PersonaUpgradeListenerState
     ref.listen<PersonaTransition?>(personaTransitionProvider, (_, t) {
       if (t == null) return;
       ref.read(personaTransitionProvider.notifier).state = null;
+      ref.read(personaUpgradeOpenProvider.notifier).state = true;
       setState(() => _shown = t);
     });
     final t = _shown;
@@ -114,7 +122,9 @@ class _PersonaUpgradeListenerState
             label: 'Kamu naik ke ${personaName(t.to)}',
             child: Center(
               child: _UpgradeDialog(
-                  transition: t, onOpen: _openMissions, onLater: _close),
+                  transition: t,
+                  onOpen: () => _openGuide(t.to),
+                  onLater: _close),
             ),
           ),
         ],
@@ -154,7 +164,7 @@ class _UpgradeDialog extends StatelessWidget {
             Text(message, textAlign: TextAlign.center, style: Brand.text(14)),
             const SizedBox(height: 20),
             AuthPrimaryButton(
-              label: 'Lihat Misi Baru',
+              label: 'Lihat yang Baru',
               onPressed: onOpen,
             ),
             TextButton(
