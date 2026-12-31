@@ -100,7 +100,7 @@ Future<void> _tapGuide(WidgetTester tester, String label) async {
 }
 
 void main() {
-  test('tiap panduan maksimal 4 langkah, id tidak berulang', () {
+  test('panduan ringkas, id tidak berulang, pindah halaman paling akhir', () {
     final ids = [
       for (final steps in guideSteps.values)
         for (final s in steps) s.id
@@ -108,7 +108,15 @@ void main() {
     expect(guideSteps.keys, containsAll(GuideId.values));
     expect(ids.toSet().length, ids.length);
     for (final e in guideSteps.entries) {
-      expect(e.value.length, lessThanOrEqualTo(4), reason: '${e.key}');
+      expect(e.value.length, lessThanOrEqualTo(8), reason: '${e.key}');
+      for (final s in e.value) {
+        expect(s.tap == GuideTap.away, s.tap != null && s == e.value.last,
+            reason: s.id);
+      }
+      // Membeli tidak pernah dipaksa.
+      if (skippableGuides.contains(e.key)) {
+        expect(e.value.every((s) => s.tap == null), isTrue);
+      }
     }
   });
 
@@ -161,26 +169,134 @@ void main() {
     expect(added, 0);
   });
 
-  testWidgets('Lewati menandai seluruh panduan', (tester) async {
+  testWidgets('Lewati hanya di halaman pembelian, menandai semuanya',
+      (tester) async {
     signInForGuide();
-    final c = await _pump(tester, const _Page());
+    final c = await _pump(
+        tester,
+        const Scaffold(
+            body: GuideHost(GuideId.token,
+                child: Column(children: [
+                  GuideTarget('token.saldo',
+                      child: SizedBox(height: 80, child: Text('Saldo'))),
+                  GuideTarget('token.paket',
+                      child: SizedBox(height: 80, child: Text('Paket'))),
+                ]))));
     await waitGuide(tester);
     await _tapGuide(tester, 'Lewati');
     expect(guideCard, findsNothing);
     expect(await c.read(guideStoreProvider).load(),
-        {for (final s in guideSteps[GuideId.kegiatan]!) s.id});
+        {for (final s in guideSteps[GuideId.token]!) s.id});
   });
 
-  testWidgets('tombol kembali HP menutup panduan, bukan halamannya',
+  testWidgets(
+      'kembali menutup panduan; sisanya lanjut saat halaman dibuka lagi',
       (tester) async {
     signInForGuide();
-    final c = await _pump(tester, const _Page());
+    final c = await _pump(tester, const Scaffold(body: Text('BAWAH')));
+    void open() => Navigator.of(tester.element(find.text('BAWAH')))
+        .push(MaterialPageRoute<void>(builder: (_) => const _Page()))
+        .ignore();
+    open();
+    await tester.pumpAndSettle();
     await waitGuide(tester);
+    await _tapGuide(tester, 'Lanjut');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(guideCard, findsNothing);
     expect(find.text('HALAMAN'), findsOneWidget);
-    expect(await c.read(guideStoreProvider).load(), hasLength(3));
+    expect(await c.read(guideStoreProvider).load(), {'kegiatan.jelajah'});
+    // Pengguna tidak dikurung: panduannya tidak langsung muncul lagi.
+    await waitGuide(tester);
+    expect(guideCard, findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('HALAMAN'), findsNothing);
+    open();
+    await tester.pumpAndSettle();
+    expect(await walkGuide(tester, GuideId.kegiatan),
+        ['kegiatan.tambah', 'kegiatan.saringan']);
+  });
+
+  testWidgets('langkah wajib ketuk: fiturnya benar-benar tertekan',
+      (tester) async {
+    signInForGuide();
+    final semantics = tester.ensureSemantics();
+    final tab = ValueNotifier('PROFIL');
+    addTearDown(tab.dispose);
+    var opened = 0;
+    final c = await _pump(
+        tester,
+        Scaffold(
+            body: GuideHost(GuideId.profesi,
+                child: Column(children: [
+                  GuideTarget('profesi.tab_kualifikasi',
+                      onTap: () => tab.value = 'KUALIFIKASI',
+                      child: const SizedBox(height: 60, child: Text('Tab'))),
+                  GuideTarget('profesi.isi',
+                      child: ValueListenableBuilder(
+                          valueListenable: tab,
+                          builder: (_, v, __) =>
+                              SizedBox(height: 60, child: Text(v)))),
+                  GuideTarget('profesi.kecocokan',
+                      onTap: () => opened++,
+                      child: const SizedBox(height: 60, child: Text('Cek'))),
+                ]))));
+    await waitGuide(tester);
+    await _tapGuide(tester, 'Lanjut');
+    // Mengetuk di luar sorotan tidak berpengaruh.
+    expect(find.text('Ketuk yang menyala'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 800));
+    await tester.pumpAndSettle();
+    expect(tab.value, 'PROFIL');
+    expect(find.bySemanticsLabel('Ketuk di sini untuk lanjut'), findsOneWidget);
+    final hole = find.byKey(const Key('panduan-sorotan'));
+    await tester.tap(hole);
+    await tester.pumpAndSettle();
+    expect(tab.value, 'KUALIFIKASI');
+    // Keluar sebelum penjelasannya dibaca: ganti tabnya belum selesai.
+    expect(find.text('Bekal yang dibutuhkan'), findsOneWidget);
+    expect(await c.read(guideStoreProvider).load(), isEmpty);
+    await _tapGuide(tester, 'Lanjut'); // kualifikasi
+    await _tapGuide(tester, 'Lanjut'); // prospek
+    expect(opened, 0);
+    await tester.tap(hole);
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+    expect(guideCard, findsNothing);
+    expect(
+        await c.read(guideStoreProvider).load(),
+        containsAll([
+          'profesi.tab_kualifikasi',
+          'profesi.kualifikasi',
+          'profesi.kecocokan'
+        ]));
+    semantics.dispose();
+  });
+
+  testWidgets('bagian hilang di tengah cerita: layar tidak tertinggal redup',
+      (tester) async {
+    signInForGuide();
+    final there = ValueNotifier(true);
+    addTearDown(there.dispose);
+    await _pump(
+        tester,
+        Scaffold(
+            body: GuideHost(GuideId.kegiatan,
+                child: ValueListenableBuilder(
+                    valueListenable: there,
+                    builder: (_, v, __) => v
+                        ? const GuideTarget('kegiatan.jelajah',
+                            child: SizedBox(height: 80, child: Text('ADA')))
+                        : const Text('KOSONG')))));
+    await waitGuide(tester);
+    expect(guideCard, findsOneWidget);
+    there.value = false;
+    await tester.pumpAndSettle();
+    expect(guideCard, findsNothing);
+    expect(find.byKey(const Key('panduan-sorotan')), findsNothing);
+    expect(
+        ModalRoute.of(tester.element(find.text('KOSONG')))!.isCurrent, isTrue);
   });
 
   testWidgets('bagian yang belum ada dijelaskan nanti saat muncul',

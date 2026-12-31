@@ -265,4 +265,36 @@ void main() {
           ['kamus.cari', 'kamus.kategori', 'kamus.profesi']);
     });
   }
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    for (final data in ['kamus_detail.json', 'kamus_detail_full.json']) {
+      testWidgets(
+          'Panduan Rexi di detail profesi, layar ${size.width.toInt()}, $data',
+          (tester) async {
+        signInForGuide();
+        await _pump(
+            tester,
+            {
+              _detail: FakeReply(200, fixture(data)),
+              '$_detail/fit': FakeReply(200, fixture('kamus_fit_medium.json')),
+            },
+            location: '/kamus-karier/backend-engineer');
+        expect(await walkGuide(tester, GuideId.profesi, size: size),
+            [for (final s in guideSteps[GuideId.profesi]!) s.id]);
+        // Rexi tidak diam di halaman berikutnya.
+        expect(await walkGuide(tester, GuideId.kecocokan, size: size),
+            ['kecocokan.kode', 'kecocokan.hasil', 'kecocokan.lanjut']);
+      });
+    }
+
+    testWidgets('Panduan Rexi di kecocokan sebelum tes, ${size.width.toInt()}',
+        (tester) async {
+      signInForGuide();
+      await _pump(tester,
+          {'$_detail/fit': FakeReply(200, fixture('kamus_fit_no_riasec.json'))},
+          location: '/kamus-karier/backend-engineer/kecocokan');
+      expect(await walkGuide(tester, GuideId.kecocokan, size: size),
+          ['kecocokan.tes']);
+    });
+  }
 }

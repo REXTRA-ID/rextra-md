@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/brand/brand.dart';
 import 'package:rextra_app/features/auth/data/auth_service.dart';
+import 'package:rextra_app/features/club/data/checkout_repository.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
 import 'package:rextra_app/features/home/presentation/profile_tab_view.dart';
@@ -19,6 +20,7 @@ import 'support/fixed_persona.dart';
 Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
     {FakeReply membership = const FakeReply(500, {}),
     double width = 393,
+    int? tokens,
     List<Override> extra = const []}) async {
   tester.view.physicalSize = Size(width, 1200);
   tester.view.devicePixelRatio = 1;
@@ -31,6 +33,10 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
       'data': {'persona_type': 'builder', 'missions': []}
     }),
     'GET /my/membership': membership,
+    if (tokens != null)
+      'GET /token/wallet/balance': FakeReply(200, {
+        'data': {'balance': tokens}
+      }),
   });
   final dio = fakeDio(adapter);
   final router = GoRouter(routes: [
@@ -56,12 +62,17 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
         path: '/profil/hapus-akun',
         builder: (_, __) => const Scaffold(body: Text('HAPUS AKUN'))),
     GoRoute(
+        path: '/token',
+        builder: (_, __) => const Scaffold(body: Text('TOKEN'))),
+    GoRoute(
         path: '/club/status',
         builder: (_, __) => const Scaffold(body: Text('CLUB'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       clubRepositoryProvider.overrideWithValue(ClubRepository(dio: dio)),
+      checkoutRepositoryProvider
+          .overrideWithValue(CheckoutRepository(dio: dio)),
       ...extra,
     ],
     child: MaterialApp.router(routerConfig: router),
@@ -129,6 +140,20 @@ void main() {
     expect(find.text('Keluar'), findsOneWidget);
   });
 
+  testWidgets('saldo token AI tampil dan membuka halaman token',
+      (tester) async {
+    await _pump(tester, {'username': 'Budi'}, tokens: 42);
+    expect(find.text('Saldo kamu 42 token'), findsOneWidget);
+    await tester.tap(find.text('Token AI'));
+    await tester.pumpAndSettle();
+    expect(find.text('TOKEN'), findsOneWidget);
+  });
+
+  testWidgets('saldo gagal dimuat: tidak menulis angka', (tester) async {
+    await _pump(tester, {'username': 'Budi'});
+    expect(find.text('Lihat saldo dan beli token'), findsOneWidget);
+  });
+
   testWidgets('akun lama tanpa data studi: baris kosong disembunyikan',
       (tester) async {
     await _pump(tester, {
@@ -167,7 +192,8 @@ void main() {
 
   testWidgets('Hapus Akun membuka halamannya', (tester) async {
     await _pump(tester, {'username': 'Budi', 'email': 'b@x.id'});
-    await tester.ensureVisible(find.text('Hapus Akun'));
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Hapus Akun'));
     await tester.pumpAndSettle();
     expect(find.text('HAPUS AKUN'), findsOneWidget);

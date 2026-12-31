@@ -20,6 +20,8 @@ import 'profile_tab_view.dart';
 import '../../panduan/guide_pages.dart';
 import '../../panduan/guide_spotlight.dart';
 import '../../panduan/guide_content.dart';
+import '../../club/data/checkout_repository.dart';
+import '../../../core/live/live_updates.dart';
 
 export 'home_nav_bar.dart';
 
@@ -67,6 +69,27 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.dispose();
   }
 
+  bool _wasCurrent = true;
+
+  /// Halaman ini tetap hidup di bawah halaman lain, jadi saldonya diambil
+  /// ulang setiap kembali: token bisa baru saja terpakai atau dibeli.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (current && !_wasCurrent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.invalidate(tokenBalanceProvider);
+      });
+    }
+    _wasCurrent = current;
+  }
+
+  Future<void> _refresh() {
+    ref.invalidate(tokenBalanceProvider);
+    return _load();
+  }
+
   void _goTab(int i) {
     _scroll.value = 0;
     setState(() => navIndex = i);
@@ -93,6 +116,11 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Tetap dipantau di semua tab, supaya Profil dan Beranda sama angkanya.
+    final tokens = ref.watch(tokenBalanceProvider).valueOrNull;
+    ref.listen(liveBalanceProvider, (_, next) {
+      if (next != null && next != tokens) ref.invalidate(tokenBalanceProvider);
+    });
     ref.listen(homeTabRequestProvider, (_, tab) {
       if (tab == null) return;
       ref.read(homeTabRequestProvider.notifier).state = null;
@@ -130,7 +158,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       pose: RexiPose.ide,
                       child: ProfileTabView(onStudyChanged: _load),
                     ),
-                  _ => _home(context),
+                  _ => _home(context, tokens),
                 }),
                 // Isi memudar sebelum navigasi, bukan terpotong garis.
                 // Tab Kegiatan punya tombol tetap di sana.
@@ -161,7 +189,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             )));
   }
 
-  Widget _home(BuildContext context) {
+  Widget _home(BuildContext context, int? tokens) {
     final top = MediaQuery.paddingOf(context).top;
     const side = EdgeInsets.symmetric(horizontal: 20);
     return NotificationListener<ScrollNotification>(
@@ -171,7 +199,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       },
       child: Stack(children: [
         RefreshIndicator(
-          onRefresh: _load,
+          onRefresh: _refresh,
           edgeOffset: top,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -205,6 +233,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                               ref.watch(membershipStatusProvider).valueOrNull,
                           photo: ref.watch(profilePhotoProvider).photo,
                           persona: ref.watch(personaProvider).finalPersona,
+                          tokens: tokens,
                           onTap: () => _goTab(4),
                         )),
                   ),

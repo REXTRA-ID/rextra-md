@@ -645,4 +645,18 @@ void main() {
           ['portofolio.tambah', 'portofolio.cv', 'portofolio.publik']);
     });
   }
+
+  testWidgets('Panduan Rexi: Achiever dibawa ke CV Generator', (tester) async {
+    signInForGuide();
+    await _pump(
+        tester,
+        {
+          'GET /portfolio/semesters':
+              FakeReply(200, fixture('portfolio_semesters.json')),
+        },
+        persona: personaState(PersonaType.achiever));
+    expect(await walkGuide(tester, GuideId.portofolio),
+        ['portofolio.tambah', 'portofolio.publik', 'portofolio.cv_buka']);
+    expect(find.text('CV PAGE'), findsOneWidget);
+  });
 }

@@ -213,8 +213,12 @@ class HomeProfileCard extends StatelessWidget {
     required this.onTap,
     this.membership,
     this.photo,
+    this.tokens,
   });
   final MembershipStatus? membership;
+
+  /// Saldo token AI; null (belum atau gagal dimuat) tidak ditampilkan.
+  final int? tokens;
   final Uint8List? photo;
   final PersonaType? persona;
   final VoidCallback onTap;
@@ -278,7 +282,9 @@ class HomeProfileCard extends StatelessWidget {
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: fg)),
-                      if (badge != null || membership != null) ...[
+                      if (badge != null ||
+                          membership != null ||
+                          tokens != null) ...[
                         const SizedBox(height: 6),
                         Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -304,6 +310,22 @@ class HomeProfileCard extends StatelessWidget {
                             if (membership != null)
                               MembershipPlanTag(
                                   status: membership!, color: sub),
+                            if (tokens != null)
+                              Row(
+                                key: const Key('home-tokens'),
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const TokenIcon(size: 16),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                      child: Text(
+                                          '${thousands(tokens!)} token AI',
+                                          style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: sub))),
+                                ],
+                              ),
                           ],
                         ),
                       ],

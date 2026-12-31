@@ -63,7 +63,8 @@ class HomeNavBar extends StatelessWidget {
                           HapticFeedback.selectionClick();
                           onSelected(i);
                         },
-                      )),
+                      ),
+                      () => onSelected(i)),
                 ),
             ],
           ),
@@ -73,9 +74,12 @@ class HomeNavBar extends StatelessWidget {
   }
 }
 
-/// Tab Profil punya langkah sendiri di Panduan Rexi.
-Widget _guided(String label, Widget tab) =>
-    label == 'Profil' ? GuideTarget('beranda.tab_profil', child: tab) : tab;
+/// Tab Profil dan Cari punya langkah sendiri di Panduan Rexi.
+Widget _guided(String label, Widget tab, VoidCallback open) => switch (label) {
+      'Profil' => GuideTarget('beranda.tab_profil', child: tab),
+      'Cari' => GuideTarget('beranda.tab_cari', onTap: open, child: tab),
+      _ => tab,
+    };
 
 class _NavButton extends StatelessWidget {
   const _NavButton(

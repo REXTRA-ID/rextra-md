@@ -24,8 +24,11 @@ class _GuideScope extends InheritedWidget {
 /// Menandai bagian halaman yang bisa disorot [GuideHost] terdekat. Tidak
 /// mengubah tampilan, dan tidak berpengaruh tanpa [GuideHost].
 class GuideTarget extends StatefulWidget {
-  const GuideTarget(this.id, {super.key, required this.child});
+  const GuideTarget(this.id, {super.key, this.onTap, required this.child});
   final String id;
+
+  /// Yang dijalankan saat Rexi meminta bagian ini diketuk ([GuideStep.tap]).
+  final VoidCallback? onTap;
   final Widget child;
 
   @override
@@ -96,6 +99,9 @@ class _GuideHostState extends ConsumerState<GuideHost> {
   bool _checking = false;
   bool _open = false;
 
+  /// Ditutup dengan tombol kembali; sisanya menunggu halaman dibuka lagi.
+  bool _dismissed = false;
+
   void _add(String id, _GuideTargetState target) {
     _targets[id] = target;
     _attempt();
@@ -129,6 +135,7 @@ class _GuideHostState extends ConsumerState<GuideHost> {
       mounted &&
       widget.ready &&
       !_open &&
+      !_dismissed &&
       (ModalRoute.of(context)?.isCurrent ?? true) &&
       !ref.read(personaUpgradeOpenProvider) &&
       View.of(context).viewInsets.bottom == 0;
@@ -145,7 +152,7 @@ class _GuideHostState extends ConsumerState<GuideHost> {
   }
 
   Future<void> _attempt() async {
-    if (_checking || _open || (_timer?.isActive ?? false)) return;
+    if (_checking || _open || _dismissed || (_timer?.isActive ?? false)) return;
     _checking = true;
     final Set<String>? seen;
     try {
@@ -180,6 +187,7 @@ class _GuideHostState extends ConsumerState<GuideHost> {
         guide: widget.guide,
         steps: steps,
         boxOf: (s) => _targets[s.target],
+        onDismiss: () => _dismissed = true,
       ),
     ));
     _open = false;
@@ -196,17 +204,21 @@ class _GuideHostState extends ConsumerState<GuideHost> {
 
 class _Spotlight extends ConsumerStatefulWidget {
   const _Spotlight(
-      {required this.guide, required this.steps, required this.boxOf});
+      {required this.guide,
+      required this.steps,
+      required this.boxOf,
+      required this.onDismiss});
   final GuideId guide;
   final List<GuideStep> steps;
   final _GuideTargetState? Function(GuideStep) boxOf;
+  final VoidCallback onDismiss;
 
   @override
   ConsumerState<_Spotlight> createState() => _SpotlightState();
 }
 
 class _SpotlightState extends ConsumerState<_Spotlight> {
-  final _shown = <String>{};
+  final _done = <String>{};
   final _scrolled = <ScrollPosition, double>{};
   int _index = 0;
   Rect? _rect;
@@ -216,6 +228,11 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
   bool _closing = false;
 
   GuideStep get _step => widget.steps[_index];
+  bool get _skippable => skippableGuides.contains(widget.guide);
+
+  /// Bagian yang harus diketuk; null bila langkahnya cukup dibaca.
+  VoidCallback? get _action =>
+      _step.tap == null ? null : widget.boxOf(_step)?.widget.onTap;
   bool get _last => _index == widget.steps.length - 1;
 
   @override
@@ -233,6 +250,8 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
   void _watch() {
     if (!mounted) return;
     final rect = _measure();
+    // Bagiannya hilang di tengah cerita: jangan tinggalkan layar redup.
+    if (rect == null && !_moving && !_closing) return _close();
     if (rect != _rect) setState(() => _rect = rect);
     WidgetsBinding.instance.addPostFrameCallback((_) => _watch());
   }
@@ -258,7 +277,6 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
     });
     await _reveal(widget.boxOf(_step)!);
     if (!mounted || _closing) return;
-    _shown.add(_step.id);
     setState(() {
       _rect = _measure();
       _moving = false;
@@ -286,14 +304,14 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
       : const Duration(milliseconds: 260);
 
   /// [all]: dilewati, jadi seluruh panduan halaman ini dianggap sudah dilihat.
-  void _mark({required bool all}) {
+  void _mark({bool all = false}) {
     final persona = ref.read(personaProvider).finalPersona;
     ref.read(guideStoreProvider).mark(all
         ? [
             for (final s in guideSteps[widget.guide]!)
               if (s.only == null || s.only!.contains(persona)) s.id
           ]
-        : _shown);
+        : _done);
   }
 
   void _close({bool skipped = false, bool mark = true}) {
@@ -317,8 +335,34 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
     }
   }
 
+  void _finish() {
+    // Ganti tab baru dianggap selesai bersama penjelasan isinya.
+    if (_step.tap != GuideTap.here) _done.add(_step.id);
+    if (_index > 0 && widget.steps[_index - 1].tap == GuideTap.here) {
+      _done.add(widget.steps[_index - 1].id);
+    }
+  }
+
   void _next() {
     if (_moving || _closing) return;
+    _finish();
+    _last ? _close() : _enter(_index + 1);
+  }
+
+  Future<void> _tap() async {
+    final action = _action;
+    if (action == null) return _next();
+    if (_moving || _closing) return;
+    _finish();
+    if (_step.tap == GuideTap.away) {
+      _close();
+      action();
+      return;
+    }
+    setState(() => _moving = true);
+    action();
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || _closing) return;
     _last ? _close() : _enter(_index + 1);
   }
 
@@ -332,8 +376,9 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop || _closing) return;
         _closing = true;
-        _mark(all: true);
+        _mark(all: _skippable);
         _restore();
+        widget.onDismiss();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
@@ -359,12 +404,23 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
               if (!_moving && hole != null) ...[
                 Positioned.fromRect(
                   rect: hole,
-                  child: ExcludeSemantics(
-                    child: GestureDetector(
-                        key: const Key('panduan-sorotan'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _next),
-                  ),
+                  child: _action == null
+                      ? ExcludeSemantics(
+                          child: GestureDetector(
+                              key: const Key('panduan-sorotan'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _next),
+                        )
+                      // Satu-satunya jalan lanjut: harus terjangkau pembaca
+                      // layar dan papan ketik.
+                      : Semantics(
+                          button: true,
+                          label: 'Ketuk di sini untuk lanjut',
+                          child: InkWell(
+                              key: const Key('panduan-sorotan'),
+                              borderRadius: BorderRadius.circular(22),
+                              onTap: _tap),
+                        ),
                 ),
                 _placeCard(size, hole),
               ],
@@ -408,8 +464,8 @@ class _SpotlightState extends ConsumerState<_Spotlight> {
           step: _step,
           number: _index + 1,
           total: widget.steps.length,
-          onNext: _next,
-          onSkip: _last ? null : () => _close(skipped: true),
+          onNext: _action == null ? _next : null,
+          onSkip: _last || !_skippable ? null : () => _close(skipped: true),
         ),
       ),
     );
@@ -437,9 +493,11 @@ class _GuideCard extends StatelessWidget {
   final GuideStep step;
   final int number;
   final int total;
-  final VoidCallback onNext;
 
-  /// Null di langkah terakhir.
+  /// Null bila bagian yang disorot harus diketuk.
+  final VoidCallback? onNext;
+
+  /// Null bila tidak boleh dilewati atau sudah langkah terakhir.
   final VoidCallback? onSkip;
 
   @override
@@ -485,6 +543,22 @@ class _GuideCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Row(children: [
+            if (onNext == null) ...[
+              const Icon(Icons.touch_app_rounded, size: 22, color: Brand.blue),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 4,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Ketuk yang menyala',
+                        style: Brand.text(14,
+                            color: Brand.blue, weight: FontWeight.w600)),
+                  ),
+                ),
+              ),
+            ],
             if (onSkip != null)
               TextButton(
                 onPressed: onSkip,
@@ -503,18 +577,19 @@ class _GuideCard extends StatelessWidget {
                       semanticsLabel: 'Langkah $number dari $total',
                       style: Brand.text(13)),
             ),
-            FilledButton(
-              onPressed: onNext,
-              style: FilledButton.styleFrom(
-                  backgroundColor: Brand.blue,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  textStyle: Brand.text(14, weight: FontWeight.w600)),
-              child: Text(number == total ? 'Siap!' : 'Lanjut'),
-            ),
+            if (onNext != null)
+              FilledButton(
+                onPressed: onNext,
+                style: FilledButton.styleFrom(
+                    backgroundColor: Brand.blue,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
+                    textStyle: Brand.text(14, weight: FontWeight.w600)),
+                child: Text(number == total ? 'Siap!' : 'Lanjut'),
+              ),
           ]),
         ],
       ),

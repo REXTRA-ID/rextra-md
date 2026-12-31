@@ -122,6 +122,7 @@ class _CvHomePageState extends ConsumerState<CvHomePage> {
                       color: AuthColors.ink)),
               const SizedBox(height: 16),
               GuideTarget('cv.buat',
+                  onTap: () => _open('/cv/buat'),
                   child: AuthPrimaryButton(
                       label: 'Buat CV Baru',
                       onPressed: () => _open('/cv/buat'))),

@@ -303,7 +303,8 @@ class GuideListPage extends ConsumerWidget {
               guides: [GuideId.kenaliDiri], route: '/kenali'),
           const _Entry(Icons.search_rounded, 'Kamus Karier',
               'Mencari profesi dan membuka detailnya',
-              guides: [GuideId.kamus], tab: 2),
+              guides: [GuideId.kamus, GuideId.profesi, GuideId.kecocokan],
+              tab: 2),
           const _Entry(Icons.flag_outlined, 'Rencana Karier',
               'Menyusun tujuan dan langkah',
               guides: [GuideId.rencana, GuideId.roadmap],
@@ -319,7 +320,7 @@ class GuideListPage extends ConsumerWidget {
               guides: [GuideId.kalender], route: '/kalender'),
           _Entry(Icons.description_outlined, 'CV Generator',
               'Membuat draf CV dari datamu',
-              guides: const [GuideId.cv],
+              guides: const [GuideId.cv, GuideId.cvBuat, GuideId.cvEdit],
               route: '/cv',
               locked: achiever ? null : 'Terbuka saat kamu menjadi Achiever'),
         ]

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
+import '../../../core/utils/rupiah.dart';
 import '../../club/data/club_repository.dart';
 import '../../club/presentation/membership_widgets.dart';
 import '../../auth/data/auth_service.dart';
@@ -15,6 +16,7 @@ import '../../persona/data/persona_repository.dart';
 import '../../persona/domain/persona_models.dart';
 import '../../kenalidiri/kenalidiri_controller.dart';
 import '../../profil_studi/study_profile.dart';
+import '../../club/data/checkout_repository.dart';
 
 /// Konten tab "Profil" di halaman Home — menampilkan info akun
 /// dan satu-satunya jalan resmi untuk keluar dari sesi login.
@@ -106,6 +108,7 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
     final study = StudyProfile.fromInfo(_personalInfo ?? const {});
     final persona = _personaStatus?.type;
     final membership = ref.watch(membershipStatusProvider).valueOrNull;
+    final tokens = ref.watch(tokenBalanceProvider).valueOrNull;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
@@ -120,18 +123,30 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
         const SizedBox(height: 16),
         BrandCard(
             padding: EdgeInsets.zero,
-            child: _Row(
-              icon: Icons.workspace_premium_rounded,
-              leading: membership == null
-                  ? null
-                  : Image.asset(planStyle(membership.planName).emblem,
-                      width: 34, height: 34, excludeFromSemantics: true),
-              title: 'Rextra Club',
-              subtitle: membership == null
-                  ? 'Lihat status dan hak akses paketmu'
-                  : membershipLabel(membership),
-              onTap: () => context.push('/club/status'),
-            )),
+            child: Column(children: [
+              _Row(
+                icon: Icons.workspace_premium_rounded,
+                leading: membership == null
+                    ? null
+                    : Image.asset(planStyle(membership.planName).emblem,
+                        width: 34, height: 34, excludeFromSemantics: true),
+                title: 'Rextra Club',
+                subtitle: membership == null
+                    ? 'Lihat status dan hak akses paketmu'
+                    : membershipLabel(membership),
+                onTap: () => context.push('/club/status'),
+              ),
+              const _RowDivider(),
+              _Row(
+                icon: Icons.toll_rounded,
+                leading: const TokenIcon(size: 34),
+                title: 'Token AI',
+                subtitle: tokens == null
+                    ? 'Lihat saldo dan beli token'
+                    : 'Saldo kamu ${thousands(tokens)} token',
+                onTap: () => context.push('/token'),
+              ),
+            ])),
         const SizedBox(height: 16),
         if (_personaStatus != null && !_personaStatus!.isComplete) ...[
           _MissionReminderCard(status: _personaStatus!),

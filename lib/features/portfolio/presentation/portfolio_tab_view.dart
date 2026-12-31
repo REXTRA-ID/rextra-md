@@ -80,7 +80,9 @@ class _PortfolioTabViewState extends ConsumerState<PortfolioTabView> {
                 scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
                 children: [
-                  const GuideTarget('portofolio.cv', child: _CvAtsCard()),
+                  GuideTarget('portofolio.cv',
+                      onTap: () => context.push('/cv'),
+                      child: const _CvAtsCard()),
                   const SizedBox(height: 28),
                   Text('Portofolio Saya', style: Brand.title(18)),
                   const SizedBox(height: 4),

@@ -7,6 +7,7 @@ import 'package:rextra_app/features/panduan/guide_pages.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/brand/brand.dart';
 import 'package:rextra_app/core/brand/brand_widgets.dart';
+import 'package:rextra_app/features/club/data/checkout_repository.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/club/presentation/membership_widgets.dart';
 import 'package:rextra_app/features/eksplorasi/data/exploration_repository.dart';
@@ -68,6 +69,8 @@ Future<FakeAdapter> _pump(WidgetTester tester, Map<String, FakeReply> replies,
           .overrideWithValue(KamusRepository(dio: fakeDio(adapter))),
       clubRepositoryProvider
           .overrideWithValue(ClubRepository(dio: fakeDio(adapter))),
+      checkoutRepositoryProvider
+          .overrideWithValue(CheckoutRepository(dio: fakeDio(adapter))),
       explorationRepositoryProvider
           .overrideWithValue(ExplorationRepository(dio: fakeDio(adapter))),
       explorationTodayProvider.overrideWithValue(DateTime(2027, 1, 10)),
@@ -102,6 +105,31 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(bar().selectedIndex, 0);
+  });
+
+  testWidgets('saldo token AI: disembunyikan bila gagal, segar saat kembali',
+      (tester) async {
+    FakeReply balance(int n) => FakeReply(200, {
+          'data': {'balance': n}
+        });
+    final a = await _pump(tester, {});
+    expect(find.byKey(const Key('home-tokens')), findsNothing);
+    a.replies['GET /token/wallet/balance'] = balance(1250);
+    Future<void> leaveAndReturn() async {
+      GoRouter.of(tester.element(find.byType(HomePage)))
+          .push('/kalender')
+          .ignore();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    await leaveAndReturn();
+    expect(find.text('1.250 token AI'), findsOneWidget);
+    // Draf CV memakai 5 token di halaman lain.
+    a.replies['GET /token/wallet/balance'] = balance(1245);
+    await leaveAndReturn();
+    expect(find.text('1.245 token AI'), findsOneWidget);
   });
 
   testWidgets('Beranda memakai kepala biru merek dengan sapaan dan nama',
@@ -618,8 +646,14 @@ void main() {
         'beranda.profil',
         'beranda.menu',
         'beranda.navigasi',
-        'beranda.tab_profil'
+        'beranda.tab_profil',
+        'beranda.tab_cari'
       ]);
+      expect(
+          tester
+              .widget<HomeNavBar>(find.byKey(const Key('home-navbar')))
+              .selectedIndex,
+          2);
     });
   }
 

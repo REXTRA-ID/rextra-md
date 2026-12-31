@@ -14,6 +14,8 @@ import '../../portfolio/presentation/portfolio_widgets.dart'
     show PortfolioLoadError;
 import '../data/kamus_repository.dart';
 import 'kamus_widgets.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 /// Detail satu profesi di Kamus Karier. Bagian yang datanya belum ada di
 /// server tidak ditampilkan, supaya tidak ada teks contoh.
@@ -93,33 +95,39 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
     }
   }
 
+  void _openFit(ProfessionDetail d) =>
+      context.push('/kamus-karier/${d.slug}/kecocokan');
+
   void _back() =>
       context.canPop() ? context.pop() : context.go('/home?tab=kamus');
 
   @override
   Widget build(BuildContext context) {
     final d = _detail;
-    return Scaffold(
-      appBar: d == null || _loading
-          ? BrandAppBar(title: 'Detail Profesi', onBack: _back)
-          : null,
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : d == null
-              ? _errorView()
-              : _content(d),
-      bottomNavigationBar: d == null
-          ? null
-          : SafeArea(
-              minimum: const EdgeInsets.fromLTRB(24, 10, 24, 16),
-              child: AuthPrimaryButton(
-                label: 'Tambah ke Rencana Karier',
-                onPressed: () => context.push(Uri(
-                    path: '/rencana-karier/buat',
-                    queryParameters: {'posisi': d.name}).toString()),
-              ),
-            ),
-    );
+    return GuideHost(GuideId.profesi,
+        ready: d != null && !_loading,
+        child: Scaffold(
+          appBar: d == null || _loading
+              ? BrandAppBar(title: 'Detail Profesi', onBack: _back)
+              : null,
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : d == null
+                  ? _errorView()
+                  : _content(d),
+          bottomNavigationBar: d == null
+              ? null
+              : SafeArea(
+                  minimum: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+                  child: GuideTarget('profesi.rencana',
+                      child: AuthPrimaryButton(
+                        label: 'Tambah ke Rencana Karier',
+                        onPressed: () => context.push(Uri(
+                            path: '/rencana-karier/buat',
+                            queryParameters: {'posisi': d.name}).toString()),
+                      )),
+                ),
+        ));
   }
 
   Widget _errorView() {
@@ -224,14 +232,17 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
                         child: Text(d.name, style: Brand.title(24)),
                       ),
                       const SizedBox(height: 16),
-                      _FitEntry(
-                          onTap: () => context
-                              .push('/kamus-karier/${d.slug}/kecocokan')),
+                      GuideTarget('profesi.kecocokan',
+                          onTap: () => _openFit(d),
+                          child: _FitEntry(onTap: () => _openFit(d))),
                       const SizedBox(height: 16),
                       _Tabs(
                           selected: _tab,
                           onSelect: (i) => setState(() => _tab = i)),
-                      ..._tabContent(d),
+                      GuideTarget('profesi.isi',
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: _tabContent(d))),
                     ],
                   ),
                 ),
@@ -258,19 +269,20 @@ class _ProfessionDetailPageState extends ConsumerState<ProfessionDetailPage> {
           if (d.activities.isNotEmpty)
             _Section('Tugas & Tanggung Jawab', child: _Bullets(d.activities)),
           if (d.riasecCode != null || riasec != null)
-            _Section('Relevansi dengan RIASEC',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (d.riasecCode != null)
-                      KdCodeRow(
-                          code: d.riasecCode!, title: d.riasecTitle ?? ''),
-                    if (riasec != null) ...[
-                      const SizedBox(height: 8),
-                      _Body(riasec),
-                    ],
-                  ],
-                )),
+            GuideTarget('profesi.riasec',
+                child: _Section('Relevansi dengan RIASEC',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (d.riasecCode != null)
+                          KdCodeRow(
+                              code: d.riasecCode!, title: d.riasecTitle ?? ''),
+                        if (riasec != null) ...[
+                          const SizedBox(height: 8),
+                          _Body(riasec),
+                        ],
+                      ],
+                    ))),
         ],
       1 => [
           if (d.mainSkills.isNotEmpty)
@@ -342,7 +354,10 @@ class _Tabs extends StatelessWidget {
       child: Row(
         children: [
           for (final (i, (label, icon)) in _items.indexed)
-            Expanded(child: _segment(context, i, label, icon)),
+            Expanded(
+                child: GuideTarget('profesi.tab_${label.toLowerCase()}',
+                    onTap: () => onSelect(i),
+                    child: _segment(context, i, label, icon))),
         ],
       ),
     );

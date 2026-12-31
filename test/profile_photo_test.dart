@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/photo/photo_crop.dart';
 import 'package:rextra_app/features/auth/data/auth_service.dart';
+import 'package:rextra_app/features/club/data/checkout_repository.dart';
 import 'package:rextra_app/features/club/data/club_repository.dart';
 import 'package:rextra_app/features/foto_profil/profile_photo.dart';
 import 'package:rextra_app/features/foto_profil/profile_photo_page.dart';
@@ -74,6 +75,8 @@ Future<(FakeAdapter, GoRouter)> _pump(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       clubRepositoryProvider.overrideWithValue(ClubRepository(dio: dio)),
+      checkoutRepositoryProvider
+          .overrideWithValue(CheckoutRepository(dio: dio)),
       profilePhotoRepositoryProvider
           .overrideWithValue(ProfilePhotoRepository(dio: dio)),
       pickPhotoProvider
@@ -288,6 +291,8 @@ void main() {
       await tester.pumpWidget(ProviderScope(
         overrides: [
           clubRepositoryProvider.overrideWithValue(ClubRepository(dio: dio)),
+          checkoutRepositoryProvider
+              .overrideWithValue(CheckoutRepository(dio: dio)),
           profilePhotoRepositoryProvider
               .overrideWithValue(ProfilePhotoRepository(dio: dio)),
           pushSessionProvider.overrideWithValue(() async => session),

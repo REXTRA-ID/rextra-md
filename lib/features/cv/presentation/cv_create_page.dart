@@ -17,6 +17,8 @@ import '../domain/cv_education.dart';
 import '../domain/cv_models.dart';
 import 'cv_ai_widgets.dart';
 import 'cv_format.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 const _languageLevels = ['Penutur asli', 'Mahir', 'Menengah', 'Dasar'];
 
@@ -228,28 +230,31 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
     final working = _stage == _Stage.working;
     return PopScope(
       canPop: !working,
-      child: Scaffold(
-        appBar: AuthAppBar(
-            title: 'Buat CV ATS',
-            onBack: working ? null : () => popOrGo(context, '/cv')),
-        body: switch (_stage) {
-          _Stage.loading => const Center(child: CircularProgressIndicator()),
-          _Stage.loadError => PortfolioLoadError(
-              title: 'Data CV belum bisa dimuat',
-              message: _error,
-              onRetry: _load),
-          _Stage.working => const CvWorking(title: 'Menyusun draf CV…'),
-          _Stage.failed => CvFailed(
-              failure: _failure!,
-              title: 'Draf belum berhasil dibuat',
-              backLabel: 'Kembali ke form',
-              onRetry: _generate,
-              onTopUp: () => context.push('/token'),
-              onBack: () => setState(() => _stage = _Stage.form),
-            ),
-          _Stage.form => _form(),
-        },
-      ),
+      child: GuideHost(GuideId.cvBuat,
+          ready: _stage == _Stage.form,
+          child: Scaffold(
+            appBar: AuthAppBar(
+                title: 'Buat CV ATS',
+                onBack: working ? null : () => popOrGo(context, '/cv')),
+            body: switch (_stage) {
+              _Stage.loading =>
+                const Center(child: CircularProgressIndicator()),
+              _Stage.loadError => PortfolioLoadError(
+                  title: 'Data CV belum bisa dimuat',
+                  message: _error,
+                  onRetry: _load),
+              _Stage.working => const CvWorking(title: 'Menyusun draf CV…'),
+              _Stage.failed => CvFailed(
+                  failure: _failure!,
+                  title: 'Draf belum berhasil dibuat',
+                  backLabel: 'Kembali ke form',
+                  onRetry: _generate,
+                  onTopUp: () => context.push('/token'),
+                  onBack: () => setState(() => _stage = _Stage.form),
+                ),
+              _Stage.form => _form(),
+            },
+          )),
     );
   }
 
@@ -260,157 +265,174 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
         children: [
           if (!_ready) ...[
-            _Requirements(
-              hasEducation: _hasEducation,
-              activities: _activities,
-              onEducation: () async {
-                await context.push('/jejak-studi');
-                _load();
-              },
-              onPortfolio: () => context.go('/home?tab=portofolio'),
-            ),
+            GuideTarget('cvbuat.syarat',
+                child: _Requirements(
+                  hasEducation: _hasEducation,
+                  activities: _activities,
+                  onEducation: () async {
+                    await context.push('/jejak-studi');
+                    _load();
+                  },
+                  onPortfolio: () => context.go('/home?tab=portofolio'),
+                )),
             const SizedBox(height: 20),
           ],
-          const AuthLabel('Posisi yang dilamar'),
-          TextFormField(
-            key: const Key('cv-target'),
-            controller: _target,
-            maxLength: 150,
-            decoration: authInputDecoration('Contoh: Data Analyst'),
-            validator: (v) =>
-                (v ?? '').trim().isEmpty ? 'Isi posisi yang kamu lamar' : null,
-          ),
-          if (_targets.length > 1)
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final t in _targets)
-                ChoiceChip(
-                  label: Text(t),
-                  selected: _target.text == t,
-                  onSelected: (_) => setState(() => _target.text = t),
-                ),
-            ]),
+          GuideTarget('cvbuat.posisi',
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AuthLabel('Posisi yang dilamar'),
+                    TextFormField(
+                      key: const Key('cv-target'),
+                      controller: _target,
+                      maxLength: 150,
+                      decoration: authInputDecoration('Contoh: Data Analyst'),
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? 'Isi posisi yang kamu lamar'
+                          : null,
+                    ),
+                    if (_targets.length > 1)
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final t in _targets)
+                          ChoiceChip(
+                            label: Text(t),
+                            selected: _target.text == t,
+                            onSelected: (_) => setState(() => _target.text = t),
+                          ),
+                      ]),
+                  ])),
           const SizedBox(height: 16),
-          const AuthLabel('Bahasa CV'),
-          Wrap(spacing: 8, children: [
-            for (final (code, label) in [
-              ('id', 'Indonesia'),
-              ('en', 'Inggris')
-            ])
-              ChoiceChip(
-                key: Key('cv-lang-$code'),
-                label: Text(label),
-                selected: _language == code,
-                onSelected: (_) => setState(() => _language = code),
-              ),
-          ]),
-          const SizedBox(height: 16),
-          const AuthLabel('Kota domisili'),
-          TextFormField(
-            key: const Key('cv-city'),
-            controller: _city,
-            maxLength: 100,
-            decoration: authInputDecoration('Contoh: Bandung'),
-            validator: (v) => (v ?? '').trim().isEmpty
-                ? 'HRD memeriksa kota domisili. Isi kotamu.'
-                : null,
-          ),
+          GuideTarget('cvbuat.domisili',
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AuthLabel('Bahasa CV'),
+                    Wrap(spacing: 8, children: [
+                      for (final (code, label) in [
+                        ('id', 'Indonesia'),
+                        ('en', 'Inggris')
+                      ])
+                        ChoiceChip(
+                          key: Key('cv-lang-$code'),
+                          label: Text(label),
+                          selected: _language == code,
+                          onSelected: (_) => setState(() => _language = code),
+                        ),
+                    ]),
+                    const SizedBox(height: 16),
+                    const AuthLabel('Kota domisili'),
+                    TextFormField(
+                      key: const Key('cv-city'),
+                      controller: _city,
+                      maxLength: 100,
+                      decoration: authInputDecoration('Contoh: Bandung'),
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? 'HRD memeriksa kota domisili. Isi kotamu.'
+                          : null,
+                    ),
+                  ])),
           const SizedBox(height: 12),
-          _Section(
-            title: 'Skill yang kamu kuasai',
-            body: 'Centang hanya skill yang benar-benar kamu kuasai. '
-                'AI tidak menambahkan skill sendiri.',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_skillChoices.isNotEmpty)
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final s in _skillChoices)
-                      FilterChip(
-                        label: Text(s),
-                        selected: _skills.contains(s),
-                        onSelected: (on) => setState(
-                            () => on ? _skills.add(s) : _skills.remove(s)),
+          GuideTarget('cvbuat.skill',
+              child: _Section(
+                title: 'Skill yang kamu kuasai',
+                body: 'Centang hanya skill yang benar-benar kamu kuasai. '
+                    'AI tidak menambahkan skill sendiri.',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_skillChoices.isNotEmpty)
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final s in _skillChoices)
+                          FilterChip(
+                            label: Text(s),
+                            selected: _skills.contains(s),
+                            onSelected: (on) => setState(
+                                () => on ? _skills.add(s) : _skills.remove(s)),
+                          ),
+                      ]),
+                    const SizedBox(height: 10),
+                    TextField(
+                      key: const Key('cv-skill'),
+                      controller: _customSkill,
+                      maxLength: 60,
+                      decoration: authInputDecoration('Tambah skill lain'),
+                      onSubmitted: (_) => _addSkill(),
+                    ),
+                    PortfolioOutlineButton(
+                        icon: Icons.add_rounded,
+                        label: 'Tambah skill',
+                        onPressed: _addSkill),
+                  ],
+                ),
+              )),
+          const SizedBox(height: 12),
+          GuideTarget('cvbuat.bahasa',
+              child: _Section(
+                title: 'Bahasa yang kamu kuasai',
+                child: Column(children: [
+                  for (final l in [..._languages])
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      minTileHeight: 48,
+                      title: Text('${l.name} (${l.level})',
+                          style: poppins.copyWith(fontSize: 14)),
+                      trailing: IconButton(
+                        tooltip: 'Hapus ${l.name}',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(() => _languages.remove(l)),
                       ),
-                  ]),
-                const SizedBox(height: 10),
-                TextField(
-                  key: const Key('cv-skill'),
-                  controller: _customSkill,
-                  maxLength: 60,
-                  decoration: authInputDecoration('Tambah skill lain'),
-                  onSubmitted: (_) => _addSkill(),
-                ),
-                PortfolioOutlineButton(
-                    icon: Icons.add_rounded,
-                    label: 'Tambah skill',
-                    onPressed: _addSkill),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          _Section(
-            title: 'Bahasa yang kamu kuasai',
-            child: Column(children: [
-              for (final l in [..._languages])
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  minTileHeight: 48,
-                  title: Text('${l.name} (${l.level})',
-                      style: poppins.copyWith(fontSize: 14)),
-                  trailing: IconButton(
-                    tooltip: 'Hapus ${l.name}',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => setState(() => _languages.remove(l)),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: PortfolioOutlineButton(
+                        icon: Icons.add_rounded,
+                        label: 'Tambah bahasa',
+                        onPressed: _languages.length < 6 ? _addLanguage : null),
                   ),
-                ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: PortfolioOutlineButton(
-                    icon: Icons.add_rounded,
-                    label: 'Tambah bahasa',
-                    onPressed: _languages.length < 6 ? _addLanguage : null),
-              ),
-            ]),
-          ),
+                ]),
+              )),
           const SizedBox(height: 12),
-          _Section(
-            title: 'Data yang dipakai',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Fact(
-                    ok: _hasEducation,
-                    text: _hasEducation
-                        ? 'Pendidikan dari Jejak Studi'
-                        : 'Pendidikan belum diisi di Jejak Studi'),
-                _Fact(
-                    ok: _activities >= cvMinActivities,
-                    text: '$_activities kegiatan dari Portofolio'),
-                const _Fact(
-                    ok: true,
-                    text: 'Nama, email, dan nomor HP dari profil; tautan dari '
-                        'Tautan Profesional'),
-                const SizedBox(height: 4),
-                Text(
-                  'Ke REXTRA AI hanya dikirim posisi, program studi, dan teks '
-                  'kegiatan. Nama, kontak, dan tautan tidak dikirim.',
-                  style: poppins.copyWith(
-                      fontSize: 12.5, height: 1.5, color: AuthColors.body),
+          GuideTarget('cvbuat.data',
+              child: _Section(
+                title: 'Data yang dipakai',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Fact(
+                        ok: _hasEducation,
+                        text: _hasEducation
+                            ? 'Pendidikan dari Jejak Studi'
+                            : 'Pendidikan belum diisi di Jejak Studi'),
+                    _Fact(
+                        ok: _activities >= cvMinActivities,
+                        text: '$_activities kegiatan dari Portofolio'),
+                    const _Fact(
+                        ok: true,
+                        text:
+                            'Nama, email, dan nomor HP dari profil; tautan dari '
+                            'Tautan Profesional'),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Ke REXTRA AI hanya dikirim posisi, program studi, dan teks '
+                      'kegiatan. Nama, kontak, dan tautan tidak dikirim.',
+                      style: poppins.copyWith(
+                          fontSize: 12.5, height: 1.5, color: AuthColors.body),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              )),
           const SizedBox(height: 20),
-          Text(
-            _balance == null
-                ? 'Biaya: $cvDraftCost token'
-                : 'Biaya: $cvDraftCost token · Saldo kamu: $_balance token',
-            key: const Key('cv-cost'),
-            style: poppins.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AuthColors.ink),
-          ),
+          GuideTarget('cvbuat.biaya',
+              child: Text(
+                _balance == null
+                    ? 'Biaya: $cvDraftCost token'
+                    : 'Biaya: $cvDraftCost token · Saldo kamu: $_balance token',
+                key: const Key('cv-cost'),
+                style: poppins.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AuthColors.ink),
+              )),
           const SizedBox(height: 10),
           if (_enoughTokens)
             AuthPrimaryButton(

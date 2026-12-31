@@ -1,5 +1,5 @@
 import '../../core/brand/brand_widgets.dart';
-import '../cv/domain/cv_models.dart' show cvDraftCost;
+import '../cv/domain/cv_models.dart' show cvDraftCost, cvMinActivities;
 import '../kenalidiri/presentation/personality_result_page.dart'
     show ikigaiCost;
 import '../persona/domain/persona_models.dart';
@@ -12,29 +12,55 @@ enum GuideId {
   jejakStudi,
   kenaliDiri,
   kamus,
+  profesi,
+  kecocokan,
   rencana,
   roadmap,
   portofolio,
   kegiatan,
   kalender,
   cv,
+  cvBuat,
+  cvEdit,
   paket,
   token,
   ringkasan,
   pembayaran,
 }
 
+/// Langkah yang hanya selesai dengan mengetuk bagian yang disorot, dan
+/// ketukannya sampai ke fiturnya. Hanya untuk membuka sesuatu: jangan dipakai
+/// untuk tombol yang membayar, memakai token, atau menyimpan data.
+enum GuideTap {
+  /// Halamannya tetap, misalnya ganti tab. Rexi lanjut bercerita.
+  here,
+
+  /// Membuka halaman lain yang punya panduannya sendiri; langkah terakhir.
+  away,
+}
+
+/// Halaman pembelian boleh dilewati; yang lain diselesaikan dulu.
+const skippableGuides = {
+  GuideId.paket,
+  GuideId.token,
+  GuideId.ringkasan,
+  GuideId.pembayaran,
+};
+
 /// Satu langkah sorotan. [id] dipakai untuk catatan "sudah dilihat" dan, bila
 /// [target] kosong, juga nama bagian yang disorot (`GuideTarget`).
 class GuideStep {
   const GuideStep(this.id, this.pose, this.title, this.body,
-      {String? target, this.only})
+      {String? target, this.only, this.tap})
       : target = target ?? id;
   final String id;
   final String target;
   final RexiPose pose;
   final String title;
   final String body;
+
+  /// Null: cukup dibaca.
+  final GuideTap? tap;
 
   /// Hanya untuk persona ini; null untuk semua.
   final Set<PersonaType>? only;
@@ -51,13 +77,16 @@ const _beforeAchiever = {PersonaType.pathfinder, PersonaType.builder};
 const guideSteps = <GuideId, List<GuideStep>>{
   GuideId.beranda: [
     GuideStep('beranda.profil', RexiPose.sapa, 'Nah, ini kamu!',
-        'Perjalanan kita mulai dari sini. Tahap persona dan paketmu ada di kartu ini.'),
+        'Tahap persona, paket, dan sisa token AI-mu ada di kartu ini.'),
     GuideStep('beranda.menu', RexiPose.ide, 'Empat pintu favoritku',
         'Kenali Diri, Eksplorasi, Kalender, dan Hadiah. Nanti ketuk saja yang bikin kamu penasaran.'),
     GuideStep('beranda.navigasi', RexiPose.peta, 'Biar kita tidak tersesat',
         'Ke mana pun kita pergi, Portofolio, Cari, Kegiatan, dan Profil selalu ada di bawah sini.'),
     GuideStep('beranda.tab_profil', RexiPose.sapa, 'Kangen ceritaku?',
         'Cari aku di Profil, di Panduan Rexi. Misi, paket, dan tokenmu juga ada di sana.'),
+    GuideStep('beranda.tab_cari', RexiPose.cari, 'Yuk, kita berangkat!',
+        'Perhentian pertama: Kamus Karier. Di sana kita jelajahi profesi digital.',
+        tap: GuideTap.away),
   ],
   GuideId.jejakStudi: [
     GuideStep('studi.status', RexiPose.wisuda, 'Dari mana kita mulai?',
@@ -82,7 +111,42 @@ const guideSteps = <GuideId, List<GuideStep>>{
     GuideStep('kamus.kategori', RexiPose.bingung, 'Belum tahu namanya?',
         'Tidak apa-apa, kita jalan-jalan dulu. Pilih kategori yang menarik buatmu.'),
     GuideStep('kamus.profesi', RexiPose.ide, 'Yuk, masuk dan lihat',
-        'Buka satu profesi untuk membaca detailnya. Ini juga salah satu misimu, lho.'),
+        'Buka profesi ini. Di dalam, aku jelaskan isinya satu per satu.',
+        tap: GuideTap.away),
+  ],
+  GuideId.profesi: [
+    GuideStep('profesi.profil', RexiPose.sapa, 'Kenalan dulu, yuk',
+        'Tab Profil bercerita tentang profesi ini: gambarannya dan tugas sehari-harinya.',
+        target: 'profesi.isi'),
+    GuideStep('profesi.riasec', RexiPose.potensi, 'Ini kode RIASEC-nya',
+        'Hurufnya menunjukkan minat yang sejalan. Nanti kita bandingkan dengan kodemu.'),
+    GuideStep('profesi.tab_kualifikasi', RexiPose.ide, 'Apa saja syaratnya?',
+        'Ketuk Kualifikasi, kita lihat bareng.',
+        tap: GuideTap.here),
+    GuideStep('profesi.kualifikasi', RexiPose.daftar, 'Bekal yang dibutuhkan',
+        'Keahlian dan program studi yang relevan dikumpulkan di sini. Cocokkan dengan yang sudah kamu punya.',
+        target: 'profesi.isi'),
+    GuideStep('profesi.tab_prospek', RexiPose.peta, 'Lalu, ke mana arahnya?',
+        'Ketuk Prospek untuk melihat masa depannya.',
+        tap: GuideTap.here),
+    GuideStep('profesi.prospek', RexiPose.tangga, 'Jalan di depanmu',
+        'Jalur karier dan wawasan pasar kerjanya dikumpulkan di sini.',
+        target: 'profesi.isi'),
+    GuideStep('profesi.rencana', RexiPose.menulis, 'Suka dengan profesi ini?',
+        'Tombol ini memasukkannya ke Rencana Karier, lengkap dengan posisi tujuannya.'),
+    GuideStep('profesi.kecocokan', RexiPose.cari, 'Cocok tidak denganmu?',
+        'Ini bagian yang paling seru. Ketuk Cek Kecocokan, ayo kita cari tahu.',
+        tap: GuideTap.away),
+  ],
+  GuideId.kecocokan: [
+    GuideStep('kecocokan.tes', RexiPose.menulis, 'Kompasmu belum ada',
+        'Ikuti tesnya dulu, ya. RIASEC gratis.'),
+    GuideStep('kecocokan.kode', RexiPose.potensi, 'Dua kode, kita bandingkan',
+        'Ada kode RIASEC-mu dan kode profesinya. Makin sama huruf dan urutannya, makin cocok.'),
+    GuideStep('kecocokan.hasil', RexiPose.bintang, 'Dan ini hasilnya',
+        'Kecocokanmu bisa tinggi, sedang, atau rendah. Alasannya ada di bawahnya.'),
+    GuideStep('kecocokan.lanjut', RexiPose.peta, 'Setelah ini ke mana?',
+        'Pilih langkah berikutnya di sini. Hasil ini petunjuk saja, keputusannya tetap milikmu.'),
   ],
   GuideId.rencana: [
     GuideStep('rencana.buat', RexiPose.peta, 'Saatnya menggambar peta',
@@ -102,6 +166,11 @@ const guideSteps = <GuideId, List<GuideStep>>{
         only: _beforeAchiever),
     GuideStep('portofolio.publik', RexiPose.surat, 'Ada yang ingin melihat?',
         'Bagikan portofoliomu lewat satu tautan. Isinya tetap kamu yang pilih.'),
+    GuideStep('portofolio.cv_buka', RexiPose.laptop, 'Pintunya sudah terbuka',
+        'Ceritamu siap dijadikan CV. Ketuk kartu CV Generator ini.',
+        target: 'portofolio.cv',
+        only: {PersonaType.achiever},
+        tap: GuideTap.away),
   ],
   GuideId.kegiatan: [
     GuideStep('kegiatan.jelajah', RexiPose.peta, 'Petualangan ada di sini',
@@ -116,12 +185,41 @@ const guideSteps = <GuideId, List<GuideStep>>{
         'Lihat tanggal yang bertanda? Di situ ada tenggat kegiatanmu. Ketuk untuk membukanya.'),
   ],
   GuideId.cv: [
-    GuideStep('cv.buat', RexiPose.laptop, 'Kini giliran ceritamu',
-        'AI merangkai datamu jadi draf CV, $cvDraftCost token per draf. Mengedit dan mengunduh ulang gratis.'),
     GuideStep('cv.foto', RexiPose.wajah, 'Rapikan kerahmu dulu',
         'Foto formal ini untuk CV Profesional. CV ATS tidak memakai foto.'),
     GuideStep('cv.riwayat', RexiPose.dokumen, 'Yang lama tidak hilang',
         'CV yang pernah kamu buat ada di sini. Buka lagi, ubah, atau unduh.'),
+    GuideStep('cv.buat', RexiPose.laptop, 'Kini giliran ceritamu',
+        'Ketuk Buat CV Baru. Belum ada token yang terpakai, kita siapkan bahannya dulu.',
+        tap: GuideTap.away),
+  ],
+  GuideId.cvBuat: [
+    GuideStep('cvbuat.syarat', RexiPose.kosong, 'Bahannya belum lengkap',
+        'CV butuh pendidikan di Jejak Studi dan minimal $cvMinActivities kegiatan di Portofolio. Lengkapi lewat tautan ini.'),
+    GuideStep('cvbuat.posisi', RexiPose.cari, 'Mau melamar jadi apa?',
+        'Tulis posisi yang dilamar, sama seperti di lowongannya. Isi CV akan diarahkan ke posisi ini.'),
+    GuideStep('cvbuat.domisili', RexiPose.surat, 'Bahasa dan kotamu',
+        'Pilih bahasa CV sesuai lowongan, lalu isi kota domisilimu.'),
+    GuideStep('cvbuat.skill', RexiPose.bintang, 'Kamu jago apa saja?',
+        'Pilih skill yang benar-benar kamu kuasai. AI tidak menambahkan skill sendiri.'),
+    GuideStep('cvbuat.bahasa', RexiPose.sapa, 'Bisa bahasa lain?',
+        'Tambahkan bahasa yang kamu kuasai beserta tingkatnya.'),
+    GuideStep('cvbuat.data', RexiPose.daftar, 'Cek bahan ceritanya',
+        'Centang hijau berarti siap. Tanda merah berarti datanya masih perlu kamu lengkapi.'),
+    GuideStep('cvbuat.biaya', RexiPose.aman, 'Terakhir, soal token',
+        'Satu draf memakai $cvDraftCost token, dan hanya terpotong kalau drafnya berhasil dibuat.'),
+  ],
+  GuideId.cvEdit: [
+    GuideStep('cvedit.kualitas', RexiPose.bintang, 'Drafmu sudah jadi!',
+        'Cek kualitasnya di sini untuk tahu bagian yang perlu diperbaiki. Gratis untuk draf ini.'),
+    GuideStep('cvedit.lowongan', RexiPose.cari, 'Sudah punya lowongan?',
+        'Tempel teksnya, lalu lihat syarat mana yang sudah terlihat di CV-mu.'),
+    GuideStep('cvedit.ringkasan', RexiPose.menulis, 'Ini kalimat pembukamu',
+        'Baca lagi dan ubah sampai terdengar seperti kamu.'),
+    GuideStep('cvedit.kegiatan', RexiPose.dokumen, 'Pilih cerita terbaikmu',
+        'Setiap kegiatan bisa dimasukkan, dikeluarkan, atau diubah poinnya. Pastikan semuanya benar.'),
+    GuideStep('cvedit.unduh', RexiPose.terverifikasi, 'Siap dikirim',
+        'Simpan perubahanmu, lalu unduh sebagai CV ATS atau Profesional. Mengunduh ulang gratis.'),
   ],
   GuideId.paket: [
     GuideStep('paket.durasi', RexiPose.ide, 'Mau jalan berapa lama?',

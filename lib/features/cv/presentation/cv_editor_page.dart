@@ -13,6 +13,9 @@ import '../domain/cv_education.dart';
 import '../domain/cv_models.dart';
 import '../domain/cv_tailor.dart';
 import 'cv_format.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 /// Meninjau dan mengedit draf CV. Teks AI hanya saran: pengguna bisa
 /// memakai teks asli, mengubah poin, atau mengeluarkan kegiatan dari CV.
@@ -383,18 +386,22 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave();
       },
-      child: Scaffold(
-        appBar: AuthAppBar(title: 'Edit CV', onBack: _leave),
-        body: _doc == null
-            ? (_loadError == null
-                ? const Center(child: CircularProgressIndicator())
-                : PortfolioLoadError(
-                    title: 'CV belum bisa dimuat',
-                    message: _loadError!,
-                    onRetry: _load))
-            : _body(),
-        bottomNavigationBar: _doc == null ? null : _actions(),
-      ),
+      child: GuideHost(GuideId.cvEdit,
+          ready: _doc != null,
+          child: Scaffold(
+            appBar: AuthAppBar(title: 'Edit CV', onBack: _leave),
+            body: _doc == null
+                ? (_loadError == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : PortfolioLoadError(
+                        title: 'CV belum bisa dimuat',
+                        message: _loadError!,
+                        onRetry: _load))
+                : _body(),
+            bottomNavigationBar: _doc == null
+                ? null
+                : GuideTarget('cvedit.unduh', child: _actions()),
+          )),
     );
   }
 
@@ -448,6 +455,8 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
         .map((q) => q.question)
         .firstOrNull;
     return ListView(
+      // Kegiatan pertama ikut dibangun, untuk Panduan Rexi.
+      scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         _Notice(
@@ -473,36 +482,38 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
                     : () => _openCheck('perubahan')),
             const SizedBox(height: 6),
           ]),
-        _Card(title: 'Kualitas CV', children: [
-          Text(
-              'Lihat bagian yang sudah baik dan yang perlu diperbaiki sebelum melamar. Gratis untuk draf ini.',
-              style: poppins.copyWith(
-                  fontSize: 13, height: 1.5, color: AuthColors.body)),
-          const SizedBox(height: 10),
-          PortfolioOutlineButton(
-              key: const Key('cv-quality-entry'),
-              icon: Icons.fact_check_outlined,
-              label: 'Cek kualitas CV',
-              onPressed: _saving || _downloading
-                  ? null
-                  : () => _openCheck('kualitas')),
-          const SizedBox(height: 6),
-        ]),
-        _Card(title: 'Cocokkan dengan lowongan', children: [
-          Text(
-              'Tempel teks lowongan untuk melihat syarat yang sudah dan belum terlihat di CV ini. Gratis untuk 3 lowongan per draf.',
-              style: poppins.copyWith(
-                  fontSize: 13, height: 1.5, color: AuthColors.body)),
-          const SizedBox(height: 10),
-          PortfolioOutlineButton(
-              key: const Key('cv-job-entry'),
-              icon: Icons.work_outline_rounded,
-              label: 'Cek kecocokan',
-              onPressed: _saving || _downloading
-                  ? null
-                  : () => _openCheck('lowongan')),
-          const SizedBox(height: 6),
-        ]),
+        GuideTarget('cvedit.kualitas',
+            child: _Card(title: 'Kualitas CV', children: [
+              Text(
+                  'Lihat bagian yang sudah baik dan yang perlu diperbaiki sebelum melamar. Gratis untuk draf ini.',
+                  style: poppins.copyWith(
+                      fontSize: 13, height: 1.5, color: AuthColors.body)),
+              const SizedBox(height: 10),
+              PortfolioOutlineButton(
+                  key: const Key('cv-quality-entry'),
+                  icon: Icons.fact_check_outlined,
+                  label: 'Cek kualitas CV',
+                  onPressed: _saving || _downloading
+                      ? null
+                      : () => _openCheck('kualitas')),
+              const SizedBox(height: 6),
+            ])),
+        GuideTarget('cvedit.lowongan',
+            child: _Card(title: 'Cocokkan dengan lowongan', children: [
+              Text(
+                  'Tempel teks lowongan untuk melihat syarat yang sudah dan belum terlihat di CV ini. Gratis untuk 3 lowongan per draf.',
+                  style: poppins.copyWith(
+                      fontSize: 13, height: 1.5, color: AuthColors.body)),
+              const SizedBox(height: 10),
+              PortfolioOutlineButton(
+                  key: const Key('cv-job-entry'),
+                  icon: Icons.work_outline_rounded,
+                  label: 'Cek kecocokan',
+                  onPressed: _saving || _downloading
+                      ? null
+                      : () => _openCheck('lowongan')),
+              const SizedBox(height: 6),
+            ])),
         _Card(title: 'Judul CV', children: [
           _field(_title, 'cv-title', 'Contoh: CV Data Analyst', max: 150),
           Text('Hanya untuk riwayatmu; tidak tercetak di CV.',
@@ -535,20 +546,21 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
               'Tautan diambil dari Profil > Tautan Profesional saat draf dibuat.',
               style: poppins.copyWith(fontSize: 12, color: AuthColors.body)),
         ]),
-        _Card(title: 'Ringkasan', children: [
-          if (questionFor('summary') case final q?) _Question(q),
-          _field(_summary, 'cv-summary', 'Ringkasan 2–4 kalimat',
-              max: 1200, lines: 5),
-          if (doc.content.summarySuggestion.isNotEmpty &&
-              _summary.text.trim() != doc.content.summarySuggestion)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                  onPressed: () =>
-                      _summary.text = doc.content.summarySuggestion,
-                  child: const Text('Pakai saran AI')),
-            ),
-        ]),
+        GuideTarget('cvedit.ringkasan',
+            child: _Card(title: 'Ringkasan', children: [
+              if (questionFor('summary') case final q?) _Question(q),
+              _field(_summary, 'cv-summary', 'Ringkasan 2–4 kalimat',
+                  max: 1200, lines: 5),
+              if (doc.content.summarySuggestion.isNotEmpty &&
+                  _summary.text.trim() != doc.content.summarySuggestion)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                      onPressed: () =>
+                          _summary.text = doc.content.summarySuggestion,
+                      child: const Text('Pakai saran AI')),
+                ),
+            ])),
         if (doc.content.education.isNotEmpty)
           _Card(title: 'Pendidikan', children: [
             for (final e in doc.content.education)
@@ -563,7 +575,11 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
                 style: poppins.copyWith(fontSize: 12, color: AuthColors.body)),
           ]),
         for (var i = 0; i < _items.length; i++)
-          _item(i, questionFor(_items[i].activityId)),
+          if (i == 0)
+            GuideTarget('cvedit.kegiatan',
+                child: _item(i, questionFor(_items[i].activityId)))
+          else
+            _item(i, questionFor(_items[i].activityId)),
         _Card(title: 'Skill & Bahasa', children: [
           Text('Tulis hanya skill yang benar-benar kamu kuasai.',
               style: poppins.copyWith(

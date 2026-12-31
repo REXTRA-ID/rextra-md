@@ -311,11 +311,11 @@ class _KamusTabViewState extends ConsumerState<KamusTabView> {
           itemCount: _items.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (_, i) {
-            final card = _ProfessionCard(
-              item: _items[i],
-              onTap: () => context.push('/kamus-karier/${_items[i].slug}'),
-            );
-            return i == 0 ? GuideTarget('kamus.profesi', child: card) : card;
+            void open() => context.push('/kamus-karier/${_items[i].slug}');
+            final card = _ProfessionCard(item: _items[i], onTap: open);
+            return i == 0
+                ? GuideTarget('kamus.profesi', onTap: open, child: card)
+                : card;
           },
         ),
       ),

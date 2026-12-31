@@ -14,7 +14,7 @@ class GuideStore {
   String? _user;
   Set<String> _seen = {};
 
-  static String _key(String user) => 'panduan_$user';
+  static String _key(String user) => 'panduan2_$user';
 
   /// Null bila akunnya tidak diketahui: panduan tidak ditampilkan.
   Future<Set<String>?> load() async {

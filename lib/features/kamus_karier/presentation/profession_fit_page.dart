@@ -12,6 +12,8 @@ import '../../portfolio/presentation/portfolio_widgets.dart'
     show PortfolioLoadError;
 import '../data/kamus_repository.dart';
 import '../domain/fit_explanation.dart';
+import '../../panduan/guide_content.dart';
+import '../../panduan/guide_spotlight.dart';
 
 /// Warna tiap kategori: teks gelap di atas latar muda (kontras ≥ 4.5:1).
 ({Color fg, Color bg, IconData icon}) fitTone(FitLevel level) =>
@@ -93,36 +95,41 @@ class _ProfessionFitPageState extends ConsumerState<ProfessionFitPage> {
   Widget build(BuildContext context) {
     final fit = _fit;
     final explanation = fit == null ? null : explainFit(fit);
-    return BrandHeroPage(
-      title: 'Cek Kecocokan',
-      heading: fit?.name ?? 'Seberapa cocok profesi ini untukmu?',
-      message: explanation == null ? null : 'Berdasarkan profil kariermu',
-      pose: switch (explanation?.level) {
-        FitLevel.high => RexiPose.bintang,
-        FitLevel.medium => RexiPose.ide,
-        _ => RexiPose.cari,
-      },
-      onBack: _back,
-      bottom: explanation == null ? null : _actions(fit!, explanation.level),
-      child: _loading
-          ? const KdLoading()
-          : _error != null
-              ? PortfolioLoadError(
-                  title: 'Belum bisa dicek',
-                  message: _error!,
-                  onRetry: _load,
-                )
-              : explanation != null
-                  ? _ResultView(fit: fit!, e: explanation)
-                  : _missing(fit!),
-    );
+    return GuideHost(GuideId.kecocokan,
+        ready: fit != null && !_loading,
+        child: BrandHeroPage(
+          title: 'Cek Kecocokan',
+          heading: fit?.name ?? 'Seberapa cocok profesi ini untukmu?',
+          message: explanation == null ? null : 'Berdasarkan profil kariermu',
+          pose: switch (explanation?.level) {
+            FitLevel.high => RexiPose.bintang,
+            FitLevel.medium => RexiPose.ide,
+            _ => RexiPose.cari,
+          },
+          onBack: _back,
+          bottom: explanation == null
+              ? null
+              : GuideTarget('kecocokan.lanjut',
+                  child: _actions(fit!, explanation.level)),
+          child: _loading
+              ? const KdLoading()
+              : _error != null
+                  ? PortfolioLoadError(
+                      title: 'Belum bisa dicek',
+                      message: _error!,
+                      onRetry: _load,
+                    )
+                  : explanation != null
+                      ? _ResultView(fit: fit!, e: explanation)
+                      : _missing(fit!),
+        ));
   }
 
   /// Hasil belum bisa dihitung: pengguna belum tes, atau profesi belum
   /// punya kode RIASEC.
   Widget _missing(ProfessionFit fit) {
     final needTest = !fit.hasRiasecCode;
-    return RexiMessage(
+    final message = RexiMessage(
       pose: needTest ? RexiPose.menulis : RexiPose.bingung,
       title: needTest
           ? 'Ikuti Tes Profil Karier dulu'
@@ -139,6 +146,7 @@ class _ProfessionFitPageState extends ConsumerState<ProfessionFitPage> {
               onPressed: () => context.go('/kenali'))
           : AuthSecondaryButton(label: 'Kembali ke Profesi', onPressed: _back),
     );
+    return needTest ? GuideTarget('kecocokan.tes', child: message) : message;
   }
 
   /// Satu tombol utama per kategori (RFS §2.2 D), opsi lain sebagai tautan.
@@ -183,48 +191,51 @@ class _ResultView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-                child: _CodeCard(
-                    caption: 'Profil karier kamu', code: fit.userCode!)),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
-              child: ExcludeSemantics(
-                child: Icon(Icons.compare_arrows_rounded, color: Brand.blue),
-              ),
-            ),
-            Expanded(
-                child:
-                    _CodeCard(caption: 'Profesi', code: fit.professionCode!)),
-          ],
-        ),
-        const SizedBox(height: 16),
-        BrandCard(
-          flat: true,
-          color: tone.bg,
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Icon(tone.icon, color: tone.fg, size: 22),
-                const SizedBox(width: 8),
+        GuideTarget('kecocokan.kode',
+            child: Row(
+              children: [
                 Expanded(
-                  child: Semantics(
-                    header: true,
+                    child: _CodeCard(
+                        caption: 'Profil karier kamu', code: fit.userCode!)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: ExcludeSemantics(
                     child:
-                        Text(e.label, style: Brand.title(19, color: tone.fg)),
+                        Icon(Icons.compare_arrows_rounded, color: Brand.blue),
                   ),
                 ),
-              ]),
-              const SizedBox(height: 8),
-              _FitStars(level: e.level),
-              const SizedBox(height: 8),
-              Text(e.meaning, style: Brand.text(14, color: Brand.ink)),
-            ],
-          ),
-        ),
+                Expanded(
+                    child: _CodeCard(
+                        caption: 'Profesi', code: fit.professionCode!)),
+              ],
+            )),
+        const SizedBox(height: 16),
+        GuideTarget('kecocokan.hasil',
+            child: BrandCard(
+              flat: true,
+              color: tone.bg,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Icon(tone.icon, color: tone.fg, size: 22),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(e.label,
+                            style: Brand.title(19, color: tone.fg)),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 8),
+                  _FitStars(level: e.level),
+                  const SizedBox(height: 8),
+                  Text(e.meaning, style: Brand.text(14, color: Brand.ink)),
+                ],
+              ),
+            )),
         _Block(
           title: 'Kenapa hasilnya begini?',
           children: [

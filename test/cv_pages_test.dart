@@ -525,7 +525,39 @@ void main() {
           {'GET /cv-documents': FakeReply(200, fixture('cv_list.json'))},
           location: '/cv');
       expect(await walkGuide(tester, GuideId.cv, size: size),
-          ['cv.buat', 'cv.foto', 'cv.riwayat']);
+          ['cv.foto', 'cv.riwayat', 'cv.buat']);
+    });
+  }
+
+  for (final size in const [Size(393, 852), Size(320, 640)]) {
+    for (final ready in [true, false]) {
+      testWidgets(
+          'Panduan Rexi di form CV, layar ${size.width.toInt()}, lengkap: $ready',
+          (tester) async {
+        signInForGuide();
+        await _pump(
+            tester,
+            {
+              'GET /portfolio/semesters': _semesters(ready ? 6 : 1),
+              'GET /career-plans': _plans,
+              'GET /token/wallet/balance': _balance(12),
+            },
+            location: '/cv/buat');
+        expect(await walkGuide(tester, GuideId.cvBuat, size: size), [
+          for (final s in guideSteps[GuideId.cvBuat]!)
+            if (!ready || s.id != 'cvbuat.syarat') s.id
+        ]);
+      });
+    }
+
+    testWidgets('Panduan Rexi di edit CV, layar ${size.width.toInt()}',
+        (tester) async {
+      signInForGuide();
+      await _pump(
+          tester, {'GET /cv-documents/$_docId': FakeReply(200, _created())},
+          location: '/cv/$_docId');
+      expect(await walkGuide(tester, GuideId.cvEdit, size: size),
+          [for (final s in guideSteps[GuideId.cvEdit]!) s.id]);
     });
   }
 }

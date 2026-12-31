@@ -16,7 +16,7 @@ String fakeToken(String user) =>
 /// token, jadi tidak terganggu.
 void signInForGuide({Set<String> seen = const {}, String user = 'akun-1'}) {
   FlutterSecureStorage.setMockInitialValues({'auth_token': fakeToken(user)});
-  SharedPreferences.setMockInitialValues({'panduan_$user': seen.toList()});
+  SharedPreferences.setMockInitialValues({'panduan2_$user': seen.toList()});
   addTearDown(() {
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
@@ -80,8 +80,15 @@ Future<List<String>> walkGuide(WidgetTester tester, GuideId guide,
         .first);
     expect(text.position.maxScrollExtent, 0,
         reason: '${step.id} teks terpotong');
+    // Langkah wajib ketuk tidak punya jalan lain.
+    final next =
+        find.descendant(of: guideCard, matching: find.byType(FilledButton));
+    expect(next, step.tap == null ? findsOneWidget : findsNothing,
+        reason: step.id);
+    if (!skippableGuides.contains(guide))
+      expect(find.text('Lewati'), findsNothing);
     await tester.tap(
-        find.descendant(of: guideCard, matching: find.byType(FilledButton)));
+        step.tap == null ? next : find.byKey(const Key('panduan-sorotan')));
     await tester.pumpAndSettle();
   }
   return ids;
