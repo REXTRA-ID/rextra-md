@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,7 +20,7 @@ class AppSecureStorage {
   /// Sesi terakhir di HP ini berakhir karena [idleLimit]; dibaca splash.
   static bool idleEnded = false;
 
-  @visibleForTesting
+  /// Jam yang dipakai untuk menghitung umur sesi; diganti di tes.
   static DateTime Function() now = DateTime.now;
 
   static const _secure = FlutterSecureStorage(
