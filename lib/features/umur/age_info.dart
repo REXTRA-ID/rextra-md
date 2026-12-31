@@ -13,12 +13,16 @@ enum AiAccess {
   allowed,
   birthDateRequired,
   ageRestricted,
+
+  /// Cukup umur, tetapi belum menyetujui pemakaian AI.
+  consentRequired,
   unknown;
 
   static AiAccess parse(Object? v) => switch (v) {
         'allowed' => allowed,
         'birth_date_required' => birthDateRequired,
         'age_restricted' => ageRestricted,
+        'consent_required' => consentRequired,
         _ => unknown,
       };
 }
@@ -90,6 +94,31 @@ class AgeRepository {
     }
     return AgeInfo.fromMe(res.data);
   }
+
+  /// Memberi atau menarik persetujuan pemakaian AI. Melempar
+  /// [AiConsentException] bila tidak tersimpan.
+  Future<AgeInfo> setConsent(bool agree) async {
+    final Response res;
+    try {
+      res = await _dio.put('/auth/me/ai-consent',
+          data: {'agree': agree},
+          options: Options(validateStatus: (_) => true));
+    } on DioException {
+      throw const AiConsentException('Pilihanmu belum tersimpan. Periksa '
+          'koneksi internetmu, lalu coba lagi.');
+    }
+    final status = res.statusCode ?? 0;
+    if (status < 200 || status >= 300) {
+      throw const AiConsentException(
+          'Pilihanmu belum tersimpan. Coba lagi sebentar.');
+    }
+    return AgeInfo.fromMe(res.data);
+  }
+}
+
+class AiConsentException implements Exception {
+  const AiConsentException(this.message);
+  final String message;
 }
 
 class BirthDateException implements Exception {

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
+import '../../laporan_ai/ai_report.dart';
+import '../../laporan_ai/ai_report_text.dart';
 import '../data/career_profile_api.dart';
 import 'kenali_widgets.dart';
 
@@ -126,6 +128,11 @@ class _RecommendationResultPageState
                 context.push('/kenali/result/personality/${widget.token}'),
           ),
         ]),
+        const SizedBox(height: 8),
+        AiReportButton(
+            feature: AiFeature.ikigai,
+            reference: widget.token,
+            content: recommendationReportText(d)),
       ],
     );
   }

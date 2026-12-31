@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../akses/plan_access.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../laporan_ai/ai_report.dart';
+import '../../laporan_ai/ai_report_text.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_quality.dart';
@@ -27,6 +29,10 @@ abstract class QualitySubject {
   String spent(int limit);
 
   PlanFeature get planFeature;
+
+  /// Untuk laporan hasil AI.
+  AiFeature get aiFeature;
+  String get id;
   Future<CvQuality> load(WidgetRef ref);
   Future<CvQuality> review(WidgetRef ref);
 
@@ -40,7 +46,11 @@ abstract class QualitySubject {
 
 class CvSubject extends QualitySubject {
   const CvSubject(this.id);
+  @override
   final String id;
+
+  @override
+  AiFeature get aiFeature => AiFeature.cvReview;
 
   @override
   PlanFeature get planFeature => PlanFeature.cvReview;
@@ -278,6 +288,11 @@ class _QualityPageState extends ConsumerState<QualityPage> {
                 ? null
                 : (i) => _replace(i.activityId, i.before, i.suggestion),
           ),
+        if (q.reviewedAt != null)
+          AiReportButton(
+              feature: _subject.aiFeature,
+              reference: _subject.id,
+              content: qualityReportText(q)),
       ],
     );
   }

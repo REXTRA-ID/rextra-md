@@ -23,6 +23,7 @@ void main() {
       '/club/checkout',
       '/club/payment/:id',
       '/profil/tautan',
+      '/profil/ai',
       '/profil/hapus-akun',
       '/cv',
       '/cv/buat',

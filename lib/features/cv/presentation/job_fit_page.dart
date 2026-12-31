@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../laporan_ai/ai_report.dart';
+import '../../laporan_ai/ai_report_text.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_education.dart';
@@ -321,6 +323,10 @@ class _JobFitPageState extends ConsumerState<JobFitPage> {
         JobSurface(
             child: SelectableText(f.adText,
                 style: poppins.copyWith(fontSize: 13, height: 1.5))),
+      AiReportButton(
+          feature: AiFeature.jobCheck,
+          reference: widget.checkId,
+          content: jobReportText(f)),
     ];
   }
 }

@@ -7,13 +7,18 @@ import '../../akses/plan_access.dart';
 import '../../cv/data/cv_repository.dart';
 import '../../cv/domain/cv_quality.dart';
 import '../../cv/presentation/quality_page.dart';
+import '../../laporan_ai/ai_report.dart';
 import '../data/portfolio_repository.dart';
 import 'portfolio_widgets.dart';
 
 /// Kualitas satu kegiatan (RFS Portofolio: aksi, hasil, dan dampak).
 class ActivitySubject extends QualitySubject {
   const ActivitySubject(this.id);
+  @override
   final String id;
+
+  @override
+  AiFeature get aiFeature => AiFeature.activityReview;
 
   @override
   PlanFeature get planFeature => PlanFeature.activityReview;

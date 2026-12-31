@@ -10,6 +10,7 @@ import 'package:rextra_app/features/kenalidiri/data/career_profile_api.dart';
 import 'package:rextra_app/features/kenalidiri/presentation/personality_result_page.dart';
 import 'package:rextra_app/features/profil_studi/lengkapi_profil_page.dart';
 import 'package:rextra_app/features/umur/age_info.dart';
+import 'package:rextra_app/features/umur/ai_data_page.dart';
 import 'package:rextra_app/features/umur/ai_gate.dart';
 
 import 'support/adult.dart';
@@ -30,6 +31,7 @@ FakeReply me(String access, [String born = '']) => FakeReply(200, {
 
 Future<FakeAdapter> _pump(WidgetTester tester, FakeReply me,
     {FakeReply? save,
+    FakeReply? consent,
     Widget Function(FakeAdapter)? page,
     List<RouteBase>? routes,
     String location = '/',
@@ -45,6 +47,7 @@ Future<FakeAdapter> _pump(WidgetTester tester, FakeReply me,
   final adapter = FakeAdapter({
     'GET /auth/me': me,
     if (save != null) 'PUT /auth/me/birth-date': save,
+    if (consent != null) 'PUT /auth/me/ai-consent': consent,
     ...over,
   });
   final dio = fakeDio(adapter);
@@ -134,6 +137,109 @@ void main() {
     await tester.pumpAndSettle();
     expect(_sent(a, 'PUT').single, {'birth_date': '${year - 18}-01-15'});
     expect(find.text('FITUR AI'), findsOneWidget);
+  });
+
+  testWidgets('belum setuju: dijelaskan dulu, setuju lalu lanjut',
+      (tester) async {
+    final a = await _pump(tester, me('consent_required', '2000-01-02'),
+        consent: me('allowed', '2000-01-02'));
+    expect(find.text('FITUR AI'), findsNothing);
+    expect(find.textContaining('Google Gemini'), findsWidgets);
+    expect(find.text('Yang dikirim'), findsOneWidget);
+    expect(find.text('Yang tidak dikirim'), findsOneWidget);
+    expect(_sent(a, 'PUT'), isEmpty);
+    await tester.ensureVisible(find.text('Setuju dan lanjut'));
+    await tester.tap(find.text('Setuju dan lanjut'));
+    await tester.pumpAndSettle();
+    expect(_sent(a, 'PUT').single, {'agree': true});
+    expect(find.text('FITUR AI'), findsOneWidget);
+  });
+
+  testWidgets('nanti saja: tidak ada yang disimpan', (tester) async {
+    final a = await _pump(tester, me('consent_required', '2000-01-02'));
+    await tester.ensureVisible(find.text('Nanti saja'));
+    await tester.tap(find.text('Nanti saja'));
+    await tester.pumpAndSettle();
+    expect(find.text('HOME'), findsOneWidget);
+    expect(_sent(a, 'PUT'), isEmpty);
+  });
+
+  testWidgets('persetujuan gagal tersimpan: tetap di halaman', (tester) async {
+    await _pump(tester, me('consent_required', '2000-01-02'),
+        consent: const FakeReply.offline());
+    await tester.ensureVisible(find.text('Setuju dan lanjut'));
+    await tester.tap(find.text('Setuju dan lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('belum tersimpan'), findsOneWidget);
+    expect(find.text('FITUR AI'), findsNothing);
+  });
+
+  testWidgets('tanggal lahir, lalu persetujuan, lalu tujuan semula',
+      (tester) async {
+    final a = await _pump(tester, me('birth_date_required'),
+        save: me('consent_required', '${year - 18}-01-15'),
+        consent: me('allowed', '${year - 18}-01-15'));
+    await pickBirthDate(tester, year - 18);
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('FITUR AI'), findsNothing);
+    await tester.ensureVisible(find.text('Setuju dan lanjut'));
+    await tester.tap(find.text('Setuju dan lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('FITUR AI'), findsOneWidget);
+    expect(_sent(a, 'PUT'), hasLength(2));
+  });
+
+  testWidgets('profil publik tidak memerlukan persetujuan AI', (tester) async {
+    bool? ok;
+    await _pump(tester, me('consent_required', '2000-01-02'),
+        page: (_) => Consumer(
+            builder: (context, ref, __) => TextButton(
+                onPressed: () async => ok = await ensureAiAccess(context, ref,
+                    copy: AgeCopy.publicProfile),
+                child: const Text('Bagikan'))));
+    await tester.tap(find.text('Bagikan'));
+    await tester.pumpAndSettle();
+    expect(ok, isTrue);
+  });
+
+  group('Fitur AI dan datamu', () {
+    testWidgets('yang sudah setuju bisa menarik persetujuan', (tester) async {
+      final a = await _pump(tester, me('allowed', '2000-01-02'),
+          page: (_) => const AiDataPage(),
+          consent: me('consent_required', '2000-01-02'));
+      expect(find.text('Kamu sudah setuju'), findsOneWidget);
+      await tester.ensureVisible(find.text('Tarik persetujuan'));
+      await tester.tap(find.text('Tarik persetujuan'));
+      await tester.pumpAndSettle();
+      expect(_sent(a, 'PUT'), isEmpty);
+      await tester.ensureVisible(find.text('Ya, tarik persetujuan'));
+      await tester.tap(find.text('Ya, tarik persetujuan'));
+      await tester.pumpAndSettle();
+      expect(_sent(a, 'PUT').single, {'agree': false});
+      expect(find.text('Kamu belum setuju'), findsOneWidget);
+      expect(find.text('Setuju'), findsOneWidget);
+    });
+
+    testWidgets('gagal dimuat bisa dicoba lagi', (tester) async {
+      await _pump(tester, const FakeReply.offline(),
+          page: (_) => const AiDataPage());
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(find.text('Tarik persetujuan'), findsNothing);
+    });
+
+    for (final (access, text) in [
+      ('age_restricted', 'untuk usia 18 tahun'),
+      ('birth_date_required', 'tanggal lahir'),
+    ]) {
+      testWidgets(access, (tester) async {
+        await _pump(tester, me(access, '2012-01-01'),
+            page: (_) => const AiDataPage());
+        expect(find.textContaining(text), findsWidgets);
+        expect(find.text('Setuju'), findsNothing);
+        expect(find.text('Tarik persetujuan'), findsNothing);
+      });
+    }
   });
 
   testWidgets('ternyata di bawah 18 setelah diisi', (tester) async {
@@ -244,7 +350,11 @@ void main() {
     });
   });
 
-  for (final access in ['birth_date_required', 'age_restricted']) {
+  for (final access in [
+    'birth_date_required',
+    'age_restricted',
+    'consent_required'
+  ]) {
     testWidgets('layar 320 dengan teks 1,6×: $access', (tester) async {
       await _pump(tester, me(access, '2012-01-01'),
           size: const Size(320, 640), text: 1.6);

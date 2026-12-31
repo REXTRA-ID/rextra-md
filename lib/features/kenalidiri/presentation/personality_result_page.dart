@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
+import '../../laporan_ai/ai_report.dart';
 import '../data/career_profile_api.dart';
 import '../kenalidiri_controller.dart';
 import 'access_code_sheet.dart';
@@ -149,6 +150,11 @@ class _PersonalityResultPageState extends ConsumerState<PersonalityResultPage> {
               const SizedBox(height: 12),
               Text(p.about.isNotEmpty ? p.about : r.description,
                   textAlign: TextAlign.center, style: Brand.text(14)),
+              // Server tidak memberi tahu apakah teks ini ditulis AI.
+              AiReportButton(
+                  feature: AiFeature.riasec,
+                  reference: widget.token,
+                  content: p.about),
             ],
           ),
         ),

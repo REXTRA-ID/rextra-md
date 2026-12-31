@@ -44,6 +44,7 @@ import '../features/kenalidiri/presentation/kenalidiri_pages.dart';
 import '../features/kenalidiri/presentation/kenalidiri_history_page.dart';
 import '../features/kenalidiri/presentation/fit_check_result_page.dart';
 import '../features/hapus_akun/delete_account_page.dart';
+import '../features/umur/ai_data_page.dart';
 import '../features/umur/ai_gate.dart';
 import '../features/kenalidiri/presentation/ikigai_test_page.dart';
 import '../features/kenalidiri/presentation/personality_result_page.dart';
@@ -350,6 +351,7 @@ final router = GoRouter(
     GoRoute(
         path: '/profil/hapus-akun',
         builder: (_, __) => const DeleteAccountPage()),
+    GoRoute(path: '/profil/ai', builder: (_, __) => const AiDataPage()),
     GoRoute(
       path: '/jejak-studi/berhasil',
       builder: (_, s) => JejakStudiSuccessPage(

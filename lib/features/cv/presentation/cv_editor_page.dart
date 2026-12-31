@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/utils/external_link.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
+import '../../laporan_ai/ai_report.dart';
+import '../../laporan_ai/ai_report_text.dart';
 import '../../portfolio/presentation/portfolio_widgets.dart';
 import '../data/cv_repository.dart';
 import '../domain/cv_education.dart';
@@ -608,6 +610,10 @@ class _CvEditorPageState extends ConsumerState<CvEditorPage> {
           ],
           const SizedBox(height: 6),
         ]),
+        AiReportButton(
+            feature: AiFeature.cvDraft,
+            reference: widget.id,
+            content: draftReportText(doc.content)),
       ],
     );
   }

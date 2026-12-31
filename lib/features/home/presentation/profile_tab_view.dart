@@ -177,6 +177,13 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
               subtitle: 'GitHub, LinkedIn, portofolio, dan akun lain untuk CV',
               onTap: () => context.push('/profil/tautan'),
             ),
+            const _RowDivider(),
+            _Row(
+              icon: Icons.privacy_tip_rounded,
+              title: 'Fitur AI dan datamu',
+              subtitle: 'Lihat data yang dikirim dan atur persetujuanmu',
+              onTap: () => context.push('/profil/ai'),
+            ),
           ]),
         ),
         const PushSwitchCard(),

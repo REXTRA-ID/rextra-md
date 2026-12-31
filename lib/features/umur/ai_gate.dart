@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/brand/brand.dart';
 import '../../core/utils/external_link.dart';
 import '../../core/utils/nav_utils.dart';
 import '../auth/presentation/widgets/auth_kit.dart';
@@ -8,10 +9,11 @@ import '../auth/presentation/widgets/form_scroll.dart';
 import '../club/data/transaction_models.dart';
 import '../cv/presentation/cv_format.dart';
 import 'age_info.dart';
+import 'ai_consent_text.dart';
 import 'birth_date_field.dart';
 
-/// Membungkus halaman yang seluruh isinya memakai AI: umur dicek sebelum
-/// pengguna mengisi apa pun atau membayar.
+/// Membungkus halaman yang seluruh isinya memakai AI: umur dan persetujuan
+/// dicek sebelum pengguna mengisi apa pun atau membayar.
 class AiGate extends ConsumerStatefulWidget {
   const AiGate({super.key, required this.child, required this.fallback});
   final Widget child;
@@ -45,7 +47,7 @@ class _AiGateState extends ConsumerState<AiGate> {
             child: CircularProgressIndicator(semanticsLabel: 'Memuat')),
       );
     }
-    if (_passes(info)) return widget.child;
+    if (_passes(info, AgeCopy.ai)) return widget.child;
     return AiAccessPage(
         info: info,
         onBack: back,
@@ -54,8 +56,11 @@ class _AiGateState extends ConsumerState<AiGate> {
   }
 }
 
-bool _passes(AgeInfo info) =>
-    info.access == AiAccess.allowed || info.access == AiAccess.unknown;
+bool _passes(AgeInfo info, AgeCopy copy) => switch (info.access) {
+      AiAccess.allowed || AiAccess.unknown => true,
+      AiAccess.consentRequired => !copy.needsConsent,
+      AiAccess.birthDateRequired || AiAccess.ageRestricted => false,
+    };
 
 /// Alasan umur ditanyakan, untuk isi [AiAccessPage].
 class AgeCopy {
@@ -63,11 +68,15 @@ class AgeCopy {
       {required this.appBar,
       required this.ask,
       required this.restrictedTitle,
-      required this.restrictedBody});
+      required this.restrictedBody,
+      this.needsConsent = true});
   final String appBar;
   final String ask;
   final String restrictedTitle;
   final String restrictedBody;
+
+  /// Halaman ini memakai AI, bukan hanya batas umurnya.
+  final bool needsConsent;
 
   static const ai = AgeCopy(
     appBar: 'Fitur AI',
@@ -79,6 +88,7 @@ class AgeCopy {
   );
   static const publicProfile = AgeCopy(
     appBar: 'Profil Publik',
+    needsConsent: false,
     ask: 'Cukup diisi sekali. Tanggal lahir tidak tampil di profil publikmu.',
     restrictedTitle: 'Profil publik untuk usia $aiMinAge tahun ke atas',
     restrictedBody:
@@ -92,7 +102,7 @@ class AgeCopy {
 Future<bool> ensureAiAccess(BuildContext context, WidgetRef ref,
     {AgeCopy copy = AgeCopy.ai}) async {
   final info = await ref.read(ageRepositoryProvider).load();
-  if (_passes(info)) return true;
+  if (_passes(info, copy)) return true;
   if (!context.mounted) return false;
   final navigator = Navigator.of(context);
   final ok = await navigator.push<bool>(MaterialPageRoute(
@@ -104,7 +114,8 @@ Future<bool> ensureAiAccess(BuildContext context, WidgetRef ref,
   return ok ?? false;
 }
 
-/// Menanyakan tanggal lahir, atau menjelaskan bahwa fitur AI belum terbuka.
+/// Menanyakan tanggal lahir lalu persetujuan, atau menjelaskan bahwa fitur AI
+/// belum terbuka.
 class AiAccessPage extends ConsumerStatefulWidget {
   const AiAccessPage(
       {super.key,
@@ -137,9 +148,26 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
     try {
       final info = await ref.read(ageRepositoryProvider).save(_born!);
       if (!mounted) return;
-      if (_passes(info)) return widget.onAllowed();
+      if (_passes(info, widget.copy)) return widget.onAllowed();
       setState(() => _info = info);
     } on BirthDateException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _agree() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final info = await ref.read(ageRepositoryProvider).setConsent(true);
+      if (!mounted) return;
+      if (_passes(info, widget.copy)) return widget.onAllowed();
+      setState(() => _info = info);
+    } on AiConsentException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -163,12 +191,14 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
             title: widget.copy.appBar, onBack: _saving ? null : widget.onBack),
         body: SafeArea(
             top: false,
-            child: _info.access == AiAccess.ageRestricted
-                ? _restricted()
-                : _ask()),
+            child: switch (_info.access) {
+              AiAccess.ageRestricted => _restricted(),
+              AiAccess.consentRequired => _consent(),
+              _ => _ask(),
+            }),
       );
 
-  Widget _link(String label, VoidCallback onPressed) => Padding(
+  Widget _link(String label, VoidCallback? onPressed) => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: TextButton(
             style: TextButton.styleFrom(
@@ -197,6 +227,37 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
       ],
     );
   }
+
+  Widget _consent() => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(
+              header: true,
+              child: Text('Sebelum memakai fitur AI', style: Brand.title(22))),
+          const SizedBox(height: 8),
+          Text(aiConsentIntro, style: Brand.text(15)),
+          const SizedBox(height: 20),
+          const AiConsentText(),
+          const SizedBox(height: 20),
+          Text(
+              'Hasil AI bisa salah, jadi periksa sebelum memakainya. '
+              'Persetujuan ini bisa ditarik kapan saja di Profil, bagian '
+              'Fitur AI dan datamu.',
+              style: Brand.text(14)),
+          if (_error != null) ...[
+            const SizedBox(height: 14),
+            Semantics(
+                liveRegion: true,
+                child: Text(_error!,
+                    style: Brand.text(14, color: AuthColors.error))),
+          ],
+          const SizedBox(height: 24),
+          AuthPrimaryButton(
+              label: 'Setuju dan lanjut', loading: _saving, onPressed: _agree),
+          _link('Nanti saja', _saving ? null : widget.onBack),
+        ]),
+      );
 
   Widget _ask() => Form(
         key: _form,

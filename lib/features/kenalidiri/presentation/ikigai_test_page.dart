@@ -8,6 +8,7 @@ import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
 import '../../auth/presentation/widgets/auth_kit.dart';
 import '../../auth/presentation/widgets/brand_sky.dart';
+import '../../laporan_ai/ai_report.dart';
 import '../data/career_profile_api.dart';
 import '../kenalidiri_controller.dart';
 import 'kenali_widgets.dart';
@@ -316,6 +317,15 @@ class _IkigaiTestPageState extends ConsumerState<IkigaiTestPage> {
                 const SizedBox(height: 10),
                 Text(_fieldError!, style: Brand.text(13, color: kdError)),
               ],
+              const SizedBox(height: 8),
+              AiReportButton(
+                  feature: AiFeature.ikigai,
+                  reference: widget.token,
+                  content: [
+                    for (final c in _candidates)
+                      if (_optionText(c, dim.key) case final text?)
+                        '${c.professionName}: $text'
+                  ].join('\n')),
             ],
           ),
         ),

@@ -50,6 +50,9 @@ Future<void> _pump(WidgetTester tester, Map<String, dynamic> info,
         path: '/profil/tautan',
         builder: (_, __) => const Scaffold(body: Text('TAUTAN'))),
     GoRoute(
+        path: '/profil/ai',
+        builder: (_, __) => const Scaffold(body: Text('DATA AI'))),
+    GoRoute(
         path: '/profil/hapus-akun',
         builder: (_, __) => const Scaffold(body: Text('HAPUS AKUN'))),
     GoRoute(
@@ -150,6 +153,14 @@ void main() {
     await tester.tap(find.text('Tautan Profesional'));
     await tester.pumpAndSettle();
     expect(find.text('TAUTAN'), findsOneWidget);
+  });
+
+  testWidgets('Fitur AI dan datamu membuka halamannya', (tester) async {
+    await _pump(tester, {'username': 'Budi', 'email': 'b@x.id'});
+    await tester.ensureVisible(find.text('Fitur AI dan datamu'));
+    await tester.tap(find.text('Fitur AI dan datamu'));
+    await tester.pumpAndSettle();
+    expect(find.text('DATA AI'), findsOneWidget);
   });
 
   testWidgets('Hapus Akun membuka halamannya', (tester) async {
