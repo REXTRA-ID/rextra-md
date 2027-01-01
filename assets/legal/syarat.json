@@ -1,0 +1,414 @@
+{
+ "judul": "Syarat dan Ketentuan",
+ "berlaku": [
+  {
+   "t": "Berlaku sejak "
+  },
+  {
+   "t": "[Belum diisi: tanggal terbit]",
+   "kosong": true
+  }
+ ],
+ "pembuka": [
+  {
+   "t": "Dengan membuat akun, kamu menyetujui syarat ini dan "
+  },
+  {
+   "t": "Kebijakan Privasi",
+   "ke": "/privasi"
+  },
+  {
+   "t": ". REXTRA dikelola oleh "
+  },
+  {
+   "t": "[Belum diisi: nama pengelola]",
+   "kosong": true
+  },
+  {
+   "t": ", beralamat di "
+  },
+  {
+   "t": "[Belum diisi: alamat pengelola]",
+   "kosong": true
+  },
+  {
+   "t": "."
+  }
+ ],
+ "intinya": [
+  "Hasil tes dan saran AI adalah bahan pertimbangan, bukan jaminan.",
+  "Paket Rextra Club tidak diperpanjang otomatis.",
+  "Paket, token, dan poin yang tersisa hangus saat akun dihapus.",
+  "Fitur AI dan halaman portofolio publik hanya untuk 18 tahun ke atas."
+ ],
+ "bagian": [
+  {
+   "id": "akun",
+   "judul": "1. Akun",
+   "isi": [
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Isi data yang benar dan jaga kerahasiaan kata sandimu."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Satu akun dipakai oleh satu orang."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Fitur AI dan halaman portofolio publik hanya untuk pengguna 18 tahun ke atas. Tanggal lahir hanya bisa diisi sekali."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "[Belum diisi: usia paling rendah dan izin orang tua atau wali untuk pengguna di bawah 18 tahun]",
+       "kosong": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hasil",
+   "judul": "2. Hasil tes, saran karier, dan AI",
+   "isi": [
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Hasil Kenali Diri, saran profesi, dan rencana karier adalah bahan pertimbangan. Hasil itu bukan diagnosis psikologis dan bukan jaminan diterima kuliah atau bekerja."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Draf dan saran dari AI bisa keliru. Periksa isinya sebelum kamu pakai atau kirim. Kamu bertanggung jawab atas CV yang kamu kirimkan."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Info kegiatan dan lowongan dari pihak lain bisa berubah. Periksa ke penyelenggaranya."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rextra-club",
+   "judul": "3. Paket Rextra Club",
+   "isi": [
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Akun baru mendapat uji coba 30 hari. Kalau kamu menghapus akun lalu mendaftar lagi dalam 1 bulan, uji cobanya 7 hari."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Isi dan harga tiap paket tertera di aplikasi sebelum kamu membayar."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Paket berlaku sesuai lama yang dibeli dan tidak diperpanjang otomatis. Tidak ada penarikan dana tanpa kamu membayar sendiri."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Akses berbayar berhenti tepat saat paket berakhir. Kamu punya 7 hari setelahnya untuk memperpanjang paket yang sama."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Kalau berganti paket di tengah masa berlaku, sisa nilainya diperhitungkan seperti yang ditampilkan sebelum kamu membayar."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "token",
+   "judul": "4. Token Rextra dan poin",
+   "isi": [
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Token Rextra dipakai untuk fitur tertentu. Jumlahnya selalu ditampilkan sebelum terpakai."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Token Rextra saat ini tidak punya masa berlaku. Kalau aturan ini berubah, kami memberi tahu lebih dulu."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Kalau CV gagal dibuat karena gangguan, token tidak dipotong. Kalau tes Ikigai terganggu setelah dimulai, kamu bisa melanjutkannya tanpa membayar token lagi."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Token Rextra dan poin tidak dapat diuangkan, dijual, atau dipindahkan ke akun lain."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pembayaran",
+   "judul": "5. Pembayaran dan pengembalian dana",
+   "isi": [
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Pembayaran diproses oleh Xendit. Setiap pembayaran dikenai biaya layanan Rp3.500, yang ditampilkan sebelum kamu membayar."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Tagihan yang tidak dibayar sampai batas waktunya dibatalkan otomatis."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Faktur dikirim ke email akunmu."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Paket, token, dan poin yang tersisa hangus saat akun dihapus, tanpa pengembalian dana. Hal ini juga berlaku untuk pembayaran yang baru masuk setelah akun dihapus."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "[Belum diisi: kapan dana dikembalikan, misalnya pembayaran ganda atau paket yang sudah dibayar tetapi tidak aktif]",
+       "kosong": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "isi-buatanmu",
+   "judul": "6. Isi yang kamu buat",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Isi portofolio, CV, dan jawabanmu tetap milikmu. Kamu mengizinkan kami menyimpan dan memprosesnya hanya untuk menjalankan layanan. Pastikan kamu berhak memakai foto, dokumen, dan tautan yang kamu masukkan."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Merek, tampilan, maskot Rexi, dan materi REXTRA adalah milik kami atau pemberi lisensinya."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "larangan",
+   "judul": "7. Yang tidak boleh dilakukan",
+   "isi": [
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Memakai identitas orang lain atau membuat riwayat palsu untuk menipu."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Memasukkan isi yang melanggar hukum, merendahkan orang, atau melanggar hak orang lain."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Mencoba masuk ke akun orang lain, mengganggu server, atau mengambil data secara massal."
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "Membuat banyak akun untuk mengulang uji coba atau promo."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kami dapat membatasi atau menutup akun yang melanggar. Kecuali keadaannya mendesak, kami memberi tahu alasannya lebih dulu dan memberi kesempatan menjelaskan."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ketersediaan",
+   "judul": "8. Ketersediaan layanan",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kami berusaha menjaga REXTRA tetap berjalan, tetapi gangguan dan pemeliharaan bisa terjadi. Kalau kami menghentikan layanan berbayar, kami memberi tahu lebih dulu. "
+      },
+      {
+       "t": "[Belum diisi: penyelesaian untuk paket dan token yang tersisa saat layanan dihentikan]",
+       "kosong": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tanggung-jawab",
+   "judul": "9. Tanggung jawab",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "[Belum diisi: batas tanggung jawab, dari penasihat hukum]",
+       "kosong": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mengakhiri-akun",
+   "judul": "10. Mengakhiri akun",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kamu bisa menghapus akun kapan saja di tab Profil. Batalkan dulu tagihan yang belum dibayar. Penghapusan tidak bisa dibatalkan. Caranya tanpa aplikasi ada di halaman "
+      },
+      {
+       "t": "Hapus akun",
+       "ke": "/hapus-akun"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "perselisihan",
+   "judul": "11. Hukum dan perselisihan",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Syarat ini tunduk pada hukum Republik Indonesia. Kalau ada masalah, hubungi kami dulu supaya bisa diselesaikan bersama. "
+      },
+      {
+       "t": "[Belum diisi: cara penyelesaian bila tidak tercapai kesepakatan]",
+       "kosong": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kontak",
+   "judul": "12. Perubahan dan kontak",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Perubahan penting kami beritahukan lewat aplikasi atau email sebelum berlaku. Hubungi kami di "
+      },
+      {
+       "t": "[Belum diisi: email privasi]",
+       "kosong": true
+      },
+      {
+       "t": " atau "
+      },
+      {
+       "t": "WhatsApp 0813-3887-458",
+       "ke": "https://wa.me/628133887458?text=Halo%20REXTRA%2C%20"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -113,16 +113,25 @@ void main() {
     expect(adapter.requests, isEmpty);
   });
 
-  testWidgets('tautan syarat dan ketentuan membuka dokumennya, tanpa lorem',
+  testWidgets('syarat dan privasi bisa dibuka dari halaman daftar',
       (tester) async {
     await _pump(tester);
-    await tester.tap(find.byKey(const Key('register-terms')));
-    await tester.pumpAndSettle();
-    expect(find.text('Syarat dan Ketentuan'), findsOneWidget);
-    expect(find.textContaining('Lorem'), findsNothing);
-    await tester.tap(find.byTooltip('Tutup'));
-    await tester.pumpAndSettle();
-    expect(find.text('Daftar Akun'), findsOneWidget);
+    for (final (key, title, line) in [
+      ('register-terms', 'Syarat dan Ketentuan', 'Satu akun dipakai oleh'),
+      ('register-privacy', 'Kebijakan Privasi', 'Kami tidak menjual datamu'),
+    ]) {
+      final link = find.byKey(Key(key));
+      await tester.ensureVisible(link);
+      expect(tester.getSize(link).height, greaterThanOrEqualTo(44));
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsWidgets);
+      expect(find.textContaining(line, findRichText: true), findsOneWidget);
+      expect(find.textContaining('sedang disiapkan'), findsNothing);
+      await tester.tap(find.byTooltip('Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daftar Akun'), findsOneWidget);
+    }
   });
 
   testWidgets('kolom kosong di atas tetap diperiksa dari tombol paling bawah',

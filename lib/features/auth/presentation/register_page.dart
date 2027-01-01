@@ -267,41 +267,46 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Expanded(
+                const Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text.rich(
-                      TextSpan(
-                        text: 'Dengan mendaftar, saya menyetujui ',
-                        style: const TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 13,
-                            height: 1.5,
-                            color: AuthColors.body),
-                        children: [
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: GestureDetector(
-                              key: const Key('register-terms'),
-                              onTap: () => LegalDocumentPage.open(
-                                  context, 'Syarat dan Ketentuan'),
-                              child: const Text('syarat dan ketentuan',
-                                  style: TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 13,
-                                      height: 1.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AuthColors.blue)),
-                            ),
-                          ),
-                          const TextSpan(text: ' yang berlaku'),
-                        ],
-                      ),
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text(
+                      'Saya menyetujui Syarat dan Ketentuan dan sudah '
+                      'membaca Kebijakan Privasi.',
+                      style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13,
+                          height: 1.5,
+                          color: AuthColors.body),
                     ),
                   ),
                 ),
               ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 38),
+              child: Wrap(
+                children: [
+                  for (final (key, doc) in [
+                    ('register-terms', LegalDocument.syarat),
+                    ('register-privacy', LegalDocument.privasi),
+                  ])
+                    TextButton(
+                      key: Key(key),
+                      onPressed: () => LegalDocumentPage.open(context, doc),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 44),
+                        foregroundColor: AuthColors.blue,
+                        textStyle: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600),
+                      ),
+                      child: Text('Baca ${doc.title}'),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 22),
             AuthPrimaryButton(

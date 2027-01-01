@@ -1,0 +1,885 @@
+{
+ "judul": "Kebijakan Privasi",
+ "berlaku": [
+  {
+   "t": "Berlaku sejak "
+  },
+  {
+   "t": "[Belum diisi: tanggal terbit]",
+   "kosong": true
+  }
+ ],
+ "pembuka": [
+  {
+   "t": "REXTRA membantu siswa dan mahasiswa mengenali diri, merencanakan karier, mencatat kegiatan, dan membuat CV. Kebijakan ini menjelaskan data apa yang kami simpan, untuk apa, siapa yang ikut memprosesnya, dan apa yang bisa kamu lakukan. Aturan pemakaiannya ada di "
+  },
+  {
+   "t": "Syarat dan Ketentuan",
+   "ke": "/syarat"
+  },
+  {
+   "t": "."
+  }
+ ],
+ "intinya": [
+  "Kami tidak menjual datamu dan tidak menampilkan iklan.",
+  "Portofoliomu hanya bisa dilihat orang lain kalau kamu sendiri menyalakan halaman publiknya.",
+  "Fitur AI hanya untuk pengguna 18 tahun ke atas dan berjalan saat kamu memakainya.",
+  "Kamu bisa menghapus akun kapan saja dari aplikasi."
+ ],
+ "bagian": [
+  {
+   "id": "siapa-kami",
+   "judul": "1. Siapa kami",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "REXTRA dikelola oleh "
+      },
+      {
+       "t": "[Belum diisi: nama pengelola]",
+       "kosong": true
+      },
+      {
+       "t": ", beralamat di "
+      },
+      {
+       "t": "[Belum diisi: alamat pengelola]",
+       "kosong": true
+      },
+      {
+       "t": ", sebagai pengendali data pribadi menurut Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Pertanyaan dan permintaan soal data: "
+      },
+      {
+       "t": "[Belum diisi: email privasi]",
+       "kosong": true
+      },
+      {
+       "t": " atau "
+      },
+      {
+       "t": "WhatsApp 0813-3887-458",
+       "ke": "https://wa.me/628133887458?text=Halo%20REXTRA%2C%20"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "data",
+   "judul": "2. Data yang kami simpan",
+   "isi": [
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Akun"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Nama, email, kata sandi dalam bentuk teracak, nomor telepon bila diisi, dan tanggal lahir bila memakai fitur AI. Kalau masuk dengan Google: nama, email, dan alamat foto dari akun Google-mu."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Studi"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Status siswa atau mahasiswa, sekolah atau kampus, jurusan, kelas atau semester, serta nilai atau IPK yang kamu isi."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Kenali Diri"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Jawaban dan hasil tes minat, cerita yang kamu tulis di tes Ikigai, serta profesi yang disarankan atau kamu simpan."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Karier dan kegiatan"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Rencana karier, kegiatan yang kamu pantau, isi portofolio, dan tautan bukti."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "CV"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Isi CV, nomor telepon, email, kota, dan tautan yang kamu cantumkan, foto CV, serta teks lowongan yang kamu tempel."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Pembelian"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Paket atau Token Rextra yang dibeli, jumlah, metode, status, dan waktu pembayaran. Kami tidak menerima PIN, OTP, atau nomor kartumu."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Pemakaian"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Waktu masuk terakhir, fitur berkuota yang dipakai, perolehan poin dan token, serta masukan dan laporan hasil AI yang kamu kirim."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Teknis"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Alamat IP dan halaman yang diminta di catatan server, kode perangkat untuk notifikasi, dan laporan saat aplikasi mengalami error."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Aplikasi tidak meminta akses ke lokasi, kontak, atau mikrofon. Foto hanya diambil dari kamera atau galeri saat kamu memilihnya."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Laporan error berisi jenis kerusakan, versi aplikasi, dan jenis HP. Alamat email, nomor telepon, dan kode masuk disamarkan sebelum dikirim."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tujuan",
+   "judul": "3. Untuk apa data dipakai",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Setiap tujuan punya dasar yang berbeda."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Menjalankan akun dan fitur yang kamu pakai"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Perjanjian layanan denganmu."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Memproses pembayaran dan membuat faktur"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Perjanjian layanan dan kewajiban hukum."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Mengirim notifikasi HP"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Persetujuanmu, bisa dicabut di setelan HP."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Memproses tulisanmu dengan AI"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Persetujuanmu, bisa ditarik di aplikasi."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Menampilkan portofolio publik"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Persetujuanmu, bisa dimatikan kapan saja."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Menjaga keamanan dan memperbaiki error"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Kepentingan sah kami menjaga layanan."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Hasil tes dan saran profesi dihitung otomatis dari jawabanmu. Hasil itu bahan pertimbangan, bukan keputusan tentang dirimu, dan tidak kami kirim ke sekolah, kampus, atau perusahaan."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ai",
+   "judul": "4. Fitur AI",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Fitur AI terdiri atas tes Ikigai, draf dan pemeriksaan CV, pemeriksaan kegiatan portofolio, serta pencocokan CV dengan lowongan. Saat kamu memakainya, tulisan yang diperlukan dikirim ke penyedia AI kami, Google (Gemini API)."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Fitur AI baru terbuka setelah kamu menyetujuinya di aplikasi. Persetujuan itu bisa ditarik kapan saja di Profil, bagian "
+      },
+      {
+       "t": "Fitur AI dan datamu",
+       "tebal": true
+      },
+      {
+       "t": ". Setelah ditarik, tidak ada tulisan baru yang dikirim, dan hasil yang sudah ada tetap bisa kamu buka."
+      }
+     ]
+    },
+    {
+     "jenis": "h3",
+     "teks": [
+      {
+       "t": "Yang dikirim"
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kode RIASEC dan jawaban Ikigai, posisi yang dituju, jenjang dan jurusan, uraian kegiatan atau isi CV yang sedang diproses termasuk nama organisasinya, dan teks lowongan."
+      }
+     ]
+    },
+    {
+     "jenis": "h3",
+     "teks": [
+      {
+       "t": "Yang tidak kami sertakan"
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Nama, email, nomor telepon, kota, foto, dan tautan dari data akun atau CV-mu. Kalau kamu menuliskan data pribadi di dalam cerita atau uraian kegiatan, bagian itu ikut terkirim. Hindari menulis hal yang tidak ingin kamu bagikan."
+      }
+     ]
+    },
+    {
+     "jenis": "h3",
+     "teks": [
+      {
+       "t": "Yang dilakukan Google"
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kami memakai layanan berbayar. Menurut ketentuan Google, isi yang dikirim lewat layanan itu tidak dipakai untuk meningkatkan produknya. Google mencatatnya untuk waktu terbatas guna mendeteksi penyalahgunaan dan memenuhi kewajiban hukum, tanpa menyebut jumlah harinya."
+      }
+     ]
+    },
+    {
+     "jenis": "h3",
+     "teks": [
+      {
+       "t": "Laporan hasil AI"
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kalau kamu menekan Laporkan hasil AI, kami menyimpan alasanmu, catatanmu, dan teks AI yang kamu laporkan supaya tim REXTRA bisa memeriksanya. Teks itu bisa memuat hal tentang kegiatanmu. Laporan terhapus bersama akunmu."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "penyedia",
+   "judul": "5. Siapa yang ikut memproses",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kami tidak menjual data. Kami hanya membagikan yang diperlukan kepada penyedia berikut."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Hostinger"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Server dan database, untuk semua data di "
+      },
+      {
+       "t": "bagian 2",
+       "ke": "#data"
+      },
+      {
+       "t": ". Lokasi server: "
+      },
+      {
+       "t": "[Belum diisi: negara lokasi server]",
+       "kosong": true
+      },
+      {
+       "t": "."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Salinan cadangan"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "[Belum diisi: penyedia tempat cadangan dan negaranya]",
+       "kosong": true
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Google (Firebase)"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Masuk dengan Google, notifikasi, pembaruan saldo dan status pembayaran, serta laporan error aplikasi. Datanya: email dan nama akun Google, kode perangkat, isi notifikasi, saldo token, status pembayaran, dan data error."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Google (Gemini API)"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Fitur AI. Datanya dijelaskan di "
+      },
+      {
+       "t": "bagian 4",
+       "ke": "#ai"
+      },
+      {
+       "t": "."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Xendit"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Pembayaran. Datanya: nama, jumlah dan nomor tagihan, serta nomor HP untuk OVO."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Google (Gmail)"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Pengiriman email verifikasi, atur ulang kata sandi, dan faktur. Datanya: nama, email, dan isi email."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kami juga dapat memberikan data bila diwajibkan oleh hukum."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Sebagian penyedia memproses data di luar Indonesia. "
+      },
+      {
+       "t": "[Belum diisi: dasar hukum pemindahan data ke luar negeri]",
+       "kosong": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "portofolio-publik",
+   "judul": "6. Halaman portofolio publik",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Halaman publik mati sejak awal dan hanya tersedia untuk pengguna 18 tahun ke atas. Kalau kamu menyalakannya, siapa pun yang punya tautannya bisa melihat nama dan kegiatan yang kamu pilih, serta data studi, tautan, dan bukti yang kamu izinkan. Setelah dimatikan, halaman itu tidak bisa dibuka lagi, tetapi salinan yang sudah disimpan orang lain di luar kendali kami."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "masa-simpan",
+   "judul": "7. Berapa lama data disimpan",
+   "isi": [
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Akun dan semua isinya"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Selama akun ada."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Setelah akun dihapus"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Dihapus saat itu juga dari database aktif."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Salinan cadangan"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "[Belum diisi: lama simpan cadangan]",
+       "kosong": true
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Catatan pembelian setelah akun dihapus"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "10 tahun untuk pembukuan, tanpa nama dan email."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Kode acak dari email akun yang dihapus"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "1 bulan, untuk menentukan lama uji coba bila mendaftar lagi."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Catatan server"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Tertimpa sendiri oleh catatan baru saat ruangnya penuh."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Penyedia pembayaran dapat menyimpan catatannya sendiri sesuai kewajiban mereka."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hak",
+   "judul": "8. Hakmu",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kamu berhak:"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "mengetahui dan mendapatkan salinan datamu;"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "memperbaiki data yang salah;"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "menghapus data atau akunmu;"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "menarik persetujuan;"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "membatasi atau menolak pemrosesan tertentu, termasuk keputusan yang sepenuhnya otomatis;"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "mengajukan keluhan kepada kami atau lembaga yang berwenang."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Sebagian besar bisa dilakukan langsung di aplikasi. "
+      },
+      {
+       "t": "Hapus Akun",
+       "tebal": true
+      },
+      {
+       "t": " ada di tab Profil, dan caranya tanpa aplikasi ada di halaman "
+      },
+      {
+       "t": "Hapus akun",
+       "ke": "/hapus-akun"
+      },
+      {
+       "t": "."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Untuk permintaan lain, hubungi kami lewat "
+      },
+      {
+       "t": "bagian 1",
+       "ke": "#siapa-kami"
+      },
+      {
+       "t": ". Kami memastikan dulu akun itu milikmu. Permintaan melihat, memperbaiki, atau membatasi data, dan menarik persetujuan, kami proses paling lambat 3 x 24 jam sejak kami terima."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "di-bawah-18",
+   "judul": "9. Pengguna di bawah 18 tahun",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Siswa di bawah 18 tahun dapat memakai REXTRA tanpa fitur AI dan tanpa halaman portofolio publik."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "[Belum diisi: usia paling rendah, serta izin orang tua atau wali untuk akun dan pembelian]",
+       "kosong": true
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Orang tua atau wali dapat meminta melihat, memperbaiki, atau menghapus data anaknya lewat kontak di "
+      },
+      {
+       "t": "bagian 1",
+       "ke": "#siapa-kami"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "keamanan",
+   "judul": "10. Keamanan",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Sambungan ke server terenkripsi, kata sandi disimpan dalam bentuk teracak, dan database tidak dapat diakses langsung dari internet. Tidak ada sistem yang sepenuhnya bebas risiko. Kalau terjadi kebocoran yang menyangkut datamu, kami memberi tahu kamu dan lembaga yang berwenang secara tertulis paling lambat 3 x 24 jam."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "perubahan",
+   "judul": "11. Perubahan",
+   "isi": [
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kalau kebijakan ini berubah, kami memperbarui tanggal di atas. Perubahan penting kami beritahukan lewat aplikasi atau email sebelum berlaku."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

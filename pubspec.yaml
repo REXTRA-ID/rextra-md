@@ -72,6 +72,7 @@ flutter:
     - assets/images/rexi/
     - assets/images/riasec/
     - assets/images/brand/
+    - assets/legal/
     - assets/fonts/MontserratAlternates-OFL.txt
 
   fonts:
