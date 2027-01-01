@@ -267,6 +267,72 @@ void main() {
       expect(find.text('Edit CV'), findsOneWidget);
     });
 
+    testWidgets('tambah bahasa dengan keyboard terbuka: tersimpan tanpa galat',
+        (tester) async {
+      await _pump(tester, _formReplies(), location: '/cv/buat', height: 852);
+      await tester.scrollUntilVisible(find.text('Tambah bahasa'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text('Tambah bahasa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tambah bahasa'));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          'Bahasa Inggris');
+      await tester.tap(find.text('Tambah'));
+      await tester.pump();
+      // Di HP keyboard menutup selagi dialognya masih memudar.
+      for (final inset in [240.0, 120.0, 0.0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: inset);
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(tester.takeException(), isNull, reason: 'keyboard $inset');
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+          find.text('Bahasa Inggris (Menengah)'), 100,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Bahasa Inggris (Menengah)'), findsOneWidget);
+    });
+
+    testWidgets('dialog bahasa muat di layar 320, teks 1,6x, keyboard terbuka',
+        (tester) async {
+      await _pump(tester, _formReplies(), location: '/cv/buat', width: 320);
+      await _tapText(tester, 'Tambah bahasa');
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('CV bahasa Inggris: dikirim en dan editornya terbuka',
+        (tester) async {
+      final created = _created();
+      (created['data'] as Map)['language'] = 'en';
+      final adapter = await _pump(
+          tester,
+          {
+            ..._formReplies(),
+            'POST /cv-documents': FakeReply(201, created),
+            'GET /cv-documents/$_docId': FakeReply(200, created),
+          },
+          location: '/cv/buat');
+      await tester.enterText(find.byKey(const Key('cv-city')), 'Yogyakarta');
+      await _tapText(tester, 'Inggris');
+      expect(tester.takeException(), isNull);
+      await _tapText(tester, 'SQL');
+      await _tapText(tester, 'Buat Draf CV');
+      await _tapText(tester, 'Gunakan 5 token');
+      expect(_posts(adapter).single['language'], 'en');
+      expect(tester.takeException(), isNull);
+      expect(find.text('Edit CV'), findsOneWidget);
+    });
+
     testWidgets('kota wajib diisi sebelum membayar', (tester) async {
       final adapter = await _pump(tester, _formReplies(), location: '/cv/buat');
       await _tapText(tester, 'Buat Draf CV');

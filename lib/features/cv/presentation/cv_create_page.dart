@@ -178,51 +178,12 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
   }
 
   Future<void> _addLanguage() async {
-    final name = TextEditingController();
-    var level = _languageLevels[2];
     final added = await showDialog<CvSpokenLanguage>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Tambah bahasa'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                maxLength: 40,
-                decoration: authInputDecoration('Contoh: Bahasa Inggris'),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: level,
-                decoration: authInputDecoration('Tingkat'),
-                items: [
-                  for (final l in _languageLevels)
-                    DropdownMenuItem(value: l, child: Text(l))
-                ],
-                onChanged: (v) => setLocal(() => level = v ?? level),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Batal')),
-            FilledButton(
-                onPressed: () {
-                  if (name.text.trim().isEmpty) return;
-                  Navigator.pop(ctx, CvSpokenLanguage(name.text.trim(), level));
-                },
-                child: const Text('Tambah')),
-          ],
-        ),
-      ),
+      builder: (_) => const _LanguageDialog(),
     );
-    name.dispose();
-    if (added != null && _languages.length < 6) {
-      setState(() => _languages.add(added));
-    }
+    if (!mounted || added == null || _languages.length >= 6) return;
+    setState(() => _languages.add(added));
   }
 
   @override
@@ -450,6 +411,67 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Isian bahasa dan tingkatnya. Controller-nya milik dialog ini, karena
+/// dialog masih digambar selama animasi tutupnya.
+class _LanguageDialog extends StatefulWidget {
+  const _LanguageDialog();
+
+  @override
+  State<_LanguageDialog> createState() => _LanguageDialogState();
+}
+
+class _LanguageDialogState extends State<_LanguageDialog> {
+  final _name = TextEditingController();
+  String _level = _languageLevels[2];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    Navigator.pop(context, CvSpokenLanguage(name, _level));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Tambah bahasa'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _name,
+            maxLength: 40,
+            decoration: authInputDecoration('Contoh: Bahasa Inggris'),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _level,
+            isExpanded: true,
+            decoration: authInputDecoration('Tingkat'),
+            items: [
+              for (final l in _languageLevels)
+                DropdownMenuItem(value: l, child: Text(l))
+            ],
+            onChanged: (v) => setState(() => _level = v ?? _level),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal')),
+        FilledButton(onPressed: _add, child: const Text('Tambah')),
+      ],
     );
   }
 }
