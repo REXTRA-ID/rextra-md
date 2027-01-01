@@ -34,9 +34,12 @@ class AiConsentText extends StatelessWidget {
       );
 }
 
+/// Nama yang tampil adalah Rextra AI (keputusan pemilik, 1-1-2027). Bahwa
+/// tulisan pengguna keluar ke pihak ketiga tetap harus disebut di sini; nama
+/// penyedianya ada di kebijakan privasi.
 const aiConsentIntro =
-    'REXTRA memakai Google Gemini untuk fitur AI. Tulisanmu dikirim ke Google '
-    'hanya saat kamu memakai fitur itu.';
+    'Fitur AI di REXTRA bernama Rextra AI. Saat kamu memakainya, tulisanmu '
+    'dikirim ke penyedia AI pihak ketiga untuk diproses.';
 
 class _Point extends StatelessWidget {
   const _Point(this.text);

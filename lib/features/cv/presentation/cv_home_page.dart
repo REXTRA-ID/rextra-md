@@ -107,7 +107,7 @@ class _CvHomePageState extends ConsumerState<CvHomePage> {
                       fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Text(
-                'REXTRA AI menyusun draf dari Portofolio, Jejak Studi, dan '
+                'Rextra AI menyusun draf dari Portofolio, Jejak Studi, dan '
                 'Tautan Profesional. Kamu memeriksa dan mengedit drafnya, lalu '
                 'mengunduhnya sebagai CV ATS atau CV Profesional dengan foto.',
                 style: poppins.copyWith(
@@ -286,7 +286,7 @@ class _Locked extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Selesaikan misi persona sampai Achiever. Dari Builder, kamu naik '
-              'setelah mencatat 5 kegiatan di Portofolio. Setelah itu REXTRA AI '
+              'setelah mencatat 5 kegiatan di Portofolio. Setelah itu Rextra AI '
               'bisa menyusun draf CV ATS dari datamu.',
               textAlign: TextAlign.center,
               style: poppins.copyWith(height: 1.5, color: AuthColors.body),

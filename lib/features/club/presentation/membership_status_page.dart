@@ -91,7 +91,7 @@ class _PlanAccess extends StatelessWidget {
     return Text(
         plan == 'Standard'
             ? 'Kamu belum berlangganan Rextra Club. Pilih paket untuk '
-                'mendapatkan token AI dan akses fitur unggulan REXTRA.'
+                'mendapatkan Token Rextra dan akses fitur unggulan REXTRA.'
             : 'Hak akses paketmu belum tersedia.',
         style:
             _text.copyWith(fontSize: 14, height: 1.5, color: AuthColors.body));

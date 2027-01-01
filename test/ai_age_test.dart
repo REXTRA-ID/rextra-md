@@ -144,7 +144,9 @@ void main() {
     final a = await _pump(tester, me('consent_required', '2000-01-02'),
         consent: me('allowed', '2000-01-02'));
     expect(find.text('FITUR AI'), findsNothing);
-    expect(find.textContaining('Google Gemini'), findsWidgets);
+    expect(find.textContaining('Rextra AI'), findsOneWidget);
+    expect(find.textContaining('penyedia AI pihak ketiga'), findsOneWidget);
+    expect(find.textContaining('Gemini'), findsNothing);
     expect(find.text('Yang dikirim'), findsOneWidget);
     expect(find.text('Yang tidak dikirim'), findsOneWidget);
     expect(_sent(a, 'PUT'), isEmpty);

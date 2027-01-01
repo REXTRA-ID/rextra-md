@@ -116,8 +116,8 @@ void main() {
         expect(find.text(t), findsOneWidget, reason: t);
       }
       expect(find.text('/bulan'), findsNWidgets(3));
-      expect(find.text('3 token AI'), findsOneWidget);
-      expect(find.text('10 token AI'), findsOneWidget);
+      expect(find.text('3 Token Rextra'), findsOneWidget);
+      expect(find.text('10 Token Rextra'), findsOneWidget);
       expect(find.text('Pilih Plus Plan'), findsOneWidget);
       expect(find.textContaining('tidak punya batas waktu'), findsOneWidget);
     });
@@ -133,7 +133,7 @@ void main() {
       expect(find.text('/tahun'), findsNWidgets(3));
       expect(find.text('Setara Rp15.000/bulan'), findsOneWidget);
       expect(find.text('Hemat 50%'), findsOneWidget);
-      expect(find.text('36 token AI sekaligus di awal'), findsOneWidget);
+      expect(find.text('36 Token Rextra sekaligus di awal'), findsOneWidget);
       expect(
           find.textContaining('diberikan sekaligus di awal'), findsOneWidget);
     });
@@ -205,7 +205,7 @@ void main() {
           },
           at: at('Plus', 12));
       expect(find.text('Plus Plan · Tahunan'), findsOneWidget);
-      expect(find.text('60 token AI sekaligus di awal'), findsOneWidget);
+      expect(find.text('60 Token Rextra sekaligus di awal'), findsOneWidget);
       final pay = find.widgetWithText(FilledButton, 'Bayar');
       expect(tester.widget<FilledButton>(pay).onPressed, isNull);
 

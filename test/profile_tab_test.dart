@@ -140,11 +140,11 @@ void main() {
     expect(find.text('Keluar'), findsOneWidget);
   });
 
-  testWidgets('saldo token AI tampil dan membuka halaman token',
+  testWidgets('saldo Token Rextra tampil dan membuka halaman token',
       (tester) async {
     await _pump(tester, {'username': 'Budi'}, tokens: 42);
     expect(find.text('Saldo kamu 42 token'), findsOneWidget);
-    await tester.tap(find.text('Token AI'));
+    await tester.tap(find.text('Token Rextra'));
     await tester.pumpAndSettle();
     expect(find.text('TOKEN'), findsOneWidget);
   });

@@ -107,7 +107,8 @@ void main() {
     expect(bar().selectedIndex, 0);
   });
 
-  testWidgets('saldo token AI: disembunyikan bila gagal, segar saat kembali',
+  testWidgets(
+      'saldo Token Rextra: disembunyikan bila gagal, segar saat kembali',
       (tester) async {
     FakeReply balance(int n) => FakeReply(200, {
           'data': {'balance': n}
@@ -125,11 +126,11 @@ void main() {
     }
 
     await leaveAndReturn();
-    expect(find.text('1.250 token AI'), findsOneWidget);
+    expect(find.text('1.250 Token Rextra'), findsOneWidget);
     // Draf CV memakai 5 token di halaman lain.
     a.replies['GET /token/wallet/balance'] = balance(1245);
     await leaveAndReturn();
-    expect(find.text('1.245 token AI'), findsOneWidget);
+    expect(find.text('1.245 Token Rextra'), findsOneWidget);
   });
 
   testWidgets('Beranda memakai kepala biru merek dengan sapaan dan nama',

@@ -379,7 +379,7 @@ class _CvPhotoPageState extends ConsumerState<CvPhotoPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-                'Foto hanya dipakai di CV Profesional-mu dan tidak dikirim ke REXTRA AI. '
+                'Foto hanya dipakai di CV Profesional-mu dan tidak dikirim ke Rextra AI. '
                 'Ukuran maksimal 5 MB, minimal 600×800 piksel, format JPG atau PNG.',
                 style: poppins.copyWith(
                     fontSize: 12, height: 1.5, color: AuthColors.body)),

@@ -112,7 +112,7 @@ void main() {
     expect(find.text('Foto CV'), findsOneWidget);
     expect(find.textContaining('jas/blazer'), findsWidgets);
     expect(find.textContaining('Selfie'), findsOneWidget);
-    expect(find.textContaining('tidak dikirim ke REXTRA AI'), findsOneWidget);
+    expect(find.textContaining('tidak dikirim ke Rextra AI'), findsOneWidget);
     expect(find.text('Pilih dari galeri'), findsOneWidget);
     expect(find.text('Ambil foto'), findsOneWidget);
   });

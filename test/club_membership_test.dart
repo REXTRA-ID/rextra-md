@@ -122,7 +122,7 @@ void main() {
     expect(find.text('Hak akses paketmu belum tersedia.'), findsNothing);
     expect(
         find.text('Kamu belum berlangganan Rextra Club. Pilih paket untuk '
-            'mendapatkan token AI dan akses fitur unggulan REXTRA.'),
+            'mendapatkan Token Rextra dan akses fitur unggulan REXTRA.'),
         findsOneWidget);
     expect(tester.takeException(), isNull);
   });

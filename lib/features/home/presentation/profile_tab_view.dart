@@ -140,7 +140,7 @@ class _ProfileTabViewState extends ConsumerState<ProfileTabView> {
               _Row(
                 icon: Icons.toll_rounded,
                 leading: const TokenIcon(size: 34),
-                title: 'Token AI',
+                title: 'Token Rextra',
                 subtitle: tokens == null
                     ? 'Lihat saldo dan beli token'
                     : 'Saldo kamu ${thousands(tokens)} token',

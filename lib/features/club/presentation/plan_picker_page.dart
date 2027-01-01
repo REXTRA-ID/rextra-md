@@ -44,10 +44,10 @@ class _PlanPickerPageState extends ConsumerState<PlanPickerPage> {
                   children: [
                     Text(
                         _months == 12
-                            ? 'Pada paket tahunan, token AI untuk 12 bulan '
+                            ? 'Pada paket tahunan, Token Rextra untuk 12 bulan '
                                 'diberikan sekaligus di awal. Token masuk ke '
                                 'saldo tokenmu dan tidak punya batas waktu.'
-                            : 'Token AI dari paket masuk ke saldo tokenmu dan '
+                            : 'Token Rextra dari paket masuk ke saldo tokenmu dan '
                                 'tidak punya batas waktu.',
                         style: _text.copyWith(
                             fontSize: 13, height: 1.5, color: AuthColors.body)),

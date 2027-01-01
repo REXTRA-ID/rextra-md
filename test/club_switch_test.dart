@@ -183,12 +183,13 @@ void main() {
       expect(page.durationId, _durationId(_plusCatalog, 'Max', 12));
     });
 
-    testWidgets('benefit tiap paket dari server, tampil apa adanya',
+    testWidgets('benefit tiap paket dari server; nama tokennya Token Rextra',
         (tester) async {
       await _pump(tester, _replies(), at: '/club/plans');
       for (final plan in ['Basic', 'Plus', 'Max']) {
         for (final b in _plan(_plusCatalog, plan)['plan_benefits'] as List) {
-          expect(find.text(b as String), findsOneWidget, reason: b);
+          final shown = (b as String).replaceFirst('token AI', 'Token Rextra');
+          expect(find.text(shown), findsOneWidget, reason: shown);
         }
       }
     });
@@ -196,24 +197,24 @@ void main() {
     testWidgets('token tanpa batas waktu; tahunan diberikan di awal',
         (tester) async {
       await _pump(tester, _replies(), at: '/club/plans');
-      expect(find.text('5 token AI'), findsOneWidget);
+      expect(find.text('5 Token Rextra'), findsOneWidget);
       expect(find.textContaining('tidak punya batas waktu'), findsOneWidget);
       expect(find.textContaining('berlaku'), findsNothing);
       expect(
-          find.text('Dapat 5 token AI per bulan untuk menggunakan fitur '
+          find.text('Dapat 5 Token Rextra per bulan untuk menggunakan fitur '
               'berbasis AI'),
           findsOneWidget);
       await tester.tap(find.text('Tahunan'));
       await tester.pumpAndSettle();
-      expect(find.text('60 token AI sekaligus di awal'), findsOneWidget);
+      expect(find.text('60 Token Rextra sekaligus di awal'), findsOneWidget);
       expect(find.textContaining('tidak punya batas waktu'), findsOneWidget);
       expect(find.textContaining('berlaku'), findsNothing);
       // Baris token dari slide mengikuti paket tahunan.
       expect(
-          find.text('Dapat 60 token AI sekaligus di awal untuk menggunakan '
+          find.text('Dapat 60 Token Rextra sekaligus di awal untuk menggunakan '
               'fitur berbasis AI'),
           findsOneWidget);
-      expect(find.textContaining('token AI per bulan'), findsNothing);
+      expect(find.textContaining('Token Rextra per bulan'), findsNothing);
     });
   });
 
@@ -510,7 +511,7 @@ void main() {
       // Pelanggan Plus tahunan: baris token mengikuti paket tahunan.
       for (final b in [
         'Akses penuh ke semua fitur aplikasi',
-        'Dapat 60 token AI sekaligus di awal untuk menggunakan fitur '
+        'Dapat 60 Token Rextra sekaligus di awal untuk menggunakan fitur '
             'berbasis AI',
         'Prioritas dalam penggunaan fitur AI dan akses modul karier digital',
         'Ideal bagi pengguna yang ingin bimbingan lebih intensif',

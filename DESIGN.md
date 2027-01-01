@@ -76,7 +76,8 @@ direction:
 - `PhotoCrop`, `PhotoCropFrame`, `PhotoErrorBox` (`core/photo/photo_crop.dart`): pilih dan potong foto; dipakai foto CV (3:4) dan foto profil (persegi, dengan panduan lingkaran).
 - `MembershipAvatar`: foto profil berbingkai warna paket; ikon orang bila belum ada foto. Emblem paket menempati sudut kanan bawah, jadi ajakan mengubah foto ditulis di bawahnya, bukan lencana kamera.
 - Panduan Rexi (`lib/features/panduan/`): `GuideHost` membungkus halaman, `GuideTarget` menandai bagian yang disorot, teksnya di `guide_content.dart`. Rexi bercerita sebagai teman jalan ("kita", "yuk"), satu perjalanan dari Jejak Studi sampai CV; bukan keterangan tombol. Setiap langkah tetap menyebut kegunaan nyata, paling banyak dua atau tiga kalimat pendek; langkah membayar tanpa kiasan dan harga tidak ditulis di teks. Halaman baru dengan fitur utama ikut diberi panduan. Langkah `GuideTap` harus diketuk pengguna dan ketukannya sampai ke fitur: `here` untuk ganti tab, `away` untuk membuka halaman yang punya panduannya sendiri (selalu langkah terakhir). Jangan dipakai untuk tombol yang membayar, memakai token, atau menyimpan. "Lewati" hanya ada di halaman pembelian; di halaman lain tombol kembali menutup panduan dan sisanya muncul saat halaman dibuka lagi.
-- Saldo token AI: kartu profil di Beranda dan baris "Token AI" di Profil, dari `tokenBalanceProvider`; gagal dimuat berarti tidak ada angka, bukan 0.
+- Saldo Token Rextra: kartu profil di Beranda dan baris "Token Rextra" di Profil, dari `tokenBalanceProvider`; gagal dimuat berarti tidak ada angka, bukan 0.
+- Nama di layar: "Token Rextra" (bukan token AI; dipakai untuk CV dan tes Ikigai) dan "Rextra AI" (bukan nama penyedianya). Layar persetujuan tetap menyebut penyedia AI pihak ketiga.
 - `BrandIconTile`, `RexiMessage` (kosong/gagal), `Rexi`, `Reveal`, `Pressable`.
 
 ## Status

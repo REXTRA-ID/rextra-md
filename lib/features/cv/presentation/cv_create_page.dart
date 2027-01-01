@@ -119,7 +119,7 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Gunakan 5 token?'),
         content: const Text(
-            'REXTRA AI akan menyusun draf CV dari datamu. Token hanya terpotong '
+            'Rextra AI akan menyusun draf CV dari datamu. Token hanya terpotong '
             'jika draf berhasil dibuat.'),
         actions: [
           TextButton(
@@ -413,7 +413,7 @@ class _CvCreatePageState extends ConsumerState<CvCreatePage> {
                             'Tautan Profesional'),
                     const SizedBox(height: 4),
                     Text(
-                      'Ke REXTRA AI hanya dikirim posisi, program studi, dan teks '
+                      'Ke Rextra AI hanya dikirim posisi, program studi, dan teks '
                       'kegiatan. Nama, kontak, dan tautan tidak dikirim.',
                       style: poppins.copyWith(
                           fontSize: 12.5, height: 1.5, color: AuthColors.body),

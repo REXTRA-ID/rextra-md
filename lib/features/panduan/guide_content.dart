@@ -77,7 +77,7 @@ const _beforeAchiever = {PersonaType.pathfinder, PersonaType.builder};
 const guideSteps = <GuideId, List<GuideStep>>{
   GuideId.beranda: [
     GuideStep('beranda.profil', RexiPose.sapa, 'Nah, ini kamu!',
-        'Tahap persona, paket, dan sisa token AI-mu ada di kartu ini.'),
+        'Tahap persona, paket, dan sisa Token Rextra-mu ada di kartu ini.'),
     GuideStep('beranda.menu', RexiPose.ide, 'Empat pintu favoritku',
         'Kenali Diri, Eksplorasi, Kalender, dan Hadiah. Nanti ketuk saja yang bikin kamu penasaran.'),
     GuideStep('beranda.navigasi', RexiPose.peta, 'Biar kita tidak tersesat',

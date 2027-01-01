@@ -398,18 +398,18 @@ const planBenefits = <String, List<String>>{
   'Basic': [
     'Akses semua fitur utama aplikasi (Persona REXTRA, Kenali Diri, '
         'Eksplorasi Karier, CV Generator)',
-    'Dapat 3 token AI per bulan untuk menggunakan fitur berbasis AI',
+    'Dapat 3 Token Rextra per bulan untuk menggunakan fitur berbasis AI',
     'Cocok untuk pengguna baru yang ingin mulai mengenali arah karier',
   ],
   'Plus': [
     'Akses penuh ke semua fitur aplikasi',
-    'Dapat 5 token AI per bulan untuk menggunakan fitur berbasis AI',
+    'Dapat 5 Token Rextra per bulan untuk menggunakan fitur berbasis AI',
     'Prioritas dalam penggunaan fitur AI dan akses modul karier digital',
     'Ideal bagi pengguna yang ingin bimbingan lebih intensif',
   ],
   'Max': [
     'Akses premium dan tak terbatas ke seluruh fitur aplikasi',
-    'Dapat 10 token AI per bulan untuk menggunakan fitur berbasis AI',
+    'Dapat 10 Token Rextra per bulan untuk menggunakan fitur berbasis AI',
     'Termasuk fitur lanjutan: laporan perkembangan karier adaptif dan sesi '
         'mentoring eksklusif',
     'Direkomendasikan bagi pengguna aktif yang ingin hasil maksimal dari '
@@ -417,24 +417,25 @@ const planBenefits = <String, List<String>>{
   ],
 };
 
-final _monthlyTokens = RegExp(r'^Dapat (\d+) token AI per bulan');
+final _monthlyTokens =
+    RegExp(r'^Dapat (\d+) token (?:AI|Rextra) per bulan', caseSensitive: false);
 
-/// Benefit paket untuk durasi tertentu: pada paket lebih dari sebulan,
-/// baris "Dapat N token AI per bulan" dari slide menjadi jumlah token yang
-/// diberikan sekaligus di awal.
+/// Benefit paket untuk durasi tertentu. Server masih menulis "token AI"; di
+/// layar namanya selalu Token Rextra. Pada paket lebih dari sebulan, baris
+/// "Dapat N token per bulan" menjadi jumlah yang diberikan sekaligus di awal.
 List<String> benefitsForPeriod(List<String> benefits, int months) => [
       for (final b in benefits)
-        months > 1
-            ? b.replaceFirstMapped(
-                _monthlyTokens,
-                (m) =>
-                    'Dapat ${int.parse(m[1]!) * months} token AI sekaligus di awal')
-            : b,
+        b.replaceFirstMapped(
+            _monthlyTokens,
+            (m) => months > 1
+                ? 'Dapat ${int.parse(m[1]!) * months} Token Rextra sekaligus di awal'
+                : 'Dapat ${m[1]} Token Rextra per bulan'),
     ];
 
 /// Label token paket: token tidak punya batas waktu.
-String tokenLine(int tokens, int months) =>
-    months > 1 ? '$tokens token AI sekaligus di awal' : '$tokens token AI';
+String tokenLine(int tokens, int months) => months > 1
+    ? '$tokens Token Rextra sekaligus di awal'
+    : '$tokens Token Rextra';
 
 /// Warna kartu paket di slide. Gradien biru ke toska; bagian atas cukup
 /// gelap untuk teks putih (kontras ≥4,5:1), teks di bagian bawah selalu di

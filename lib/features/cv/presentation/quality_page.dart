@@ -376,7 +376,7 @@ class _AiReview extends StatelessWidget {
         poppins.copyWith(fontSize: 13, height: 1.5, color: AuthColors.body);
     return _Surface(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Penilaian tulisan oleh REXTRA AI',
+        Text('Penilaian tulisan oleh Rextra AI',
             style: poppins.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Text(

@@ -367,7 +367,7 @@ class _Details extends StatelessWidget {
       child: Column(
         children: [
           if (p.isTokenTopup) ...[
-            row('Pembelian', value('Token REXTRA')),
+            row('Pembelian', value('Token Rextra')),
             row('Jumlah', value('${thousands(p.tokenAmount)} token')),
           ] else
             row('Paket', value('${p.plan} Plan · ${periodLabel(p.months)}')),

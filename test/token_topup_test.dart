@@ -11,7 +11,7 @@ import 'package:rextra_app/features/club/presentation/token_page.dart';
 import 'support/fake_adapter.dart';
 import 'support/guide.dart';
 
-/// Token REXTRA (RFS Rextra Club G.2): paket token, jumlah kustom dengan
+/// Token Rextra (RFS Rextra Club G.2): paket token, jumlah kustom dengan
 /// harga bertingkat, bayar lewat Xendit, dan riwayat token.
 
 Map<String, FakeReply> _replies() => {
@@ -271,7 +271,7 @@ void main() {
   group('Halaman pembayaran', () {
     testWidgets('pembelian token: jumlah token, bukan paket', (tester) async {
       await _pump(tester, _replies(), at: '/club/payment/TRX-TOKEN-1');
-      expect(find.text('Token REXTRA'), findsOneWidget);
+      expect(find.text('Token Rextra'), findsOneWidget);
       expect(find.text('30 token'), findsOneWidget);
       expect(find.textContaining('Plan'), findsNothing);
     });

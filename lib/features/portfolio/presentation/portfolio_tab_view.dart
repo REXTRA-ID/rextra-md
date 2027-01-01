@@ -181,7 +181,7 @@ class _CvAtsCard extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Text(
-              'REXTRA AI menyusun draf CV ATS dari portofolio, Jejak Studi, '
+              'Rextra AI menyusun draf CV ATS dari portofolio, Jejak Studi, '
               'dan tautan profesionalmu. Kamu mengedit drafnya lalu mengunduh '
               'PDF.',
               style: Brand.text(13, color: Brand.onBlue)),

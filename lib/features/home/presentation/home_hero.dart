@@ -217,7 +217,7 @@ class HomeProfileCard extends StatelessWidget {
   });
   final MembershipStatus? membership;
 
-  /// Saldo token AI; null (belum atau gagal dimuat) tidak ditampilkan.
+  /// Saldo Token Rextra; null (belum atau gagal dimuat) tidak ditampilkan.
   final int? tokens;
   final Uint8List? photo;
   final PersonaType? persona;
@@ -319,7 +319,7 @@ class HomeProfileCard extends StatelessWidget {
                                   const SizedBox(width: 4),
                                   Flexible(
                                       child: Text(
-                                          '${thousands(tokens!)} token AI',
+                                          '${thousands(tokens!)} Token Rextra',
                                           style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,

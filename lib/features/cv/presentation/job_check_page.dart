@@ -160,7 +160,7 @@ class _JobCheckPageState extends ConsumerState<JobCheckPage> {
           ),
           const SizedBox(height: 4),
           Text(
-              'Teks ini dibaca REXTRA AI. Alamat email dan nomor telepon di dalamnya disamarkan dulu.',
+              'Teks ini dibaca Rextra AI. Alamat email dan nomor telepon di dalamnya disamarkan dulu.',
               style: small),
           if (_error != null) ...[
             const SizedBox(height: 12),

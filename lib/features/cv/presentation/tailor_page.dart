@@ -104,7 +104,7 @@ class _TailorPageState extends ConsumerState<TailorPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Gunakan $cvTailorCost token?'),
         content: const Text(
-            'REXTRA AI akan membuat CV baru untuk lowongan ini. Token hanya '
+            'Rextra AI akan membuat CV baru untuk lowongan ini. Token hanya '
             'terpotong jika versinya berhasil dibuat.'),
         actions: [
           TextButton(

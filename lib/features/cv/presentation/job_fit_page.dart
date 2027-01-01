@@ -237,7 +237,7 @@ class _JobFitPageState extends ConsumerState<JobFitPage> {
           Text(
               made
                   ? 'CV khusus lowongan ini sudah kamu buat dan tersimpan di Riwayat CV.'
-                  : 'REXTRA AI menonjolkan pengalamanmu yang cocok dengan lowongan ini. CV yang sekarang tidak berubah.',
+                  : 'Rextra AI menonjolkan pengalamanmu yang cocok dengan lowongan ini. CV yang sekarang tidak berubah.',
               style: poppins.copyWith(
                   fontSize: 13, height: 1.5, color: AuthColors.body)),
           const SizedBox(height: 12),

@@ -17,7 +17,7 @@ import '../../panduan/guide_spotlight.dart';
 
 const _text = TextStyle(fontFamily: 'Poppins', color: AuthColors.ink);
 
-/// Token REXTRA (RFS Rextra Club G.2): saldo, beli paket token atau jumlah
+/// Token Rextra (RFS Rextra Club G.2): saldo, beli paket token atau jumlah
 /// lain dengan harga bertingkat, bayar lewat Xendit, dan riwayat token.
 class TokenPage extends ConsumerStatefulWidget {
   const TokenPage({super.key, this.bundleId, this.tokens, this.promoCode});
@@ -121,7 +121,7 @@ class _TokenPageState extends ConsumerState<TokenPage>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        appBar: AuthAppBar(title: 'Token REXTRA', onBack: back),
+        appBar: AuthAppBar(title: 'Token Rextra', onBack: back),
         body: switch (options) {
           AsyncData(value: final TokenOptions o) => _body(o),
           AsyncLoading() => const Center(child: CircularProgressIndicator()),
