@@ -34,15 +34,20 @@ Future<void> startCareerTest(
   // Dibaca dari server, bukan dari memori: halaman ini bisa dibuka sebelum
   // riwayatnya dimuat.
   final RetakeQuestion? question;
+  final bool open;
   try {
-    question = retakeQuestion(await api.getHistory(), target: target);
+    final history = await api.getHistory();
+    question = retakeQuestion(history, target: target);
+    open = hasOpenTest(history);
   } on KenaliError catch (e) {
     onBusy?.call(false);
     messenger.showSnackBar(SnackBar(content: Text(e.message)));
     return;
   }
   if (!context.mounted) return;
-  if (question != null) {
+  // Dengan tes yang masih terbuka, dialog di bawah menanyakan semuanya
+  // sekaligus.
+  if (question != null && !open) {
     onBusy?.call(false);
     final again = await showRetakeSheet(context, question);
     if (!context.mounted || again == null) return;
@@ -59,11 +64,20 @@ Future<void> startCareerTest(
   } on ActiveSessionException catch (e) {
     onBusy?.call(false);
     if (!context.mounted) return;
+    // Hasil sesi yang masih terbuka itu sendiri sama dengan "Lanjutkan".
+    final earlier = target == null && question?.result.sessionToken == e.token
+        ? null
+        : question;
     final choice = await showDialog<_ActiveChoice>(
       context: context,
-      builder: (_) => _ActiveSessionDialog(canCancel: e.status == 'riasec_ongoing'),
+      builder: (_) => _ActiveSessionDialog(
+          canCancel: e.status == 'riasec_ongoing', earlier: earlier),
     );
     if (!context.mounted || choice == null) return;
+    if (choice == _ActiveChoice.earlier) {
+      context.push(earlier!.resultRoute);
+      return;
+    }
     if (choice == _ActiveChoice.resume) {
       final route = routeForSession(e.status, e.testGoal, e.token);
       if (route != null) context.push(route);
@@ -83,30 +97,49 @@ Future<void> startCareerTest(
   }
 }
 
-enum _ActiveChoice { resume, restart }
+enum _ActiveChoice { resume, restart, earlier }
 
 class _ActiveSessionDialog extends StatelessWidget {
   final bool canCancel;
-  const _ActiveSessionDialog({required this.canCancel});
+
+  /// Hasil tes sebelumnya yang bisa dipakai tanpa menyelesaikan tes ini.
+  final RetakeQuestion? earlier;
+  const _ActiveSessionDialog({required this.canCancel, this.earlier});
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Kamu masih punya tes yang belum selesai.'),
-      content: Text(canCancel
-          ? 'Lanjutkan tes itu, atau batalkan lalu mulai tes baru. '
-              'Jawaban tes yang dibatalkan tidak disimpan.'
-          : 'Lanjutkan tes itu dulu sampai selesai.'),
+      scrollable: true,
+      content: Text([
+        if (earlier case final q?)
+          'Hasil tesmu sebelumnya (${q.result.riasecCode}) tetap bisa dipakai '
+              'tanpa menyelesaikan tes ini.',
+        canCancel
+            ? 'Lanjutkan tes itu, atau batalkan lalu mulai tes baru. '
+                'Jawaban tes yang dibatalkan tidak disimpan.'
+            : 'Lanjutkan tes itu dulu sampai selesai.',
+      ].join('\n\n')),
       actions: [
         if (canCancel)
           TextButton(
             onPressed: () => Navigator.pop(context, _ActiveChoice.restart),
             child: const Text('Batalkan & mulai baru'),
           ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _ActiveChoice.resume),
-          child: const Text('Lanjutkan'),
-        ),
+        if (earlier case final q?) ...[
+          TextButton(
+            onPressed: () => Navigator.pop(context, _ActiveChoice.resume),
+            child: const Text('Lanjutkan tes ini'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _ActiveChoice.earlier),
+            child: Text(q.useLabel),
+          ),
+        ] else
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _ActiveChoice.resume),
+            child: const Text('Lanjutkan'),
+          ),
       ],
     );
   }

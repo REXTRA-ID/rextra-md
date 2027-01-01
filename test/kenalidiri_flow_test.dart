@@ -652,20 +652,122 @@ void main() {
       expect(find.text('REC lama3'), findsOneWidget);
     });
 
-    testWidgets('tes masih berjalan: hanya dialog lanjutkan yang muncul',
+    /// Tes ulang yang terlanjur terbuka di atas riwayat [old].
+    Map<String, FakeReply> withOpen(List<Object?> old,
+            {String goal = 'RECOMMENDATION'}) =>
+        replies([entry(3, goal, 'riasec_ongoing'), ...old])
+          ..['POST /career-profile/recommendation/start'] =
+              FakeReply(409, fixture('error_409_active.json'))
+          ..['POST /career-profile/fit-check/start'] =
+              FakeReply(409, fixture('error_409_active.json'));
+    const openTitle = 'Kamu masih punya tes yang belum selesai.';
+    bool cancelled(FakeAdapter a) =>
+        a.requests.any((r) => r.path.endsWith('/cancel'));
+
+    testWidgets('tes ulang terlanjur terbuka: hasil lama tetap bisa dipakai',
         (tester) async {
+      final a = await _pump(
+          tester,
+          '/kenali/info',
+          withOpen([
+            entry(2, 'RECOMMENDATION', 'riasec_completed', code: 'IAS'),
+          ]),
+          realRiasec: false);
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(find.text(openTitle), findsOneWidget);
+      expect(find.text('Kamu sudah tes RIASEC'), findsNothing);
+      expect(find.text('Lanjutkan tes ini'), findsOneWidget);
+      expect(find.text('Batalkan & mulai baru'), findsOneWidget);
+      await tester.tap(find.text('Lanjut ke Ikigai'));
+      await tester.pumpAndSettle();
+      expect(asked(a, '/career-profile/session/lama2'), isTrue);
+      expect(cancelled(a), isFalse);
+    });
+
+    testWidgets('cek kecocokan dengan tes terbuka: pakai hasil terakhir',
+        (tester) async {
+      final a = await _pump(
+          tester,
+          '/kenali/fit-check/pick',
+          withOpen([
+            entry(2, 'RECOMMENDATION', 'completed', code: 'IAS'),
+          ]),
+          realRiasec: false,
+          persona: PersonaType.builder);
+      await tester.tap(find.text('Backend Systems Architect'));
+      await tester.pumpAndSettle();
+      await _tapButton(tester, 'Mulai Tes');
+      await tester.tap(find.text('Pakai hasil terakhir'));
+      await tester.pumpAndSettle();
+      expect(find.text('KAMUS FIT backend-systems-architect'), findsOneWidget);
+      expect(cancelled(a), isFalse);
+    });
+
+    testWidgets('tes terbuka tanpa hasil lama: dialognya dua pilihan',
+        (tester) async {
+      await _pump(tester, '/kenali/info', withOpen(const []),
+          realRiasec: false);
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(find.text(openTitle), findsOneWidget);
+      for (final t in [
+        'Lanjut ke Ikigai',
+        'Lihat hasil terbaru',
+        'Pakai hasil terakhir'
+      ]) {
+        expect(find.text(t), findsNothing);
+      }
+    });
+
+    testWidgets('Ikigai berlangsung: tidak ada pilihan kembar', (tester) async {
       final r = replies([
-        entry(3, 'RECOMMENDATION', 'riasec_ongoing'),
-        entry(2, 'RECOMMENDATION', 'riasec_completed', code: 'IAS'),
+        entry(3, 'RECOMMENDATION', 'ikigai_ongoing', code: 'IAS'),
       ]);
-      r['POST /career-profile/recommendation/start'] =
-          FakeReply(409, fixture('error_409_active.json'));
+      r['POST /career-profile/recommendation/start'] = const FakeReply(409, {
+        'message': 'Masih ada tes.',
+        'data': {
+          'error': 'active_session_exists',
+          'message': 'Masih ada tes.',
+          'active_session_token': 'lama3',
+          'active_session_status': 'ikigai_ongoing',
+          'active_session_test_goal': 'RECOMMENDATION',
+        }
+      });
       await _pump(tester, '/kenali/info', r, realRiasec: false);
       await tester.tap(find.text('Mulai Kenali Diri'));
       await tester.pumpAndSettle();
-      expect(find.text('Kamu masih punya tes yang belum selesai.'),
-          findsOneWidget);
-      expect(find.text('Kamu sudah tes RIASEC'), findsNothing);
+      expect(find.text(openTitle), findsOneWidget);
+      expect(find.text('Lanjut ke Ikigai'), findsNothing);
+      await tester.tap(find.text('Lanjutkan'));
+      await tester.pumpAndSettle();
+      expect(find.text('IKIGAI lama3'), findsOneWidget);
+    });
+
+    testWidgets('dialog tiga pilihan muat di layar 320 dengan teks besar',
+        (tester) async {
+      await _pump(
+          tester,
+          '/kenali/info',
+          withOpen([
+            entry(2, 'RECOMMENDATION', 'riasec_completed', code: 'IAS'),
+          ]));
+      tester.view.physicalSize = const Size(320 * 2, 600 * 2);
+      tester.view.devicePixelRatio = 2;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      for (final t in [
+        'Lanjut ke Ikigai',
+        'Lanjutkan tes ini',
+        'Batalkan & mulai baru'
+      ]) {
+        await tester.ensureVisible(find.text(t));
+        expect(find.text(t).hitTestable(), findsOneWidget, reason: t);
+      }
     });
 
     testWidgets('tes dibatalkan tidak dihitung sebagai hasil', (tester) async {

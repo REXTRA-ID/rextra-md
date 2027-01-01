@@ -35,14 +35,15 @@ class RetakeQuestion {
 const _kept = 'Hasil lama tetap ada di Riwayat, dan hasil tes ulang menjadi '
     'hasil terbarumu.';
 
-/// Pertanyaan untuk tes baru, atau null bila tes boleh langsung dimulai.
+/// Ada tes yang belum selesai; server menolak tes baru sampai dilanjutkan
+/// atau dibatalkan.
+bool hasOpenTest(List<HistoryEntry> history) => history.any((e) =>
+    e.sessionStatus == 'riasec_ongoing' || e.sessionStatus == 'ikigai_ongoing');
+
+/// Pertanyaan untuk tes baru, atau null bila belum ada hasil yang bisa dipakai.
 /// [target] diisi untuk cek kecocokan profesi.
 RetakeQuestion? retakeQuestion(List<HistoryEntry> history,
     {ProfessionOption? target}) {
-  // Tes yang masih berjalan ditangani dialog "Lanjutkan".
-  const open = {'riasec_ongoing', 'ikigai_ongoing'};
-  if (history.any((e) => open.contains(e.sessionStatus))) return null;
-
   final results = testResults(history);
   if (results.isEmpty) return null;
   final numbers = testNumbers(history);
