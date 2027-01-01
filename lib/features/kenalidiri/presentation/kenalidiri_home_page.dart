@@ -162,11 +162,30 @@ class _KenaliDiriHomePageState extends ConsumerState<KenaliDiriHomePage> {
                       order: i + 1,
                       child: i == 0 ? GuideTarget('kenali.tes', child: c) : c),
                 ),
+              if (testResults(state.history).firstOrNull case final latest?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _LinkTile(
+                    icon: Icons.insights_rounded,
+                    title: 'Hasil terbaru: ${latest.riasecCode}',
+                    subtitle:
+                        'Tes ke-${testNumbers(state.history)[latest.id]} · '
+                        '${historyDate(latest.startedAt)}',
+                    onTap: () {
+                      final route = routeForSession(latest.sessionStatus ?? '',
+                          latest.testGoal ?? '', latest.sessionToken ?? '');
+                      context.push(route ?? '/kenali/history');
+                    },
+                  ),
+                ),
               const SizedBox(height: 6),
               Reveal(
                 order: 3,
                 child: GuideTarget('kenali.riwayat',
-                    child: _HistoryTile(
+                    child: _LinkTile(
+                        icon: Icons.history_rounded,
+                        title: 'Lihat Riwayat',
+                        subtitle: 'Hasil tes dan rekomendasi profesimu',
                         onTap: () => context.push('/kenali/history'))),
               ),
             ],
@@ -389,8 +408,16 @@ class _AssessmentCard extends StatelessWidget {
   }
 }
 
-class _HistoryTile extends StatelessWidget {
-  const _HistoryTile({required this.onTap});
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
   final VoidCallback onTap;
 
   @override
@@ -401,17 +428,16 @@ class _HistoryTile extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            const BrandIconTile(icon: Icons.history_rounded),
+            BrandIconTile(icon: icon),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Lihat Riwayat',
+                  Text(title,
                       style: Brand.text(15,
                           color: Brand.ink, weight: FontWeight.w600)),
-                  Text('Hasil tes dan rekomendasi profesimu',
-                      style: Brand.text(12.5)),
+                  Text(subtitle, style: Brand.text(12.5)),
                 ],
               ),
             ),

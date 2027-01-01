@@ -9,23 +9,6 @@ import '../data/models/career_profile_models.dart';
 import '../kenalidiri_controller.dart';
 import 'kenali_widgets.dart';
 
-const _months = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
-String _date(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
-
 /// Only one test category exists so far (Figma "Filter Kategori").
 const _categoryCareer = 'Tes Profil Karier';
 
@@ -75,6 +58,7 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
   Widget build(BuildContext context) {
     final state = ref.watch(kenaliDiriProvider);
     final tab = _tabTypes[_tabs.index];
+    final numbers = testNumbers(state.history);
     final items = state.history
         .where((e) => historyTabOf(e) == tab)
         .where((e) => _category == null || _category == _categoryCareer)
@@ -110,7 +94,7 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => ref.read(kenaliDiriProvider.notifier).load(),
-              child: _list(state, items, tab),
+              child: _list(state, items, tab, numbers),
             ),
           ),
         ]),
@@ -118,8 +102,8 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
     );
   }
 
-  Widget _list(
-      KenaliDiriState state, List<HistoryEntry> items, HistoryTabType tab) {
+  Widget _list(KenaliDiriState state, List<HistoryEntry> items,
+      HistoryTabType tab, Map<int, int> numbers) {
     if (state.loading && state.history.isEmpty) return const KdLoading();
     if (state.error != null && state.history.isEmpty) {
       return KdErrorView(
@@ -169,7 +153,11 @@ class _KenaliDiriHistoryPageState extends ConsumerState<KenaliDiriHistoryPage>
           for (final e in items)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _HistoryCard(item: e, onTap: () => _open(e)),
+              child: _HistoryCard(
+                  item: e,
+                  number: numbers[e.id],
+                  latest: numbers[e.id] == numbers.length,
+                  onTap: () => _open(e)),
             ),
       ],
     );
@@ -205,8 +193,16 @@ class _Empty extends StatelessWidget {
 
 class _HistoryCard extends StatelessWidget {
   final HistoryEntry item;
+
+  /// Urutan tes yang punya hasil; null bila belum ada hasilnya.
+  final int? number;
+  final bool latest;
   final VoidCallback onTap;
-  const _HistoryCard({required this.item, required this.onTap});
+  const _HistoryCard(
+      {required this.item,
+      required this.number,
+      required this.latest,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -234,6 +230,9 @@ class _HistoryCard extends StatelessWidget {
               KdPill(item.testGoal == 'FIT_CHECK'
                   ? 'Kecocokan Profesi'
                   : 'Rekomendasi Profesi'),
+              if (number != null) KdPill('Tes ke-$number'),
+              if (number != null && latest)
+                const KdPill('Terbaru', fg: Colors.white, bg: Brand.blue),
             ],
           ),
           const SizedBox(height: 10),
@@ -262,7 +261,8 @@ class _HistoryCard extends StatelessWidget {
                   color: Brand.blue, size: 18),
               const SizedBox(width: 6),
               Expanded(
-                  child: Text(_date(item.startedAt), style: Brand.text(13))),
+                  child:
+                      Text(historyDate(item.startedAt), style: Brand.text(13))),
               if (!cancelled)
                 const Icon(Icons.chevron_right_rounded, color: Brand.blue),
             ],

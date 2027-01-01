@@ -78,6 +78,9 @@ Future<FakeAdapter> _pump(
             ? IkigaiTestPage(token: s.pathParameters['token']!)
             : page('IKIGAI ${s.pathParameters['token']}')),
     GoRoute(
+        path: '/kamus-karier/:slug/kecocokan',
+        builder: (_, s) => page('KAMUS FIT ${s.pathParameters['slug']}')),
+    GoRoute(
         path: '/kenali/result/recommendation/:token',
         builder: (_, s) => page('REC ${s.pathParameters['token']}')),
   ]);
@@ -541,6 +544,204 @@ void main() {
       await tester.tap(find.text('Dapatkan rekomendasi profesi'));
       await tester.pumpAndSettle();
       expect(calls(a, '/career-profile/recommendation/start'), 1);
+    });
+  });
+
+  group('sudah pernah tes', () {
+    Map<String, Object?> entry(int id, String goal, String status,
+            {String? code}) =>
+        {
+          'id': id,
+          'status': status == 'completed' ? 'completed' : 'ongoing',
+          'started_at': '2026-12-2${id}T08:00:00Z',
+          'session_token': 'lama$id',
+          'test_goal': goal,
+          'session_status': status,
+          'riasec_code': code,
+        };
+    Map<String, FakeReply> replies(List<Object?> history) => {
+          ..._base(),
+          'GET /kenali-diri/history': FakeReply(200, history),
+          'POST /career-profile/recommendation/start':
+              FakeReply(200, fixture('start_recommendation.json')),
+          'POST /career-profile/fit-check/start':
+              FakeReply(200, fixture('start_fit_check.json')),
+          'GET /jelajah-profesi/professions':
+              FakeReply(200, fixture('professions_search.json')),
+          for (final id in [1, 2, 3]) ...{
+            'GET /career-profile/session/lama$id': FakeReply(200, {
+              'session_token': 'lama$id',
+              'test_goal': 'RECOMMENDATION',
+              'status': 'riasec_completed',
+              'question_ids': <int>[],
+              'ikigai_unlocked': false,
+            }),
+          },
+        };
+    int starts(FakeAdapter a) => a.requests
+        .where((r) =>
+            r.path == '/career-profile/recommendation/start' ||
+            r.path == '/career-profile/fit-check/start')
+        .length;
+    bool asked(FakeAdapter a, String path) =>
+        a.requests.any((r) => r.path == path);
+
+    Future<FakeAdapter> begin(WidgetTester tester, List<Object?> history,
+        {PersonaType persona = PersonaType.pathfinder}) async {
+      final a = await _pump(tester, '/kenali/info', replies(history),
+          realRiasec: false, persona: persona);
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      return a;
+    }
+
+    Future<void> pickProfession(WidgetTester tester) async {
+      await tester.tap(find.text('Cek kecocokan dengan profesi targetku'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Backend Systems Architect'));
+      await tester.pumpAndSettle();
+      await _tapButton(tester, 'Mulai Tes');
+    }
+
+    testWidgets('RIASEC selesai: ditanya dulu, lanjut membuka hasil lama',
+        (tester) async {
+      final a = await begin(tester, [
+        entry(1, 'RECOMMENDATION', 'completed', code: 'SEC'),
+        entry(2, 'RECOMMENDATION', 'riasec_completed', code: 'IAS'),
+      ]);
+      expect(starts(a), 0);
+      expect(find.text('Kamu sudah tes RIASEC'), findsOneWidget);
+      expect(find.textContaining('IAS · Tes ke-2'), findsOneWidget);
+      await tester.tap(find.text('Lanjut ke Ikigai'));
+      await tester.pumpAndSettle();
+      expect(asked(a, '/career-profile/session/lama2'), isTrue);
+      expect(starts(a), 0);
+    });
+
+    testWidgets('RIASEC selesai: tes ulang memulai tes baru', (tester) async {
+      final a = await begin(tester, [
+        entry(2, 'RECOMMENDATION', 'riasec_completed', code: 'IAS'),
+      ]);
+      await tester.tap(find.text('Tes ulang RIASEC'));
+      await tester.pumpAndSettle();
+      expect(starts(a), 1);
+      expect(find.textContaining('RIASEC '), findsOneWidget);
+    });
+
+    testWidgets('ditutup: tidak terjadi apa-apa', (tester) async {
+      final a = await begin(tester, [
+        entry(2, 'RECOMMENDATION', 'riasec_completed', code: 'IAS'),
+      ]);
+      await tester.tap(find.byTooltip('Tutup'));
+      await tester.pumpAndSettle();
+      expect(starts(a), 0);
+      expect(find.text('Mulai Kenali Diri'), findsOneWidget);
+      expect(_enabled(tester, 'Mulai Kenali Diri'), isTrue);
+    });
+
+    testWidgets('Ikigai selesai: hasil terbaru, atau tes ulang dengan biayanya',
+        (tester) async {
+      await begin(tester, [
+        entry(3, 'RECOMMENDATION', 'completed', code: 'IAS'),
+        entry(1, 'RECOMMENDATION', 'riasec_completed', code: 'SEC'),
+      ]);
+      expect(find.text('Kamu sudah menyelesaikan tes ini'), findsOneWidget);
+      expect(find.textContaining('3 token'), findsWidgets);
+      await tester.tap(find.text('Lihat hasil terbaru'));
+      await tester.pumpAndSettle();
+      expect(find.text('REC lama3'), findsOneWidget);
+    });
+
+    testWidgets('tes masih berjalan: hanya dialog lanjutkan yang muncul',
+        (tester) async {
+      final r = replies([
+        entry(3, 'RECOMMENDATION', 'riasec_ongoing'),
+        entry(2, 'RECOMMENDATION', 'riasec_completed', code: 'IAS'),
+      ]);
+      r['POST /career-profile/recommendation/start'] =
+          FakeReply(409, fixture('error_409_active.json'));
+      await _pump(tester, '/kenali/info', r, realRiasec: false);
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kamu masih punya tes yang belum selesai.'),
+          findsOneWidget);
+      expect(find.text('Kamu sudah tes RIASEC'), findsNothing);
+    });
+
+    testWidgets('tes dibatalkan tidak dihitung sebagai hasil', (tester) async {
+      final a = await begin(tester, [
+        entry(2, 'RECOMMENDATION', 'cancelled'),
+      ]);
+      expect(starts(a), 1);
+    });
+
+    testWidgets('riwayat gagal dimuat: diberi tahu, tes tidak dimulai',
+        (tester) async {
+      final r = replies(const [])
+        ..['GET /kenali-diri/history'] = const FakeReply.offline();
+      final a = await _pump(tester, '/kenali/info', r, realRiasec: false);
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(starts(a), 0);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('cek kecocokan: pakai hasil terakhir tanpa tes lagi',
+        (tester) async {
+      final a = await begin(
+          tester,
+          [
+            entry(2, 'RECOMMENDATION', 'riasec_completed', code: 'IAS'),
+          ],
+          persona: PersonaType.builder);
+      await pickProfession(tester);
+      expect(starts(a), 0);
+      await tester.tap(find.text('Pakai hasil terakhir'));
+      await tester.pumpAndSettle();
+      expect(find.text('KAMUS FIT backend-systems-architect'), findsOneWidget);
+      expect(starts(a), 0);
+    });
+
+    testWidgets('cek kecocokan: tes ulang tetap bisa', (tester) async {
+      final a = await begin(
+          tester, [entry(2, 'FIT_CHECK', 'completed', code: 'IR')],
+          persona: PersonaType.builder);
+      await pickProfession(tester);
+      await tester.tap(find.text('Tes ulang RIASEC'));
+      await tester.pumpAndSettle();
+      expect(starts(a), 1);
+    });
+
+    testWidgets('hanya punya cek kecocokan: dijelaskan kenapa tes lagi',
+        (tester) async {
+      final a =
+          await begin(tester, [entry(2, 'FIT_CHECK', 'completed', code: 'IR')]);
+      expect(starts(a), 0);
+      expect(find.textContaining('hanya berlaku untuk cek kecocokan'),
+          findsOneWidget);
+      await tester.tap(find.text('Mulai tes baru'));
+      await tester.pumpAndSettle();
+      expect(starts(a), 1);
+    });
+
+    testWidgets('pertanyaannya muat di layar 320 dengan teks besar',
+        (tester) async {
+      await _pump(
+          tester,
+          '/kenali/info',
+          replies([
+            entry(3, 'RECOMMENDATION', 'completed', code: 'IAS'),
+          ]));
+      tester.view.physicalSize = const Size(320 * 2, 600 * 2);
+      tester.view.devicePixelRatio = 2;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mulai Kenali Diri'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Tes ulang'));
+      expect(find.text('Tes ulang'), findsOneWidget);
     });
   });
 

@@ -26,6 +26,9 @@ Future<void> _pump(
   final router = GoRouter(initialLocation: '/kenali', routes: [
     GoRoute(path: '/kenali', builder: (_, __) => const KenaliDiriHomePage()),
     GoRoute(path: '/kenali/info', builder: (_, __) => page('INFO PAGE')),
+    GoRoute(
+        path: '/kenali/result/personality/:token',
+        builder: (_, s) => page('HASIL ${s.pathParameters['token']}')),
     GoRoute(path: '/persona/welcome', builder: (_, __) => page('PERSONA')),
     GoRoute(path: '/jejak-studi', builder: (_, __) => page('JEJAK STUDI')),
     GoRoute(path: '/token', builder: (_, __) => page('TOKEN PAGE')),
@@ -97,6 +100,36 @@ void main() {
     await tester.tap(find.text('Tes Profil Karier'));
     await tester.pumpAndSettle();
     expect(find.text('INFO PAGE'), findsOneWidget);
+  });
+
+  testWidgets('hasil terbaru tampil dan bisa dibuka', (tester) async {
+    Map<String, Object?> entry(int id, String status, String code) => {
+          'id': id,
+          'status': 'ongoing',
+          'started_at': '2026-12-2${id}T08:00:00Z',
+          'session_token': 't$id',
+          'test_goal': 'RECOMMENDATION',
+          'session_status': status,
+          'riasec_code': code,
+        };
+    await _pump(
+      tester,
+      personaState(PersonaType.pathfinder, education: true),
+      replies: {
+        'GET /token/wallet/balance': const FakeReply(200, {
+          'data': {'balance': 7}
+        }),
+        'GET /kenali-diri/history': FakeReply(200, [
+          entry(1, 'completed', 'SEC'),
+          entry(2, 'riasec_completed', 'IAS'),
+        ]),
+      },
+    );
+    expect(find.text('Hasil terbaru: IAS'), findsOneWidget);
+    expect(find.textContaining('Tes ke-2'), findsOneWidget);
+    await tester.tap(find.text('Hasil terbaru: IAS'));
+    await tester.pumpAndSettle();
+    expect(find.text('HASIL t2'), findsOneWidget);
   });
 
   testWidgets('kode akses: salah tampil di bawah kolom, benar menambah saldo',

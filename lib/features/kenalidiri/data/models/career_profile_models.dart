@@ -472,11 +472,16 @@ class ProfessionOption {
   final int id;
   final String name;
   final String? category;
-  const ProfessionOption({required this.id, required this.name, this.category});
+
+  /// Alamat profesi ini di Kamus Karier.
+  final String? slug;
+  const ProfessionOption(
+      {required this.id, required this.name, this.category, this.slug});
 
   factory ProfessionOption.fromJson(Json j) => ProfessionOption(
         id: _int(j['id']),
         name: _str(j['name']),
         category: _strOrNull(j['sub_category_name']),
+        slug: _strOrNull(j['slug']),
       );
 }

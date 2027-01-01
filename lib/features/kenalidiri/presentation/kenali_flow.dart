@@ -7,22 +7,50 @@ import '../data/career_profile_api.dart';
 import '../../persona/domain/persona_models.dart';
 import '../kenalidiri_controller.dart';
 import 'goal_sheet.dart';
+import 'retake_sheet.dart';
 
-/// Starts a career-profile test with [start] and opens it. When another
-/// test is still open, asks whether to continue it or (while its RIASEC is
-/// unfinished) cancel it and start again.
+/// Starts a career-profile test and opens it: a fit check against [target],
+/// or a recommendation without one. A user who already has a result is asked
+/// first whether to use it or to test again. When another test is still
+/// open, asks whether to continue it or (while its RIASEC is unfinished)
+/// cancel it and start again.
 Future<void> startCareerTest(
   BuildContext context,
-  WidgetRef ref,
-  Future<StartedSession> Function(CareerProfileApi api) start, {
+  WidgetRef ref, {
+  ProfessionOption? target,
   ValueChanged<bool>? onBusy,
 }) async {
   final api = ref.read(careerProfileApiProvider);
   final messenger = ScaffoldMessenger.of(context);
+  Future<StartedSession> start(CareerProfileApi api) => target == null
+      ? api.startRecommendation()
+      : api.startFitCheck(target.id);
+
   onBusy?.call(true);
   if (!await ensurePlan(context, ref, PlanFeature.kenaliDiri)) {
     onBusy?.call(false);
     return;
+  }
+  // Dibaca dari server, bukan dari memori: halaman ini bisa dibuka sebelum
+  // riwayatnya dimuat.
+  final RetakeQuestion? question;
+  try {
+    question = retakeQuestion(await api.getHistory(), target: target);
+  } on KenaliError catch (e) {
+    onBusy?.call(false);
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    return;
+  }
+  if (!context.mounted) return;
+  if (question != null) {
+    onBusy?.call(false);
+    final again = await showRetakeSheet(context, question);
+    if (!context.mounted || again == null) return;
+    if (!again) {
+      context.push(question.resultRoute);
+      return;
+    }
+    onBusy?.call(true);
   }
   try {
     final s = await start(api);
@@ -94,8 +122,7 @@ Future<void> beginCareerTest(BuildContext context, WidgetRef ref,
   if (!open || !context.mounted) return;
   final persona = ref.read(kenaliDiriProvider).persona;
   if (persona == PersonaType.pathfinder) {
-    return startCareerTest(context, ref, (api) => api.startRecommendation(),
-        onBusy: onBusy);
+    return startCareerTest(context, ref, onBusy: onBusy);
   }
   final goal = await showGoalSheet(context);
   if (!context.mounted || goal == null) return;
@@ -103,6 +130,5 @@ Future<void> beginCareerTest(BuildContext context, WidgetRef ref,
     context.push('/kenali/fit-check/pick');
     return;
   }
-  return startCareerTest(context, ref, (api) => api.startRecommendation(),
-      onBusy: onBusy);
+  return startCareerTest(context, ref, onBusy: onBusy);
 }

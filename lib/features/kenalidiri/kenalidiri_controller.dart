@@ -95,6 +95,43 @@ HistoryTabType historyTabOf(HistoryEntry e) =>
       _ => HistoryTabType.berlangsung,
     };
 
+/// Tes dengan hasil RIASEC (bukan yang dibatalkan), terbaru dulu. Urutan ini
+/// yang menentukan "Tes ke-N" dan "Terbaru".
+List<HistoryEntry> testResults(List<HistoryEntry> history) => history
+    .where((e) =>
+        (e.riasecCode ?? '').isNotEmpty &&
+        historyTabOf(e) != HistoryTabType.dibatalkan)
+    .toList()
+  ..sort((a, b) {
+    final byDate = b.startedAt.compareTo(a.startedAt);
+    return byDate != 0 ? byDate : b.id.compareTo(a.id);
+  });
+
+/// Nomor tes per id riwayat; hasil pertama bernomor 1.
+Map<int, int> testNumbers(List<HistoryEntry> history) {
+  final results = testResults(history);
+  return {
+    for (final (i, e) in results.indexed) e.id: results.length - i,
+  };
+}
+
+const _months = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+String historyDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+
 /// Chip text on a history card.
 String historyChip(HistoryEntry e) {
   final recommendation = e.testGoal != 'FIT_CHECK';
@@ -105,7 +142,9 @@ String historyChip(HistoryEntry e) {
     case 'abandoned':
       return 'Dibatalkan';
     case 'riasec_completed':
-      return recommendation ? 'Ikigai belum dibuka' : 'Selesai';
+      return recommendation
+          ? 'RIASEC selesai · Ikigai belum dibuka'
+          : 'Selesai';
     case 'ikigai_ongoing':
       return 'Ikigai berlangsung';
   }

@@ -46,15 +46,15 @@ Future<void> _pump(WidgetTester tester, List<Object?> entries) async {
     ])
       GoRoute(
           path: p,
-          builder: (_, s) => page(
-              'GO ${p.replaceAll(':token', s.pathParameters['token']!)}')),
+          builder: (_, s) =>
+              page('GO ${p.replaceAll(':token', s.pathParameters['token']!)}')),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       personaProvider.overrideWith((ref) =>
           FixedPersona(personaState(PersonaType.builder, education: true))),
-      careerProfileApiProvider.overrideWithValue(CareerProfileApi(fakeDio(
-          FakeAdapter({
+      careerProfileApiProvider
+          .overrideWithValue(CareerProfileApi(fakeDio(FakeAdapter({
         'GET /token/wallet/balance': const FakeReply(200, {
           'data': {'balance': 0}
         }),
@@ -103,11 +103,11 @@ void main() {
   testWidgets('tab Berlangsung: chip dan tujuan per status', (tester) async {
     await _pump(tester, all);
     await _tab(tester, 'Berlangsung');
-    expect(find.text('Ikigai belum dibuka'), findsOneWidget);
+    expect(find.text('RIASEC selesai · Ikigai belum dibuka'), findsOneWidget);
     expect(find.text('Ikigai berlangsung'), findsOneWidget);
     expect(find.text('Berlangsung'), findsNWidgets(2)); // tab + chip
 
-    await tester.tap(find.text('Ikigai belum dibuka'));
+    await tester.tap(find.text('RIASEC selesai · Ikigai belum dibuka'));
     await tester.pumpAndSettle();
     expect(find.text('GO /kenali/result/personality/t2'), findsOneWidget);
   });
@@ -136,6 +136,21 @@ void main() {
     await tester.tap(find.text('Dibatalkan').last);
     await tester.pumpAndSettle();
     expect(find.textContaining('GO '), findsNothing);
+  });
+
+  testWidgets('tes ulang diberi nomor, yang paling baru ditandai',
+      (tester) async {
+    await _pump(tester, all);
+    // Hasil RIASEC ada di tes 2, 3, 4, dan 5: nomornya 1 sampai 4.
+    expect(find.text('Tes ke-3'), findsOneWidget);
+    expect(find.text('Tes ke-4'), findsOneWidget);
+    expect(find.text('Terbaru'), findsOneWidget);
+    await _tab(tester, 'Berlangsung');
+    expect(find.text('Tes ke-1'), findsOneWidget);
+    expect(find.text('Tes ke-2'), findsOneWidget);
+    expect(find.text('Terbaru'), findsNothing);
+    await _tab(tester, 'Dibatalkan');
+    expect(find.textContaining('Tes ke-'), findsNothing);
   });
 
   testWidgets('kosong: teks ajakan mulai tes', (tester) async {

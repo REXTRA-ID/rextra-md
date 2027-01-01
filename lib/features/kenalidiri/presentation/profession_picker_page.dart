@@ -72,7 +72,8 @@ class _ProfessionPickerPageState extends ConsumerState<ProfessionPickerPage> {
   Future<void> _start() async {
     final p = _picked;
     if (p == null || _starting) return;
-    await startCareerTest(context, ref, (api) => api.startFitCheck(p.id),
+    await startCareerTest(context, ref,
+        target: p,
         onBusy: (b) => mounted ? setState(() => _starting = b) : null);
     if (mounted) setState(() => _starting = false);
   }
