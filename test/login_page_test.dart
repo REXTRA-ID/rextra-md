@@ -43,6 +43,7 @@ Future<void> _login(WidgetTester tester, PersonaType? existing,
     GoRoute(
         path: '/profil/lengkapi',
         builder: (_, s) => page('LENGKAPI ${s.uri.queryParameters['next']}')),
+    GoRoute(path: '/umur', builder: (_, __) => page('UMUR')),
     GoRoute(path: '/home', builder: (_, __) => page('HOME')),
     GoRoute(path: '/persona/result', builder: (_, __) => page('PERSONA')),
     GoRoute(path: '/persona/welcome', builder: (_, __) => page('WELCOME')),
@@ -136,4 +137,16 @@ void main() {
         me: FakeReply(200, fixture('me_study_sma.json')));
     expect(find.text('HOME'), findsOneWidget);
   });
+
+  for (final access in ['birth_date_required', 'age_restricted']) {
+    testWidgets('$access: ke layar umur sebelum yang lain', (tester) async {
+      await _login(tester, null,
+          me: FakeReply(200, {
+            'data': {
+              'personal_info': {'study_complete': false, 'ai_access': access}
+            }
+          }));
+      expect(find.text('UMUR'), findsOneWidget);
+    });
+  }
 }

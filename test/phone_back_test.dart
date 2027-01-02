@@ -31,6 +31,7 @@ void main() {
         '/forgot',
         '/kenali',
         '/cv',
+        '/umur',
         '/profil/lengkapi',
         '/persona/welcome',
         '/persona/info',
@@ -97,6 +98,7 @@ void main() {
       '/home',
       '/login',
       '/onboarding',
+      '/umur',
       '/profil/lengkapi',
       '/persona/welcome',
     ]) {

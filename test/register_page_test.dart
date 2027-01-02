@@ -79,7 +79,7 @@ void main() {
     await tester.tap(find.text('Mahasiswa'));
     await tester.pumpAndSettle();
     expect(find.text('Nama Kampus'), findsOneWidget);
-    final year = DateTime.now().year - 18;
+    final year = DateTime.now().year - 20;
     await pickBirthDate(tester, year);
 
     await tester.tap(find.byType(Checkbox));
@@ -94,6 +94,29 @@ void main() {
     expect(body.containsKey('semester'), isFalse);
     expect(body['email'], 'budi@example.com');
     expect(find.text('VERIFY budi@example.com'), findsOneWidget);
+  });
+
+  testWidgets('di bawah 18 tahun tidak bisa mendaftar', (tester) async {
+    final adapter = await _pump(tester);
+    for (final (key, text) in [
+      ('name', 'Budi Santoso'),
+      ('institution', 'SMAN 1'),
+      ('email', 'budi@example.com'),
+      ('phone', '081234567890'),
+      ('password', 'Rahasia123'),
+      ('confirm', 'Rahasia123'),
+    ]) {
+      await _type(tester, key, text);
+    }
+    await tester.tap(find.text('Siswa'));
+    await tester.pumpAndSettle();
+    await pickBirthDate(tester, DateTime.now().year - 16);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Daftar'));
+    await tester.pumpAndSettle();
+    expect(find.text('REXTRA untuk usia 18 tahun ke atas'), findsOneWidget);
+    expect(adapter.requests, isEmpty);
   });
 
   testWidgets('siswa atau mahasiswa wajib dipilih', (tester) async {

@@ -21,7 +21,7 @@
   "Hasil tes dan saran AI adalah bahan pertimbangan, bukan jaminan.",
   "Paket Rextra Club tidak diperpanjang otomatis.",
   "Paket, token, dan poin yang tersisa hangus saat akun dihapus.",
-  "Fitur AI dan halaman portofolio publik hanya untuk 18 tahun ke atas."
+  "REXTRA hanya untuk pengguna berusia 18 tahun ke atas."
  ],
  "bagian": [
   {
@@ -48,7 +48,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Fitur AI dan halaman portofolio publik hanya untuk pengguna 18 tahun ke atas. Tanggal lahir hanya bisa diisi sekali."
+       "t": "REXTRA hanya untuk pengguna berusia 18 tahun ke atas. Akun dengan usia di bawah itu terkunci sampai ulang tahun ke-18."
       }
      ]
     },
@@ -56,7 +56,14 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Anda harus berusia 13 tahun atau lebih. Kalau usia Anda di bawah 18 tahun, Anda harus mendapat izin orang tua atau wali sebelum membuat akun dan sebelum setiap pembelian."
+       "t": "Tanggal lahir hanya bisa diisi sekali. Kalau salah, hubungi kami lewat kontak di "
+      },
+      {
+       "t": "Kebijakan Privasi",
+       "ke": "/privasi#siapa-kami"
+      },
+      {
+       "t": "."
       }
      ]
     }

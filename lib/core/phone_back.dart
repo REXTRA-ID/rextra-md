@@ -24,6 +24,7 @@ class _PhoneBack extends RootBackButtonDispatcher {
     '/splash',
     '/onboarding',
     '/login',
+    '/umur',
     '/profil/lengkapi',
     '/persona/welcome',
   };

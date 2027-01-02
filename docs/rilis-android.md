@@ -65,7 +65,9 @@ privasi dan formulir Data safety. Pakai ini untuk mencoba di HP tim.
 - alamat publik Kebijakan Privasi, yang sudah disetujui dan tanpa bagian kosong;
 - alamat hapus akun: `https://DOMAIN-API/hapus-akun`;
 - formulir Data safety, lihat isian di bawah;
-- akun contoh untuk peninjau Google, sudah terverifikasi emailnya, tanpa data orang
+- kelompok umur di formulir Target audience: 18 tahun ke atas saja;
+- akun contoh untuk peninjau Google, sudah terverifikasi emailnya dan berisi
+  tanggal lahir 18 tahun ke atas, tanpa data orang
   sungguhan;
 - `XENDIT_SECRET_KEY` kosong di server. Pembelian mati dan halaman bayar
   menampilkan "Metode pembayaran belum tersedia."
@@ -82,12 +84,12 @@ dikirim terenkripsi, dan pengguna bisa meminta penghapusan.
 | Jenis data | Dikumpulkan | Wajib | Tujuan |
 | --- | --- | --- | --- |
 | Nama, email, ID pengguna | ya | ya | akun, fungsi aplikasi |
-| Nomor telepon | ya | tidak | CV, pembayaran OVO |
+| Nomor telepon | ya | ya | akun, CV, pembayaran OVO |
 | Tanggal lahir, pendidikan, isi CV dan portofolio, jawaban tes | ya | sebagian | fungsi aplikasi |
 | Foto | ya | tidak | foto profil dan CV |
 | Riwayat pembelian | ya | tidak | fungsi aplikasi |
 | Log error dan diagnostik | ya | ya | analisis kerusakan |
-| ID perangkat (token notifikasi) | ya | tidak | notifikasi |
+| ID perangkat (ID pemasangan, token notifikasi) | ya | ya | notifikasi, analisis kerusakan |
 | Lokasi, kontak, pesan, mikrofon | tidak | - | - |
 
 Penyedia yang memproses data atas nama kita (server, Firebase, AI, Xendit) umumnya

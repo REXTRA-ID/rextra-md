@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/data/auth_service.dart';
+import '../after_login.dart';
 import '../../../core/brand/brand.dart';
 import '../../../core/brand/brand_widgets.dart';
 import '../../../core/utils/nav_utils.dart';
-import '../../profil_studi/study_profile.dart';
 import '../../persona/presentation/providers/persona_provider.dart';
 import 'widgets/auth_kit.dart';
 
@@ -52,30 +52,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
-  /// Setelah login berhasil: kalau persona sudah ditetapkan, langsung ke
-  /// dashboard (halaman persona tetap bisa dibuka dari Profil). Kalau
-  /// belum, mulai alur asesmen persona; hasil pertamanya tampil di halaman
-  /// persona lewat alur asesmen itu sendiri.
   Future<void> _goAfterLogin() async {
-    final existing =
-        await ref.read(personaProvider.notifier).fetchExistingPersona();
-    if (!mounted) return;
-    final next = existing != null ? '/home' : '/persona/welcome';
-    final ask = await _studyMissing();
-    if (!mounted) return;
-    context.go(ask
-        ? Uri(path: '/profil/lengkapi', queryParameters: {'next': next})
-            .toString()
-        : next);
-  }
-
-  /// Data studi belum lengkap. Gagal memeriksa tidak boleh menahan login.
-  Future<bool> _studyMissing() async {
-    try {
-      return StudyProfile.fromMe(await _auth.me()).complete == false;
-    } catch (_) {
-      return false;
-    }
+    final path =
+        await afterLoginPath(_auth, ref.read(personaProvider.notifier));
+    if (mounted) context.go(path);
   }
 
   Future<void> _submit() async {

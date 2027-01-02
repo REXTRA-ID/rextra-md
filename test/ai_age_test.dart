@@ -245,12 +245,12 @@ void main() {
     }
   });
 
-  testWidgets('tanggal lahir di bawah 13 tahun tidak bisa dipilih',
+  testWidgets('umur di bawah 18 tahun bisa dipilih, supaya tidak dikarang',
       (tester) async {
     await _pump(tester, me('birth_date_required'));
     final field = tester.widget<DateInputField>(find.byType(DateInputField));
     final now = DateTime.now();
-    expect(field.lastDate, DateTime(now.year - 13, now.month, now.day));
+    expect(field.lastDate, DateTime(now.year - 5, now.month, now.day));
   });
 
   testWidgets('ternyata di bawah 18 setelah diisi', (tester) async {

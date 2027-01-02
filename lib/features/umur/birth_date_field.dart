@@ -11,10 +11,23 @@ class BirthDateField extends StatelessWidget {
       {super.key,
       required this.value,
       required this.onChanged,
-      this.enabled = true});
+      this.enabled = true,
+      this.adultsOnly = false});
   final DateTime? value;
   final ValueChanged<DateTime> onChanged;
   final bool enabled;
+
+  /// Menolak umur di bawah [minAge] sebelum apa pun dikirim (pendaftaran).
+  final bool adultsOnly;
+
+  String? _problem(DateTime now) {
+    final born = value;
+    if (born == null) return 'Tanggal lahir wajib diisi';
+    if (adultsOnly && ageOn(born, now) < minAge) {
+      return 'REXTRA untuk usia $minAge tahun ke atas';
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,14 +38,16 @@ class BirthDateField extends StatelessWidget {
         fieldKey: const Key('tanggal-lahir'),
         label: 'Tanggal Lahir',
         value: value,
-        // Batas yang sama dengan server: umur 13 sampai 100 tahun.
+        // Umur di bawah batas tetap bisa dipilih: kalau tidak, orang memilih
+        // tahun lain yang tidak benar. Di luar 5 sampai 100 tahun, seperti di
+        // server, dianggap salah pilih.
         firstDate: DateTime(now.year - 100, now.month, now.day),
-        lastDate: DateTime(now.year - minAge, now.month, now.day),
-        initialDate: DateTime(now.year - aiMinAge),
+        lastDate: DateTime(now.year - 5, now.month, now.day),
+        initialDate: DateTime(now.year - minAge),
         pickYearFirst: true,
         enabled: enabled,
         onChanged: onChanged,
-        validator: (_) => value == null ? 'Tanggal lahir wajib diisi' : null,
+        validator: (_) => _problem(now),
       ),
       const SizedBox(height: 6),
       Semantics(
@@ -40,7 +55,7 @@ class BirthDateField extends StatelessWidget {
         child: Text(
             // Batas umurnya sengaja tidak disebut di sini, supaya tidak
             // memancing isian yang tidak benar.
-            '${age}Dipakai untuk menentukan fitur yang bisa kamu buka. '
+            '${age}Dipakai untuk memeriksa syarat umur REXTRA. '
             'Pastikan benar, karena tidak bisa kamu ganti sendiri setelah '
             'disimpan.',
             style: const TextStyle(

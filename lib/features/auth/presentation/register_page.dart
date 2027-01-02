@@ -194,6 +194,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   }),
             ),
             BirthDateField(
+              adultsOnly: true,
               value: birthDate,
               enabled: !loading,
               onChanged: (v) => setState(() => birthDate = v),

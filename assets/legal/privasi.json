@@ -7,7 +7,7 @@
  ],
  "pembuka": [
   {
-   "t": "REXTRA membantu siswa dan mahasiswa mengenali diri, merencanakan karier, mencatat kegiatan, dan membuat CV. Kebijakan ini menjelaskan data apa yang kami simpan, untuk apa, siapa yang ikut memprosesnya, dan apa yang bisa Anda lakukan. Aturan pemakaiannya ada di "
+   "t": "REXTRA membantu penggunanya mengenali diri, merencanakan karier, mencatat kegiatan, dan membuat CV. Kebijakan ini menjelaskan data apa yang kami simpan, untuk apa, siapa yang ikut memprosesnya, dan apa yang bisa Anda lakukan. Aturan pemakaiannya ada di "
   },
   {
    "t": "Syarat dan Ketentuan",
@@ -20,7 +20,8 @@
  "intinya": [
   "Kami tidak menjual data Anda dan tidak menampilkan iklan.",
   "Portofolio Anda hanya bisa dilihat orang lain kalau Anda sendiri menyalakan halaman publiknya.",
-  "Fitur AI hanya untuk pengguna 18 tahun ke atas dan berjalan saat Anda memakainya.",
+  "REXTRA hanya untuk pengguna berusia 18 tahun ke atas.",
+  "Fitur AI hanya berjalan saat Anda memakainya.",
   "Anda bisa menghapus akun kapan saja dari aplikasi."
  ],
  "bagian": [
@@ -76,7 +77,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Nama, email, kata sandi dalam bentuk teracak, nomor telepon bila diisi, dan tanggal lahir bila diisi. Kalau masuk dengan Google: nama, email, dan alamat foto dari akun Google Anda."
+       "t": "Nama, email, kata sandi dalam bentuk teracak, nomor telepon bila diisi, dan tanggal lahir. Kalau masuk dengan Google: nama, email, dan alamat foto dari akun Google Anda."
       }
      ]
     },
@@ -235,6 +236,22 @@
      "teks": [
       {
        "t": "Perjanjian layanan dengan Anda."
+      }
+     ]
+    },
+    {
+     "jenis": "dt",
+     "teks": [
+      {
+       "t": "Memeriksa syarat umur dari tanggal lahir"
+      }
+     ]
+    },
+    {
+     "jenis": "dd",
+     "teks": [
+      {
+       "t": "Perjanjian layanan dan kewajiban hukum."
       }
      ]
     },
@@ -807,7 +824,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "REXTRA untuk pengguna berusia 13 tahun ke atas. Pengguna di bawah 18 tahun harus mendapat izin orang tua atau wali sebelum membuat akun dan sebelum setiap pembelian. Fitur AI dan halaman portofolio publik tidak tersedia untuk mereka."
+       "t": "REXTRA hanya untuk pengguna berusia 18 tahun ke atas. Tanggal lahir diminta sebelum akun bisa dipakai."
       }
      ]
     },
@@ -815,7 +832,15 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Kalau kami mengetahui ada akun milik anak di bawah 13 tahun, atau akun yang dibuat tanpa izin itu, kami menghapus akun dan datanya."
+       "t": "Kalau tanggal lahir menunjukkan usia di bawah 18 tahun, akun terkunci sampai ulang tahun ke-18. Selama terkunci, pemiliknya tetap bisa menghapus akun dan datanya dari aplikasi."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kalau kami mengetahui ada akun milik anak di bawah 18 tahun yang memakai tanggal lahir tidak benar, kami menghapus akun dan datanya."
       }
      ]
     },

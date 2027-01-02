@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/age_blocked.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/session_ended.dart';
 import '../../../core/storage/secure_storage.dart';
@@ -14,7 +15,8 @@ import '../data/auth_service.dart';
 
 /// Mengakhiri sesi di halaman mana pun pengguna berada: ke halaman masuk saat
 /// server menolak tokennya, dan kembali ke splash saat aplikasi tidak dipakai
-/// selama [AppSecureStorage.idleLimit].
+/// selama [AppSecureStorage.idleLimit]. Ke layar umur saat server menutup akun
+/// karena tanggal lahirnya.
 class SessionHost extends ConsumerStatefulWidget {
   const SessionHost({
     super.key,
@@ -42,6 +44,8 @@ class _SessionHostState extends ConsumerState<SessionHost> {
   late final AuthService _auth = widget.auth ?? AuthService();
   late final _interceptor =
       SessionEndedInterceptor(currentToken: widget.currentToken, onEnded: _end);
+  late final _ageBlocked = AgeBlockedInterceptor(
+      currentToken: widget.currentToken, onBlocked: _askAge);
 
   late final AppLifecycleListener _lifecycle;
   late final Timer _ticker;
@@ -51,7 +55,7 @@ class _SessionHostState extends ConsumerState<SessionHost> {
   @override
   void initState() {
     super.initState();
-    _dio.interceptors.add(_interceptor);
+    _dio.interceptors.addAll([_interceptor, _ageBlocked]);
     _lifecycle = AppLifecycleListener(onResume: () => _checkIdle(using: true));
     _ticker = Timer.periodic(const Duration(minutes: 1), (_) => _checkIdle());
     HardwareKeyboard.instance.addHandler(_onKey);
@@ -61,6 +65,7 @@ class _SessionHostState extends ConsumerState<SessionHost> {
   @override
   void dispose() {
     _dio.interceptors.remove(_interceptor);
+    _dio.interceptors.remove(_ageBlocked);
     _lifecycle.dispose();
     _ticker.cancel();
     HardwareKeyboard.instance.removeHandler(_onKey);
@@ -116,6 +121,16 @@ class _SessionHostState extends ConsumerState<SessionHost> {
     _lastUsed = AppSecureStorage.now();
     widget.router.go('/splash');
     forgetAccount(ref);
+  }
+
+  void _askAge() {
+    if (!mounted) return;
+    final at = widget.router.routerDelegate.currentConfiguration;
+    final path = at.isEmpty ? '' : at.last.matchedLocation;
+    // Hapus akun tetap boleh, dan halamannya memuat paket yang ikut ditutup.
+    if (path != '/umur' && path != '/profil/hapus-akun') {
+      widget.router.go('/umur');
+    }
   }
 
   Future<void> _end() async {

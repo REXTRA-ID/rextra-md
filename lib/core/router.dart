@@ -44,6 +44,7 @@ import '../features/kenalidiri/presentation/kenalidiri_pages.dart';
 import '../features/kenalidiri/presentation/kenalidiri_history_page.dart';
 import '../features/kenalidiri/presentation/fit_check_result_page.dart';
 import '../features/hapus_akun/delete_account_page.dart';
+import '../features/umur/age_page.dart';
 import '../features/umur/ai_data_page.dart';
 import '../features/umur/ai_gate.dart';
 import '../features/kenalidiri/presentation/ikigai_test_page.dart';
@@ -128,6 +129,8 @@ final router = GoRouter(
         token: s.uri.queryParameters['token'] ?? '',
       ),
     ),
+
+    GoRoute(path: '/umur', builder: (_, __) => const AgePage()),
 
     // --- Forgot password flow ---
     GoRoute(

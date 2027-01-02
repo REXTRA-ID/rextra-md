@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/brand/brand.dart';
-import '../../core/utils/external_link.dart';
 import '../../core/utils/nav_utils.dart';
 import '../auth/presentation/widgets/auth_kit.dart';
 import '../auth/presentation/widgets/form_scroll.dart';
-import '../club/data/transaction_models.dart';
 import '../cv/presentation/cv_format.dart';
 import 'age_info.dart';
+import 'age_support.dart';
 import 'ai_consent_text.dart';
 import 'birth_date_field.dart';
 
@@ -174,17 +173,6 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
     }
   }
 
-  Future<void> _support() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final opened = await ref.read(openExternalProvider)(supportWhatsApp(
-        message: 'Halo REXTRA, tanggal lahir di akun saya salah.'));
-    if (!opened) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text(
-              'WhatsApp tidak bisa dibuka. Hubungi REXTRA di $supportPhone.')));
-    }
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AuthAppBar(
@@ -223,7 +211,8 @@ class _AiAccessPageState extends ConsumerState<AiAccessPage> {
           '${widget.copy.restrictedBody}'),
       actions: [
         AuthPrimaryButton(label: 'Kembali', onPressed: widget.onBack),
-        _link('Tanggal lahir salah? Hubungi Bantuan', _support),
+        _link('Tanggal lahir salah? Hubungi Bantuan',
+            () => askBirthDateSupport(context, ref)),
       ],
     );
   }

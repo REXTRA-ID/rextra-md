@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
 
 /// Umur minimal untuk memakai REXTRA, sama dengan Syarat dan aturan di server.
-const minAge = 13;
+const minAge = 18;
 
 /// Umur minimal untuk fitur yang memakai AI, sama dengan aturan di server.
 const aiMinAge = 18;
@@ -20,6 +20,9 @@ enum AiAccess {
   /// Cukup umur, tetapi belum menyetujui pemakaian AI.
   consentRequired,
   unknown;
+
+  /// Server menutup seluruh aplikasi, bukan hanya fitur AI.
+  bool get blocked => this == birthDateRequired || this == ageRestricted;
 
   static AiAccess parse(Object? v) => switch (v) {
         'allowed' => allowed,
