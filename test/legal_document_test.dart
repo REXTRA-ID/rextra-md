@@ -82,21 +82,16 @@ void main() {
     await _tapLink(tester, 'Hapus akun');
     expect(opened.single.path, '/hapus-akun');
     expect(opened.single.hasScheme, isTrue);
-    await _tapLink(tester, 'WhatsApp 0813-3887-458');
+    await _tapLink(tester, 'Kontak Customer Service');
     expect(opened.last.host, 'wa.me');
     await _tapLink(tester, 'Kebijakan Privasi');
     expect(find.text('1. Siapa kami'), findsOneWidget);
   });
 
-  // Dijalankan sebelum merilis ke toko: RILIS=1 flutter test test/legal_document_test.dart
-  final release = Platform.environment['RILIS'] == '1';
   for (final doc in LegalDocument.values) {
     test('${doc.title} tidak punya bagian yang belum diisi', () {
       expect(File('assets/legal/${doc.name}.json').readAsStringSync(),
           isNot(contains('Belum diisi')));
-    },
-        skip: release
-            ? false
-            : 'Isian menunggu keputusan pemilik; wajib lolos sebelum rilis.');
+    });
   }
 }

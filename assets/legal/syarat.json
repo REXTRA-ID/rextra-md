@@ -2,11 +2,7 @@
  "judul": "Syarat dan Ketentuan",
  "berlaku": [
   {
-   "t": "Berlaku sejak "
-  },
-  {
-   "t": "[Belum diisi: tanggal terbit]",
-   "kosong": true
+   "t": "Berlaku sejak 2 Januari 2027"
   }
  ],
  "pembuka": [
@@ -18,21 +14,7 @@
    "ke": "/privasi"
   },
   {
-   "t": ". REXTRA dikelola oleh "
-  },
-  {
-   "t": "[Belum diisi: nama pengelola]",
-   "kosong": true
-  },
-  {
-   "t": ", beralamat di "
-  },
-  {
-   "t": "[Belum diisi: alamat pengelola]",
-   "kosong": true
-  },
-  {
-   "t": "."
+   "t": ". REXTRA dikelola oleh Rextra Technology Indonesia, beralamat di Kampus ITS, Indonesia."
   }
  ],
  "intinya": [
@@ -74,8 +56,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "[Belum diisi: usia paling rendah dan izin orang tua atau wali untuk pengguna di bawah 18 tahun]",
-       "kosong": true
+       "t": "Kamu harus berusia 13 tahun atau lebih. Kalau usiamu di bawah 18 tahun, kamu harus mendapat izin orang tua atau wali sebelum membuat akun dan sebelum setiap pembelian."
       }
      ]
     }
@@ -235,8 +216,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "[Belum diisi: kapan dana dikembalikan, misalnya pembayaran ganda atau paket yang sudah dibayar tetapi tidak aktif]",
-       "kosong": true
+       "t": "Kami mengembalikan dana penuh kalau kamu terbayar dua kali untuk tagihan yang sama, atau kalau paket atau token yang sudah dibayar tidak masuk dan tidak bisa kami aktifkan. Hubungi kami dengan menyertakan nomor tagihannya."
       }
      ]
     }
@@ -318,11 +298,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Kami berusaha menjaga REXTRA tetap berjalan, tetapi gangguan dan pemeliharaan bisa terjadi. Kalau kami menghentikan layanan berbayar, kami memberi tahu lebih dulu. "
-      },
-      {
-       "t": "[Belum diisi: penyelesaian untuk paket dan token yang tersisa saat layanan dihentikan]",
-       "kosong": true
+       "t": "Kami berusaha menjaga REXTRA tetap berjalan, tetapi gangguan dan pemeliharaan bisa terjadi. Kalau kami menghentikan layanan berbayar, kami memberi tahu lebih dulu dan mengembalikan dana untuk bagian paket dan token berbayar yang belum terpakai. Token dari uji coba atau bonus dan poin tidak termasuk."
       }
      ]
     }
@@ -336,8 +312,55 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "[Belum diisi: batas tanggung jawab, dari penasihat hukum]",
-       "kosong": true
+       "t": "Kami bertanggung jawab atas kerugian yang timbul karena kesalahan atau kelalaian kami, sesuai hukum yang berlaku."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kami tidak bertanggung jawab atas kerugian yang timbul karena:"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "keputusan yang kamu ambil hanya berdasarkan hasil tes atau saran AI;"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "isi, kegiatan, atau lowongan dari pihak lain;"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "kata sandi atau akun yang kamu bagikan kepada orang lain;"
+      }
+     ]
+    },
+    {
+     "jenis": "li",
+     "teks": [
+      {
+       "t": "kejadian di luar kendali kami, seperti bencana, pemadaman listrik, atau gangguan internet."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Bagian ini tidak mengurangi hakmu sebagai konsumen menurut hukum Indonesia."
       }
      ]
     }
@@ -372,11 +395,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Syarat ini tunduk pada hukum Republik Indonesia. Kalau ada masalah, hubungi kami dulu supaya bisa diselesaikan bersama. "
-      },
-      {
-       "t": "[Belum diisi: cara penyelesaian bila tidak tercapai kesepakatan]",
-       "kosong": true
+       "t": "Syarat ini tunduk pada hukum Republik Indonesia. Kalau ada masalah, hubungi kami dulu supaya bisa diselesaikan bersama. Kalau dalam 30 hari belum ada kesepakatan, kamu atau kami dapat membawanya ke Badan Penyelesaian Sengketa Konsumen atau pengadilan yang berwenang di Indonesia."
       }
      ]
     }
@@ -393,14 +412,14 @@
        "t": "Perubahan penting kami beritahukan lewat aplikasi atau email sebelum berlaku. Hubungi kami di "
       },
       {
-       "t": "[Belum diisi: email privasi]",
-       "kosong": true
+       "t": "developmentrextra@gmail.com",
+       "ke": "mailto:developmentrextra@gmail.com"
       },
       {
        "t": " atau "
       },
       {
-       "t": "WhatsApp 0813-3887-458",
+       "t": "Kontak Customer Service",
        "ke": "https://wa.me/628133887458?text=Halo%20REXTRA%2C%20"
       },
       {

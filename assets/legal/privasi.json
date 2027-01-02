@@ -2,11 +2,7 @@
  "judul": "Kebijakan Privasi",
  "berlaku": [
   {
-   "t": "Berlaku sejak "
-  },
-  {
-   "t": "[Belum diisi: tanggal terbit]",
-   "kosong": true
+   "t": "Berlaku sejak 2 Januari 2027"
   }
  ],
  "pembuka": [
@@ -36,21 +32,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "REXTRA dikelola oleh "
-      },
-      {
-       "t": "[Belum diisi: nama pengelola]",
-       "kosong": true
-      },
-      {
-       "t": ", beralamat di "
-      },
-      {
-       "t": "[Belum diisi: alamat pengelola]",
-       "kosong": true
-      },
-      {
-       "t": ", sebagai pengendali data pribadi menurut Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi."
+       "t": "REXTRA dikelola oleh Rextra Technology Indonesia, beralamat di Kampus ITS, Indonesia, sebagai pengendali data pribadi menurut Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi."
       }
      ]
     },
@@ -61,14 +43,14 @@
        "t": "Pertanyaan dan permintaan soal data: "
       },
       {
-       "t": "[Belum diisi: email privasi]",
-       "kosong": true
+       "t": "developmentrextra@gmail.com",
+       "ke": "mailto:developmentrextra@gmail.com"
       },
       {
        "t": " atau "
       },
       {
-       "t": "WhatsApp 0813-3887-458",
+       "t": "Kontak Customer Service",
        "ke": "https://wa.me/628133887458?text=Halo%20REXTRA%2C%20"
       },
       {
@@ -94,7 +76,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Nama, email, kata sandi dalam bentuk teracak, nomor telepon bila diisi, dan tanggal lahir bila memakai fitur AI. Kalau masuk dengan Google: nama, email, dan alamat foto dari akun Google-mu."
+       "t": "Nama, email, kata sandi dalam bentuk teracak, nomor telepon bila diisi, dan tanggal lahir bila diisi. Kalau masuk dengan Google: nama, email, dan alamat foto dari akun Google-mu."
       }
      ]
     },
@@ -470,31 +452,7 @@
        "ke": "#data"
       },
       {
-       "t": ". Lokasi server: "
-      },
-      {
-       "t": "[Belum diisi: negara lokasi server]",
-       "kosong": true
-      },
-      {
-       "t": "."
-      }
-     ]
-    },
-    {
-     "jenis": "dt",
-     "teks": [
-      {
-       "t": "Salinan cadangan"
-      }
-     ]
-    },
-    {
-     "jenis": "dd",
-     "teks": [
-      {
-       "t": "[Belum diisi: penyedia tempat cadangan dan negaranya]",
-       "kosong": true
+       "t": ". Lokasi server: Malaysia."
       }
      ]
     },
@@ -578,14 +536,41 @@
      ]
     },
     {
+     "jenis": "h3",
+     "teks": [
+      {
+       "t": "Pemrosesan di luar Indonesia"
+      }
+     ]
+    },
+    {
      "jenis": "p",
      "teks": [
       {
-       "t": "Sebagian penyedia memproses data di luar Indonesia. "
+       "t": "Server kami ada di Malaysia, dan penyedia lain di atas dapat memproses data di negara lain. Pemindahan itu hanya untuk menjalankan layanan yang kamu pakai."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Kami mengikuti urutan dalam Undang-Undang Pelindungan Data Pribadi. Negara tujuan harus punya pelindungan yang setara atau lebih tinggi. Kalau tidak, datamu harus dilindungi ketentuan yang mengikat dalam perjanjian dengan penyedia. Kalau keduanya tidak terpenuhi, kami meminta persetujuanmu lebih dulu."
+      }
+     ]
+    },
+    {
+     "jenis": "p",
+     "teks": [
+      {
+       "t": "Risikonya, aturan dan pengawasan di negara lain bisa berbeda dengan di Indonesia. Untuk menguranginya, kami hanya mengirim data yang diperlukan lewat sambungan terenkripsi. Hakmu di "
       },
       {
-       "t": "[Belum diisi: dasar hukum pemindahan data ke luar negeri]",
-       "kosong": true
+       "t": "bagian 8",
+       "ke": "#hak"
+      },
+      {
+       "t": " tetap berlaku, dan permintaannya cukup lewat kami."
       }
      ]
     }
@@ -653,8 +638,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "[Belum diisi: lama simpan cadangan]",
-       "kosong": true
+       "t": "Kalau kami membuatnya, hanya untuk memulihkan layanan. Data akun yang dihapus bisa masih ada di sana sampai salinan itu diganti yang lebih baru."
       }
      ]
     },
@@ -823,7 +807,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Siswa di bawah 18 tahun dapat memakai REXTRA tanpa fitur AI dan tanpa halaman portofolio publik."
+       "t": "REXTRA untuk pengguna berusia 13 tahun ke atas. Pengguna di bawah 18 tahun harus mendapat izin orang tua atau wali sebelum membuat akun dan sebelum setiap pembelian. Fitur AI dan halaman portofolio publik tidak tersedia untuk mereka."
       }
      ]
     },
@@ -831,8 +815,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "[Belum diisi: usia paling rendah, serta izin orang tua atau wali untuk akun dan pembelian]",
-       "kosong": true
+       "t": "Kalau kami mengetahui ada akun milik anak di bawah 13 tahun, atau akun yang dibuat tanpa izin itu, kami menghapus akun dan datanya."
       }
      ]
     },
