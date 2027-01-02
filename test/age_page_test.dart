@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:rextra_app/core/utils/external_link.dart';
 import 'package:rextra_app/features/auth/data/auth_service.dart';
 import 'package:rextra_app/features/auth/presentation/session_host.dart';
+import 'package:rextra_app/features/club/data/club_repository.dart';
+import 'package:rextra_app/features/hapus_akun/delete_account_page.dart';
 import 'package:rextra_app/features/persona/data/persona_repository.dart';
 import 'package:rextra_app/features/persona/domain/persona_models.dart';
 import 'package:rextra_app/features/persona/presentation/providers/persona_provider.dart';
@@ -44,6 +46,8 @@ class _Auth extends AuthService {
   int logouts = 0;
   @override
   Future<void> logout() async => logouts++;
+  @override
+  Future<void> endLocalSession() async {}
 }
 
 void main() {
@@ -77,13 +81,15 @@ void main() {
           path: '/profil/lengkapi',
           builder: (_, s) => page('LENGKAPI ${s.uri.queryParameters['next']}')),
       GoRoute(
-          path: '/profil/hapus-akun', builder: (_, __) => page('HAPUS AKUN')),
+          path: '/profil/hapus-akun',
+          builder: (_, __) => DeleteAccountPage(auth: auth)),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         ageRepositoryProvider.overrideWithValue(AgeRepository(dio: dio)),
         personaProvider.overrideWith((_) => _Persona(persona)),
+        clubRepositoryProvider.overrideWithValue(ClubRepository(dio: dio)),
         openExternalProvider.overrideWithValue((uri) async {
           opened.add(uri);
           return true;
@@ -165,11 +171,30 @@ void main() {
     await tap(tester, 'Tanggal lahir salah? Hubungi Bantuan');
     expect(opened.single.host, 'wa.me');
     await tap(tester, 'Hapus Akun');
-    expect(find.text('HAPUS AKUN'), findsOneWidget);
+    expect(find.text('Akunmu akan dihapus permanen'), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
     await tap(tester, 'Keluar');
     expect(auth.logouts, 1);
+    expect(find.text('LOGIN'), findsOneWidget);
+  });
+
+  testWidgets('akun terkunci benar-benar terhapus walau paketnya tertutup',
+      (tester) async {
+    await pump(
+        tester,
+        {
+          'GET /auth/me': _me('age_restricted', '${year - 16}-01-15'),
+          'GET /my/membership': _closed('E4034'),
+          'DELETE /auth/me': const FakeReply(200, {'success': true}),
+        },
+        size: const Size(393, 1800));
+    await tap(tester, 'Hapus Akun');
+    expect(adapter.requests.map((r) => r.path), contains('/my/membership'));
+    await tester.enterText(find.byType(TextField), 'HAPUS');
+    await tap(tester, 'Hapus Akun Permanen');
+    expect(adapter.requests.last.path, '/auth/me');
+    expect(adapter.requests.last.method, 'DELETE');
     expect(find.text('LOGIN'), findsOneWidget);
   });
 
@@ -250,7 +275,7 @@ void main() {
       router.go('/profil/hapus-akun');
       await tester.pumpAndSettle();
       await send(tester);
-      expect(find.text('HAPUS AKUN'), findsOneWidget);
+      expect(find.text('Akunmu akan dihapus permanen'), findsOneWidget);
     });
   });
 
