@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
 
+/// Umur minimal untuk memakai REXTRA, sama dengan Syarat dan aturan di server.
+const minAge = 13;
+
 /// Umur minimal untuk fitur yang memakai AI, sama dengan aturan di server.
 const aiMinAge = 18;
 

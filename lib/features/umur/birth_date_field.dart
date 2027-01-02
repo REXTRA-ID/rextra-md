@@ -25,9 +25,9 @@ class BirthDateField extends StatelessWidget {
         fieldKey: const Key('tanggal-lahir'),
         label: 'Tanggal Lahir',
         value: value,
-        // Batas yang sama dengan server: umur 10 sampai 100 tahun.
+        // Batas yang sama dengan server: umur 13 sampai 100 tahun.
         firstDate: DateTime(now.year - 100, now.month, now.day),
-        lastDate: DateTime(now.year - 10, now.month, now.day),
+        lastDate: DateTime(now.year - minAge, now.month, now.day),
         initialDate: DateTime(now.year - aiMinAge),
         pickYearFirst: true,
         enabled: enabled,

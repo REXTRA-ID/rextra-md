@@ -7,7 +7,7 @@
  ],
  "pembuka": [
   {
-   "t": "Dengan membuat akun, kamu menyetujui syarat ini dan "
+   "t": "Dengan membuat akun, Anda menyetujui syarat ini dan "
   },
   {
    "t": "Kebijakan Privasi",
@@ -32,7 +32,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Isi data yang benar dan jaga kerahasiaan kata sandimu."
+       "t": "Isi data yang benar dan jaga kerahasiaan kata sandi Anda."
       }
      ]
     },
@@ -56,7 +56,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Kamu harus berusia 13 tahun atau lebih. Kalau usiamu di bawah 18 tahun, kamu harus mendapat izin orang tua atau wali sebelum membuat akun dan sebelum setiap pembelian."
+       "t": "Anda harus berusia 13 tahun atau lebih. Kalau usia Anda di bawah 18 tahun, Anda harus mendapat izin orang tua atau wali sebelum membuat akun dan sebelum setiap pembelian."
       }
      ]
     }
@@ -78,7 +78,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Draf dan saran dari AI bisa keliru. Periksa isinya sebelum kamu pakai atau kirim. Kamu bertanggung jawab atas CV yang kamu kirimkan."
+       "t": "Draf dan saran dari AI bisa keliru. Periksa isinya sebelum Anda pakai atau kirim. Anda bertanggung jawab atas CV yang Anda kirimkan."
       }
      ]
     },
@@ -100,7 +100,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Akun baru mendapat uji coba 30 hari. Kalau kamu menghapus akun lalu mendaftar lagi dalam 1 bulan, uji cobanya 7 hari."
+       "t": "Akun baru mendapat uji coba 30 hari. Kalau Anda menghapus akun lalu mendaftar lagi dalam 1 bulan, uji cobanya 7 hari."
       }
      ]
     },
@@ -108,7 +108,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Isi dan harga tiap paket tertera di aplikasi sebelum kamu membayar."
+       "t": "Isi dan harga tiap paket tertera di aplikasi sebelum Anda membayar."
       }
      ]
     },
@@ -116,7 +116,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Paket berlaku sesuai lama yang dibeli dan tidak diperpanjang otomatis. Tidak ada penarikan dana tanpa kamu membayar sendiri."
+       "t": "Paket berlaku sesuai lama yang dibeli dan tidak diperpanjang otomatis. Tidak ada penarikan dana tanpa Anda membayar sendiri."
       }
      ]
     },
@@ -124,7 +124,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Akses berbayar berhenti tepat saat paket berakhir. Kamu punya 7 hari setelahnya untuk memperpanjang paket yang sama."
+       "t": "Akses berbayar berhenti tepat saat paket berakhir. Anda punya 7 hari setelahnya untuk memperpanjang paket yang sama."
       }
      ]
     },
@@ -132,7 +132,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Kalau berganti paket di tengah masa berlaku, sisa nilainya diperhitungkan seperti yang ditampilkan sebelum kamu membayar."
+       "t": "Kalau berganti paket di tengah masa berlaku, sisa nilainya diperhitungkan seperti yang ditampilkan sebelum Anda membayar."
       }
      ]
     }
@@ -162,7 +162,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Kalau CV gagal dibuat karena gangguan, token tidak dipotong. Kalau tes Ikigai terganggu setelah dimulai, kamu bisa melanjutkannya tanpa membayar token lagi."
+       "t": "Kalau CV gagal dibuat karena gangguan, token tidak dipotong. Kalau tes Ikigai terganggu setelah dimulai, Anda bisa melanjutkannya tanpa membayar token lagi."
       }
      ]
     },
@@ -184,7 +184,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Pembayaran diproses oleh Xendit. Setiap pembayaran dikenai biaya layanan Rp3.500, yang ditampilkan sebelum kamu membayar."
+       "t": "Pembayaran diproses oleh Xendit. Setiap pembayaran dikenai biaya layanan Rp3.500, yang ditampilkan sebelum Anda membayar."
       }
      ]
     },
@@ -200,7 +200,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Faktur dikirim ke email akunmu."
+       "t": "Faktur dikirim ke email akun Anda."
       }
      ]
     },
@@ -216,7 +216,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "Kecuali untuk akun yang sudah dihapus, kami mengembalikan dana penuh kalau kamu terbayar dua kali untuk tagihan yang sama, atau kalau paket atau token yang sudah dibayar tidak masuk dan tidak bisa kami aktifkan. Hubungi kami dengan menyertakan nomor tagihannya."
+       "t": "Kecuali untuk akun yang sudah dihapus, kami mengembalikan dana penuh kalau Anda terbayar dua kali untuk tagihan yang sama, atau kalau paket atau token yang sudah dibayar tidak masuk dan tidak bisa kami aktifkan. Hubungi kami dengan menyertakan nomor tagihannya."
       }
      ]
     }
@@ -224,13 +224,13 @@
   },
   {
    "id": "isi-buatanmu",
-   "judul": "6. Isi yang kamu buat",
+   "judul": "6. Isi yang Anda buat",
    "isi": [
     {
      "jenis": "p",
      "teks": [
       {
-       "t": "Isi portofolio, CV, dan jawabanmu tetap milikmu. Kamu mengizinkan kami menyimpan dan memprosesnya hanya untuk menjalankan layanan. Pastikan kamu berhak memakai foto, dokumen, dan tautan yang kamu masukkan."
+       "t": "Isi portofolio, CV, dan jawaban Anda tetap milik Anda. Anda mengizinkan kami menyimpan dan memprosesnya hanya untuk menjalankan layanan. Pastikan Anda berhak memakai foto, dokumen, dan tautan yang Anda masukkan."
       }
      ]
     },
@@ -328,7 +328,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "keputusan yang kamu ambil hanya berdasarkan hasil tes atau saran AI;"
+       "t": "keputusan yang Anda ambil hanya berdasarkan hasil tes atau saran AI;"
       }
      ]
     },
@@ -344,7 +344,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "kata sandi atau akun yang kamu bagikan kepada orang lain;"
+       "t": "kata sandi atau akun yang Anda bagikan kepada orang lain;"
       }
      ]
     },
@@ -360,7 +360,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Bagian ini tidak mengurangi hakmu sebagai konsumen menurut hukum Indonesia."
+       "t": "Bagian ini tidak mengurangi hak Anda sebagai konsumen menurut hukum Indonesia."
       }
      ]
     }
@@ -374,7 +374,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Kamu bisa menghapus akun kapan saja di tab Profil. Batalkan dulu tagihan yang belum dibayar. Penghapusan tidak bisa dibatalkan. Caranya tanpa aplikasi ada di halaman "
+       "t": "Anda bisa menghapus akun kapan saja di tab Profil. Batalkan dulu tagihan yang belum dibayar. Penghapusan tidak bisa dibatalkan. Caranya tanpa aplikasi ada di halaman "
       },
       {
        "t": "Hapus akun",
@@ -395,7 +395,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Syarat ini tunduk pada hukum Republik Indonesia. Kalau ada masalah, hubungi kami dulu supaya bisa diselesaikan bersama. Kalau dalam 30 hari belum ada kesepakatan, kamu atau kami dapat membawanya ke Badan Penyelesaian Sengketa Konsumen atau pengadilan yang berwenang di Indonesia."
+       "t": "Syarat ini tunduk pada hukum Republik Indonesia. Kalau ada masalah, hubungi kami dulu supaya bisa diselesaikan bersama. Kalau dalam 30 hari belum ada kesepakatan, Anda atau kami dapat membawanya ke Badan Penyelesaian Sengketa Konsumen atau pengadilan yang berwenang di Indonesia."
       }
      ]
     }

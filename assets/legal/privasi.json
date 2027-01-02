@@ -7,7 +7,7 @@
  ],
  "pembuka": [
   {
-   "t": "REXTRA membantu siswa dan mahasiswa mengenali diri, merencanakan karier, mencatat kegiatan, dan membuat CV. Kebijakan ini menjelaskan data apa yang kami simpan, untuk apa, siapa yang ikut memprosesnya, dan apa yang bisa kamu lakukan. Aturan pemakaiannya ada di "
+   "t": "REXTRA membantu siswa dan mahasiswa mengenali diri, merencanakan karier, mencatat kegiatan, dan membuat CV. Kebijakan ini menjelaskan data apa yang kami simpan, untuk apa, siapa yang ikut memprosesnya, dan apa yang bisa Anda lakukan. Aturan pemakaiannya ada di "
   },
   {
    "t": "Syarat dan Ketentuan",
@@ -18,10 +18,10 @@
   }
  ],
  "intinya": [
-  "Kami tidak menjual datamu dan tidak menampilkan iklan.",
-  "Portofoliomu hanya bisa dilihat orang lain kalau kamu sendiri menyalakan halaman publiknya.",
-  "Fitur AI hanya untuk pengguna 18 tahun ke atas dan berjalan saat kamu memakainya.",
-  "Kamu bisa menghapus akun kapan saja dari aplikasi."
+  "Kami tidak menjual data Anda dan tidak menampilkan iklan.",
+  "Portofolio Anda hanya bisa dilihat orang lain kalau Anda sendiri menyalakan halaman publiknya.",
+  "Fitur AI hanya untuk pengguna 18 tahun ke atas dan berjalan saat Anda memakainya.",
+  "Anda bisa menghapus akun kapan saja dari aplikasi."
  ],
  "bagian": [
   {
@@ -76,7 +76,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Nama, email, kata sandi dalam bentuk teracak, nomor telepon bila diisi, dan tanggal lahir bila diisi. Kalau masuk dengan Google: nama, email, dan alamat foto dari akun Google-mu."
+       "t": "Nama, email, kata sandi dalam bentuk teracak, nomor telepon bila diisi, dan tanggal lahir bila diisi. Kalau masuk dengan Google: nama, email, dan alamat foto dari akun Google Anda."
       }
      ]
     },
@@ -92,7 +92,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Status siswa atau mahasiswa, sekolah atau kampus, jurusan, kelas atau semester, serta nilai atau IPK yang kamu isi."
+       "t": "Status siswa atau mahasiswa, sekolah atau kampus, jurusan, kelas atau semester, serta nilai atau IPK yang Anda isi."
       }
      ]
     },
@@ -108,7 +108,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Jawaban dan hasil tes minat, cerita yang kamu tulis di tes Ikigai, serta profesi yang disarankan atau kamu simpan."
+       "t": "Jawaban dan hasil tes minat, cerita yang Anda tulis di tes Ikigai, serta profesi yang disarankan atau Anda simpan."
       }
      ]
     },
@@ -124,7 +124,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Rencana karier, kegiatan yang kamu pantau, isi portofolio, dan tautan bukti."
+       "t": "Rencana karier, kegiatan yang Anda pantau, isi portofolio, dan tautan bukti."
       }
      ]
     },
@@ -140,7 +140,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Isi CV, nomor telepon, email, kota, dan tautan yang kamu cantumkan, foto CV, serta teks lowongan yang kamu tempel."
+       "t": "Isi CV, nomor telepon, email, kota, dan tautan yang Anda cantumkan, foto CV, serta teks lowongan yang Anda tempel."
       }
      ]
     },
@@ -156,7 +156,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Paket atau Token Rextra yang dibeli, jumlah, metode, status, dan waktu pembayaran. Kami tidak menerima PIN, OTP, atau nomor kartumu."
+       "t": "Paket atau Token Rextra yang dibeli, jumlah, metode, status, dan waktu pembayaran. Kami tidak menerima PIN, OTP, atau nomor kartu Anda."
       }
      ]
     },
@@ -172,7 +172,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Waktu masuk terakhir, fitur berkuota yang dipakai, perolehan poin dan token, serta masukan dan laporan hasil AI yang kamu kirim."
+       "t": "Waktu masuk terakhir, fitur berkuota yang dipakai, perolehan poin dan token, serta masukan dan laporan hasil AI yang Anda kirim."
       }
      ]
     },
@@ -196,7 +196,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Aplikasi tidak meminta akses ke lokasi, kontak, atau mikrofon. Foto hanya diambil dari kamera atau galeri saat kamu memilihnya."
+       "t": "Aplikasi tidak meminta akses ke lokasi, kontak, atau mikrofon. Foto hanya diambil dari kamera atau galeri saat Anda memilihnya."
       }
      ]
     },
@@ -226,7 +226,7 @@
      "jenis": "dt",
      "teks": [
       {
-       "t": "Menjalankan akun dan fitur yang kamu pakai"
+       "t": "Menjalankan akun dan fitur yang Anda pakai"
       }
      ]
     },
@@ -234,7 +234,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Perjanjian layanan denganmu."
+       "t": "Perjanjian layanan dengan Anda."
       }
      ]
     },
@@ -266,7 +266,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Persetujuanmu, bisa dicabut di setelan HP."
+       "t": "Persetujuan Anda, bisa dicabut di setelan HP."
       }
      ]
     },
@@ -274,7 +274,7 @@
      "jenis": "dt",
      "teks": [
       {
-       "t": "Memproses tulisanmu dengan AI"
+       "t": "Memproses tulisan Anda dengan AI"
       }
      ]
     },
@@ -282,7 +282,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Persetujuanmu, bisa ditarik di aplikasi."
+       "t": "Persetujuan Anda, bisa ditarik di aplikasi."
       }
      ]
     },
@@ -298,7 +298,7 @@
      "jenis": "dd",
      "teks": [
       {
-       "t": "Persetujuanmu, bisa dimatikan kapan saja."
+       "t": "Persetujuan Anda, bisa dimatikan kapan saja."
       }
      ]
     },
@@ -322,7 +322,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Hasil tes dan saran profesi dihitung otomatis dari jawabanmu. Hasil itu bahan pertimbangan, bukan keputusan tentang dirimu, dan tidak kami kirim ke sekolah, kampus, atau perusahaan."
+       "t": "Hasil tes dan saran profesi dihitung otomatis dari jawaban Anda. Hasil itu bahan pertimbangan, bukan keputusan tentang diri Anda, dan tidak kami kirim ke sekolah, kampus, atau perusahaan."
       }
      ]
     }
@@ -336,7 +336,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Fitur AI terdiri atas tes Ikigai, draf dan pemeriksaan CV, pemeriksaan kegiatan portofolio, serta pencocokan CV dengan lowongan. Saat kamu memakainya, tulisan yang diperlukan dikirim ke penyedia AI kami, Google (Gemini API)."
+       "t": "Fitur AI terdiri atas tes Ikigai, draf dan pemeriksaan CV, pemeriksaan kegiatan portofolio, serta pencocokan CV dengan lowongan. Saat Anda memakainya, tulisan yang diperlukan dikirim ke penyedia AI kami, Google (Gemini API)."
       }
      ]
     },
@@ -344,14 +344,14 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Fitur AI baru terbuka setelah kamu menyetujuinya di aplikasi. Persetujuan itu bisa ditarik kapan saja di Profil, bagian "
+       "t": "Fitur AI baru terbuka setelah Anda menyetujuinya di aplikasi. Persetujuan itu bisa ditarik kapan saja di Profil, bagian "
       },
       {
        "t": "Fitur AI dan datamu",
        "tebal": true
       },
       {
-       "t": ". Setelah ditarik, tidak ada tulisan baru yang dikirim, dan hasil yang sudah ada tetap bisa kamu buka."
+       "t": ". Setelah ditarik, tidak ada tulisan baru yang dikirim, dan hasil yang sudah ada tetap bisa Anda buka."
       }
      ]
     },
@@ -383,7 +383,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Nama, email, nomor telepon, kota, foto, dan tautan dari data akun atau CV-mu. Kalau kamu menuliskan data pribadi di dalam cerita atau uraian kegiatan, bagian itu ikut terkirim. Hindari menulis hal yang tidak ingin kamu bagikan."
+       "t": "Nama, email, nomor telepon, kota, foto, dan tautan dari data akun atau CV Anda. Kalau Anda menuliskan data pribadi di dalam cerita atau uraian kegiatan, bagian itu ikut terkirim. Hindari menulis hal yang tidak ingin Anda bagikan."
       }
      ]
     },
@@ -415,7 +415,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Kalau kamu menekan Laporkan hasil AI, kami menyimpan alasanmu, catatanmu, dan teks AI yang kamu laporkan supaya tim REXTRA bisa memeriksanya. Teks itu bisa memuat hal tentang kegiatanmu. Laporan terhapus bersama akunmu."
+       "t": "Kalau Anda menekan Laporkan hasil AI, kami menyimpan alasan Anda, catatan Anda, dan teks AI yang Anda laporkan supaya tim REXTRA bisa memeriksanya. Teks itu bisa memuat hal tentang kegiatan Anda. Laporan terhapus bersama akun Anda."
       }
      ]
     }
@@ -547,7 +547,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Server kami ada di Malaysia, dan penyedia lain di atas dapat memproses data di negara lain. Pemindahan itu hanya untuk menjalankan layanan yang kamu pakai."
+       "t": "Server kami ada di Malaysia, dan penyedia lain di atas dapat memproses data di negara lain. Pemindahan itu hanya untuk menjalankan layanan yang Anda pakai."
       }
      ]
     },
@@ -555,7 +555,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Kami mengikuti urutan dalam Undang-Undang Pelindungan Data Pribadi. Negara tujuan harus punya pelindungan yang setara atau lebih tinggi. Kalau tidak, datamu harus dilindungi ketentuan yang mengikat dalam perjanjian dengan penyedia. Kalau keduanya tidak terpenuhi, kami meminta persetujuanmu lebih dulu."
+       "t": "Kami mengikuti urutan dalam Undang-Undang Pelindungan Data Pribadi. Negara tujuan harus punya pelindungan yang setara atau lebih tinggi. Kalau tidak, data Anda harus dilindungi ketentuan yang mengikat dalam perjanjian dengan penyedia. Kalau keduanya tidak terpenuhi, kami meminta persetujuan Anda lebih dulu."
       }
      ]
     },
@@ -563,7 +563,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Risikonya, aturan dan pengawasan di negara lain bisa berbeda dengan di Indonesia. Untuk menguranginya, kami hanya mengirim data yang diperlukan lewat sambungan terenkripsi. Hakmu di "
+       "t": "Risikonya, aturan dan pengawasan di negara lain bisa berbeda dengan di Indonesia. Untuk menguranginya, kami hanya mengirim data yang diperlukan lewat sambungan terenkripsi. Hak Anda di "
       },
       {
        "t": "bagian 8",
@@ -584,7 +584,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Halaman publik mati sejak awal dan hanya tersedia untuk pengguna 18 tahun ke atas. Kalau kamu menyalakannya, siapa pun yang punya tautannya bisa melihat nama dan kegiatan yang kamu pilih, serta data studi, tautan, dan bukti yang kamu izinkan. Setelah dimatikan, halaman itu tidak bisa dibuka lagi, tetapi salinan yang sudah disimpan orang lain di luar kendali kami."
+       "t": "Halaman publik mati sejak awal dan hanya tersedia untuk pengguna 18 tahun ke atas. Kalau Anda menyalakannya, siapa pun yang punya tautannya bisa melihat nama dan kegiatan yang Anda pilih, serta data studi, tautan, dan bukti yang Anda izinkan. Setelah dimatikan, halaman itu tidak bisa dibuka lagi, tetapi salinan yang sudah disimpan orang lain di luar kendali kami."
       }
      ]
     }
@@ -702,13 +702,13 @@
   },
   {
    "id": "hak",
-   "judul": "8. Hakmu",
+   "judul": "8. Hak Anda",
    "isi": [
     {
      "jenis": "p",
      "teks": [
       {
-       "t": "Kamu berhak:"
+       "t": "Anda berhak:"
       }
      ]
     },
@@ -716,7 +716,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "mengetahui dan mendapatkan salinan datamu;"
+       "t": "mengetahui dan mendapatkan salinan data Anda;"
       }
      ]
     },
@@ -732,7 +732,7 @@
      "jenis": "li",
      "teks": [
       {
-       "t": "menghapus data atau akunmu;"
+       "t": "menghapus data atau akun Anda;"
       }
      ]
     },
@@ -793,7 +793,7 @@
        "ke": "#siapa-kami"
       },
       {
-       "t": ". Kami memastikan dulu akun itu milikmu. Permintaan melihat, memperbaiki, atau membatasi data, dan menarik persetujuan, kami proses paling lambat 3 x 24 jam sejak kami terima."
+       "t": ". Kami memastikan dulu akun itu milik Anda. Permintaan melihat, memperbaiki, atau membatasi data, dan menarik persetujuan, kami proses paling lambat 3 x 24 jam sejak kami terima."
       }
      ]
     }
@@ -844,7 +844,7 @@
      "jenis": "p",
      "teks": [
       {
-       "t": "Sambungan ke server terenkripsi, kata sandi disimpan dalam bentuk teracak, dan database tidak dapat diakses langsung dari internet. Tidak ada sistem yang sepenuhnya bebas risiko. Kalau terjadi kebocoran yang menyangkut datamu, kami memberi tahu kamu dan lembaga yang berwenang secara tertulis paling lambat 3 x 24 jam."
+       "t": "Sambungan ke server terenkripsi, kata sandi disimpan dalam bentuk teracak, dan database tidak dapat diakses langsung dari internet. Tidak ada sistem yang sepenuhnya bebas risiko. Kalau terjadi kebocoran yang menyangkut data Anda, kami memberi tahu Anda dan lembaga yang berwenang secara tertulis paling lambat 3 x 24 jam."
       }
      ]
     }

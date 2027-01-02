@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rextra_app/core/widgets/date_input_field.dart';
 import 'package:rextra_app/core/utils/external_link.dart';
 import 'package:rextra_app/features/auth/data/auth_service.dart';
 import 'package:rextra_app/features/cv/data/cv_repository.dart';
@@ -242,6 +243,14 @@ void main() {
         expect(find.text('Tarik persetujuan'), findsNothing);
       });
     }
+  });
+
+  testWidgets('tanggal lahir di bawah 13 tahun tidak bisa dipilih',
+      (tester) async {
+    await _pump(tester, me('birth_date_required'));
+    final field = tester.widget<DateInputField>(find.byType(DateInputField));
+    final now = DateTime.now();
+    expect(field.lastDate, DateTime(now.year - 13, now.month, now.day));
   });
 
   testWidgets('ternyata di bawah 18 setelah diisi', (tester) async {

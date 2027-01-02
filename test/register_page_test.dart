@@ -118,7 +118,7 @@ void main() {
     await _pump(tester);
     for (final (key, title, line) in [
       ('register-terms', 'Syarat dan Ketentuan', 'Satu akun dipakai oleh'),
-      ('register-privacy', 'Kebijakan Privasi', 'Kami tidak menjual datamu'),
+      ('register-privacy', 'Kebijakan Privasi', 'Kami tidak menjual data Anda'),
     ]) {
       final link = find.byKey(Key(key));
       await tester.ensureVisible(link);
